@@ -5,7 +5,8 @@ import { Button, inputClass, Notice, PageHeader } from '../components/ui';
 import { statistieken } from '../lib/statistiek';
 import { beeindigSpel } from '../lib/beeindigen';
 import { datumTekst, exporteerAlles, exporteerSessie, SPEL_NAMEN } from '../lib/exportResults';
-import { href } from '../lib/route';
+import { ga, href } from '../lib/route';
+import { herhalingsset } from '../lib/questions';
 import { aantalSpelers, isBewaard, leerlingNaam, overzichtPerLeerling, procentJuist, resultatenPerLeerling, teamScores, type LeerlingOverzicht } from '../lib/session';
 import type { Store } from '../lib/store';
 import type { Sessie } from '../lib/types';
@@ -193,7 +194,7 @@ export function ResultatenPage({ store }: { store: Store }) {
           {sessies.length === 0 && <Notice>Geen resultaten met deze filter.</Notice>}
 
           {weergave === 'leerling' && sessies.length > 0 && <PerLeerling sessies={sessies} />}
-          {weergave === 'statistiek' && sessies.length > 0 && <StatistiekenWeergave sessies={sessies} />}
+          {weergave === 'statistiek' && sessies.length > 0 && <StatistiekenWeergave sessies={sessies} store={store} />}
 
           {weergave === 'spel' && (
             <div className="space-y-6">
@@ -435,17 +436,28 @@ function Balk({ procent, titel }: { procent: number; titel: string }) {
   );
 }
 
-function Kaart({ titel, children, leeg, leegTekst = 'Nog te weinig gegevens.' }: { titel: string; children: React.ReactNode; leeg?: boolean; leegTekst?: string }) {
+function Kaart({ titel, children, leeg, leegTekst = 'Nog te weinig gegevens.', actie }: { titel: string; children: React.ReactNode; leeg?: boolean; leegTekst?: string; actie?: React.ReactNode }) {
   return (
     <section className="rounded-2xl border border-slate-200 bg-surface p-4 shadow-sm">
-      <h3 className="mb-3 font-semibold">{titel}</h3>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h3 className="font-semibold">{titel}</h3>
+        {!leeg && actie}
+      </div>
       {leeg ? <p className="text-sm text-slate-500">{leegTekst}</p> : children}
     </section>
   );
 }
 
-function StatistiekenWeergave({ sessies }: { sessies: Sessie[] }) {
+function StatistiekenWeergave({ sessies, store }: { sessies: Sessie[]; store: Store }) {
   const st = useMemo(() => statistieken(sessies), [sessies]);
+  // Herhalen: enkel de vragen die niet iedereen juist had.
+  const teHerhalen = st.moeilijkst.filter((v) => v.procent < 100);
+  const maakHerhaling = () => {
+    const bronnen = store.sets.filter((s) => teHerhalen.some((v) => v.setId === s.id));
+    const set = herhalingsset(teHerhalen.map((v) => v.vraag), bronnen);
+    store.setSets((all) => [...all, set]);
+    ga({ pagina: 'set', id: set.id });
+  };
   const meerdereKlassen = new Set(sessies.map((s) => s.klasNaam)).size > 1;
   const wie = (naam: string, klas: string) => (meerdereKlassen ? `${naam} (${klas})` : naam);
   const kort = (iso: string) => new Date(iso).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' });
@@ -476,7 +488,17 @@ function StatistiekenWeergave({ sessies }: { sessies: Sessie[] }) {
         </ol>
       </Kaart>
 
-      <Kaart titel="🧩 Moeilijkste vragen" leeg={st.moeilijkst.length === 0}>
+      <Kaart
+        titel="🧩 Moeilijkste vragen"
+        leeg={st.moeilijkst.length === 0}
+        actie={
+          teHerhalen.length > 0 && (
+            <Button variant="secondary" onClick={maakHerhaling} title="Nieuwe vragenset met deze vragen">
+              📝 Herhalingsset
+            </Button>
+          )
+        }
+      >
         <ol className="space-y-2">
           {st.moeilijkst.map((v, i) => (
             <li key={i} className="grid grid-cols-[1fr_8rem] items-center gap-3 text-sm">

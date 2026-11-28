@@ -54,6 +54,24 @@ export function dupliceerSet(set: Vragenset): Vragenset {
   };
 }
 
+/** Nieuwe vragenset met kopieën van deze vragen (bv. de moeilijkste); vakken en jaren van de bronsets. */
+export function herhalingsset(vragen: readonly Vraag[], bronnen: readonly Vragenset[]): Vragenset {
+  const vakken = [...new Set(bronnen.flatMap(vakkenVan))];
+  const jaren = [...new Set(bronnen.flatMap((b) => b.jaren ?? []))].sort();
+  const titels = [...new Set(bronnen.map((b) => b.titel))];
+  return {
+    ...nieuweSet(),
+    titel: `Herhaling ${new Date().toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' })}`,
+    beschrijving: titels.length ? `Moeilijkste vragen uit ${titels.join(', ')}` : 'Moeilijkste vragen',
+    vak: vakken[0] ?? 'wiskunde',
+    vakken: vakken.length ? vakken : undefined,
+    jaren: jaren.length ? jaren : undefined,
+    leerjaar: bronnen.find((b) => b.leerjaar)?.leerjaar ?? '',
+    // Dezelfde vraag uit twee sets maar één keer.
+    vragen: vragen.filter((v, i) => vragen.findIndex((w) => w.type === v.type && w.tekst === v.tekst) === i).map(kopieVraag),
+  };
+}
+
 /** Het juiste antwoord als tekst (met opmaak voor RichText). */
 export function juistAntwoord(v: Vraag): string {
   switch (v.type) {

@@ -1,5 +1,5 @@
 import { leerlingNaam, overzichtPerLeerling, procentJuist } from './session';
-import type { Sessie } from './types';
+import type { Sessie, Vraag } from './types';
 
 /**
  * Statistieken over bewaarde spellen: hoe goed deed de klas het, per spel, per onderwerp en per
@@ -24,6 +24,9 @@ export interface PerOnderwerp {
 export interface MoeilijkeVraag {
   tekst: string;
   set: string;
+  setId: string;
+  /** De vraag zoals in het laatste spel waarin ze voorkwam. */
+  vraag: Vraag;
   procent: number;
   beurten: number;
 }
@@ -76,8 +79,8 @@ export function statistieken(sessies: readonly Sessie[]): Statistieken {
 
   // Per onderwerp (categorie van de vraag) en per vraag, over alle spellen.
   const onderwerpen = new Map<string, { naam: string; juist: number; totaal: number }>();
-  const vragen = new Map<string, { tekst: string; set: string; juist: number; totaal: number }>();
-  for (const s of sessies) {
+  const vragen = new Map<string, { vraag: Vraag; set: string; setId: string; juist: number; totaal: number }>();
+  for (const s of chronologisch) {
     for (const b of s.beurten) {
       const v = s.vragen.find((x) => x.id === b.vraagId);
       if (!v) continue;
@@ -87,7 +90,9 @@ export function statistieken(sessies: readonly Sessie[]): Statistieken {
       if (b.juist) o.juist++;
       onderwerpen.set(naam.toLocaleLowerCase('nl'), o);
       const sleutel = `${s.setId}\u0000${v.id}`;
-      const q = vragen.get(sleutel) ?? { tekst: v.tekst, set: s.setTitel, juist: 0, totaal: 0 };
+      const q = vragen.get(sleutel) ?? { vraag: v, set: s.setTitel, setId: s.setId, juist: 0, totaal: 0 };
+      q.vraag = v;
+      q.set = s.setTitel;
       q.totaal++;
       if (b.juist) q.juist++;
       vragen.set(sleutel, q);
@@ -98,7 +103,7 @@ export function statistieken(sessies: readonly Sessie[]): Statistieken {
     .sort((a, b) => a.procent - b.procent || b.beurten - a.beurten);
   const moeilijkst = [...vragen.values()]
     .filter((q) => q.totaal >= 3)
-    .map((q) => ({ tekst: q.tekst, set: q.set, procent: pct(q.juist, q.totaal), beurten: q.totaal }))
+    .map((q) => ({ tekst: q.vraag.tekst, set: q.set, setId: q.setId, vraag: q.vraag, procent: pct(q.juist, q.totaal), beurten: q.totaal }))
     .sort((a, b) => a.procent - b.procent || b.beurten - a.beurten)
     .slice(0, 5);
 
