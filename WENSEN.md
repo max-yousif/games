@@ -5,8 +5,8 @@ wens eerst; staat er niets, dan kiest hij zelf een verbetering of een nieuw spel
 
 ## Open
 
-1. **Herhalingsset uit "Moeilijkste vragen"** bij Resultaten: met één klik een nieuwe vragenset
-   maken met die vragen.
+1. **Vragensets samen spelen**: bij Spelen twee of meer vragensets kiezen voor één spel (bv. een
+   quiz op het einde van een trimester), zonder ze samen te voegen.
 
 2. **Toegankelijkheid**: juist/fout, straftijd en nieuwe stukjes/hints ook aankondigen voor
    schermlezers (aria-live); waar kleur de enige aanduiding is (teams, territorium) een icoon of

@@ -14,7 +14,7 @@ import { nieuwRaadsel, publiekRaadsel, raadselProblemen } from '../live/whodunit
 import { publiekeVraag } from '../live/logic';
 import { beginTeambord } from '../live/teambord';
 import { LiveFout } from '../live/types';
-import { speelbareVragen, vakkenVan } from '../lib/questions';
+import { samenSpelen, speelbareVragen, vakkenVan } from '../lib/questions';
 import { ga, href } from '../lib/route';
 import { shuffle } from '../lib/random';
 import { maakTeams, nieuweSessie, TEAM_KLEUREN } from '../lib/session';
@@ -118,7 +118,8 @@ type Stap = 1 | 2 | 3 | 4;
 export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   // Niets vooraf gekozen: zo kan je niet per ongeluk met de verkeerde vragenset of klas starten.
   const [stap, setStap] = useState<Stap>(1);
-  const [gekozenSet, setGekozenSet] = useState(setId ?? '');
+  // Eén of meer vragensets (meerdere: samen in dit spel, de sets zelf blijven apart).
+  const [gekozenSets, setGekozenSets] = useState<string[]>(setId ? [setId] : []);
   const [spel, setSpel] = useState<SpelType | null>(null);
   // null = nog niet gekozen, '' = zonder klas.
   const [klasId, setKlasId] = useState<string | null>(null);
@@ -137,7 +138,11 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   const [bezig, setBezig] = useState(false);
   const [fout, setFout] = useState<string | null>(null);
   const klas = store.klassen.find((k) => k.id === klasId) ?? null;
-  const set = store.sets.find((s) => s.id === gekozenSet) ?? null;
+  const bronSets = useMemo(() => gekozenSets.flatMap((id) => store.sets.filter((s) => s.id === id)), [gekozenSets, store.sets]);
+  // De eerste gekozen set: daar komen een nieuwe puzzelfoto, raadsel of Cluedo-thema bij.
+  const hoofdSet = bronSets[0] ?? null;
+  const set = useMemo(() => (bronSets.length ? samenSpelen(bronSets) : null), [bronSets]);
+  const gekozenSet = set?.id ?? '';
   const alleVragen = set ? speelbareVragen(set) : [];
   // Vragen die niet meedoen in dit spel (de vragenset zelf blijft ongewijzigd).
   const [uit, setUit] = useState<Set<string>>(new Set());
@@ -420,12 +425,24 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
     setStap(klasGekozen ? (set || type === 'grafiekjacht' ? 4 : 3) : 2);
   }
 
+  function kiesSets(ids: string[]) {
+    const s = samenSpelen(ids.flatMap((id) => store.sets.filter((x) => x.id === id)));
+    setGekozenSets(ids);
+    setUit(leesVraagKeuze(s.id, klasId ?? ''));
+    laadCluedo(s.cluedo ?? STANDAARD_THEMA);
+    setThemaOpen(Boolean(s.cluedo));
+  }
+
   function kiesSet(id: string) {
-    setGekozenSet(id);
-    setUit(leesVraagKeuze(id, klasId ?? ''));
-    laadCluedo(store.sets.find((s) => s.id === id)?.cluedo ?? STANDAARD_THEMA);
-    setThemaOpen(Boolean(store.sets.find((s) => s.id === id)?.cluedo));
+    kiesSets([id]);
     setStap(4);
+  }
+
+  /** Een set erbij nemen of weglaten (meerdere sets samen spelen). */
+  function wisselSet(id: string) {
+    const ids = gekozenSets.includes(id) ? gekozenSets.filter((x) => x !== id) : [...gekozenSets, id];
+    if (ids.length) kiesSets(ids);
+    else setGekozenSets([]);
   }
 
   function kiesKlas(id: string) {
@@ -524,6 +541,16 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
 
       {stap === 3 && (
         <Section step={3} title="Welke vragenset?">
+          {set && gekozenSets.length > 1 && (
+            <div className="sticky top-2 z-20 mb-4 flex flex-wrap items-center gap-3 rounded-xl border-2 border-[var(--accent)] bg-[var(--accent-soft)] p-3">
+              <span className="font-semibold text-[var(--accent-tekst)]">
+                {set.titel} · {speelbareVragen(set).length} vragen
+              </span>
+              <Button variant="primary" className="ml-auto" onClick={() => setStap(4)}>
+                Verder →
+              </Button>
+            </div>
+          )}
           <input
             type="search"
             className={`${inputClass} mb-4 max-w-md`}
@@ -551,15 +578,16 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
               const n = speelbareVragen(s).length;
               // Cluedo met opgaven per kaart heeft geen gewone vragen nodig.
               const opgaven = spel === 'cluedo' && s.cluedo && metOpgaven(s.cluedo) ? opgaveVragen(s.cluedo, trekOplossing(s.cluedo, () => 0), s.vragen).length : 0;
-              const gekozen = s.id === gekozenSet;
+              const gekozen = gekozenSets.includes(s.id);
+              const kiesbaar = n > 0 || opgaven > 0;
               return (
+                <div key={s.id} className="relative">
                 <button
-                  key={s.id}
                   type="button"
                   aria-label={`${s.titel}${s.leerjaar ? ` (${s.leerjaar})` : ''}`}
-                  disabled={n === 0 && opgaven === 0}
-                  onClick={() => kiesSet(s.id)}
-                  className={`flex flex-col overflow-hidden rounded-xl border-2 text-left transition hover:-translate-y-0.5 hover:shadow-md disabled:opacity-50 ${gekozen ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-slate-200 bg-surface hover:border-slate-300'}`}
+                  disabled={!kiesbaar}
+                  onClick={() => (gekozenSets.length > 1 ? wisselSet(s.id) : kiesSet(s.id))}
+                  className={`flex h-full w-full flex-col overflow-hidden rounded-xl border-2 text-left transition hover:-translate-y-0.5 hover:shadow-md disabled:opacity-50 ${gekozen ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-slate-200 bg-surface hover:border-slate-300'}`}
                 >
                   {s.cover ? (
                     <img src={s.cover} alt="" className="aspect-[16/6] w-full object-cover" />
@@ -576,6 +604,16 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
                     <div className="mt-1 text-xs text-slate-400">{s.statistiek?.gespeeld ? `al ${s.statistiek.gespeeld}× gespeeld` : 'nog niet gespeeld'}</div>
                   </div>
                 </button>
+                {kiesbaar && (
+                  <label
+                    className="absolute top-2 right-2 flex cursor-pointer items-center gap-1.5 rounded-lg bg-surface/90 px-2 py-1 text-xs font-medium shadow-sm"
+                    title="Samen met andere vragensets spelen"
+                  >
+                    <input type="checkbox" className="h-4 w-4 cursor-pointer accent-[var(--accent)]" checked={gekozen} onChange={() => wisselSet(s.id)} aria-label={`${s.titel} samen spelen`} />
+                    samen
+                  </label>
+                )}
+                </div>
               );
             })}
             {store.sets.length === 0 ? (
@@ -910,7 +948,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
                         if (!f || !set) return;
                         setFotoFout(null);
                         maakPuzzelFoto(f).then(
-                          (foto) => store.setSets((all) => all.map((x) => (x.id === set.id ? { ...x, puzzelFoto: foto } : x))),
+                          (foto) => store.setSets((all) => all.map((x) => (x.id === hoofdSet?.id ? { ...x, puzzelFoto: foto } : x))),
                           (err) => setFotoFout(err instanceof CoverFout ? err.message : 'Deze afbeelding kon niet gelezen worden.'),
                         );
                       }}
@@ -953,7 +991,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Button
                         disabled={!set || themaProblemen(cluedoThema).length > 0}
-                        onClick={() => set && store.setSets((all) => all.map((s) => (s.id === set.id ? { ...s, cluedo: cluedoThema } : s)))}
+                        onClick={() => hoofdSet && store.setSets((all) => all.map((s) => (s.id === hoofdSet.id ? { ...s, cluedo: cluedoThema } : s)))}
                       >
                         💾 Bewaar als thema van deze vragenset
                       </Button>
@@ -976,7 +1014,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
                   <Notice tone="warn">
                     {raadselFouten.join(' ')}{' '}
                     {set.raadsel ? (
-                      <a className="font-semibold underline" href={href({ pagina: 'set', id: set.id })}>
+                      <a className="font-semibold underline" href={href({ pagina: 'set', id: bronSets.find((b) => b.raadsel)?.id ?? '' })}>
                         Raadsel instellen
                       </a>
                     ) : (
@@ -984,8 +1022,9 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
                         type="button"
                         className="font-semibold underline"
                         onClick={() => {
-                          store.setSets((all) => all.map((s) => (s.id === set.id ? { ...s, raadsel: nieuwRaadsel() } : s)));
-                          ga({ pagina: 'set', id: set.id });
+                          const id = hoofdSet!.id;
+                          store.setSets((all) => all.map((s) => (s.id === id ? { ...s, raadsel: nieuwRaadsel() } : s)));
+                          ga({ pagina: 'set', id });
                         }}
                       >
                         Raadsel toevoegen aan deze vragenset
@@ -1111,9 +1150,11 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
             <Section title="Vragen">
               <p className="mb-2 text-sm text-slate-500">
                 {alleVragen.length < set.vragen.length && `${set.vragen.length - alleVragen.length} onvolledige vragen worden overgeslagen. `}
-                <a className="text-[var(--accent-tekst)] underline" href={href({ pagina: 'set', id: set.id })}>
-                  Vragenset bewerken
-                </a>
+                {bronSets.length === 1 && (
+                  <a className="text-[var(--accent-tekst)] underline" href={href({ pagina: 'set', id: set.id })}>
+                    Vragenset bewerken
+                  </a>
+                )}
               </p>
               <VraagKeuze
                 key={`${gekozenSet}:${klasId}`}

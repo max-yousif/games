@@ -54,6 +54,37 @@ export function dupliceerSet(set: Vragenset): Vragenset {
   };
 }
 
+/**
+ * Meerdere vragensets samen in één spel, zonder ze samen te voegen: een tijdelijke set (niet
+ * bewaren) met de vragen van alle sets. Een vraag zonder categorie krijgt de titel van haar set
+ * (een kolom per set op het quizbord). Foto, cover, raadsel en Cluedo-thema van de eerste set die er
+ * een heeft. Het id is dat van de sets met een + ertussen.
+ */
+export function samenSpelen(sets: readonly Vragenset[]): Vragenset {
+  if (sets.length === 1) return sets[0];
+  const vragen: Vraag[] = [];
+  for (const set of sets)
+    for (const v of set.vragen) if (!vragen.some((w) => w.id === v.id)) vragen.push(v.categorie.trim() ? v : { ...v, categorie: set.titel });
+  const vakken = [...new Set(sets.flatMap((x) => vakkenVan(x)))];
+  const eerste = <K extends keyof Vragenset>(k: K) => sets.find((x) => x[k])?.[k];
+  return {
+    id: sets.map((x) => x.id).join('+'),
+    titel: sets.map((x) => x.titel).join(' + '),
+    beschrijving: '',
+    vak: vakken[0] ?? 'wiskunde',
+    vakken,
+    jaren: [...new Set(sets.flatMap((x) => x.jaren ?? []))].sort(),
+    leerjaar: eerste('leerjaar') ?? '',
+    vragen,
+    raadsel: eerste('raadsel'),
+    cluedo: eerste('cluedo'),
+    cover: eerste('cover'),
+    puzzelFoto: eerste('puzzelFoto'),
+    aangemaakt: sets[0]?.aangemaakt ?? '',
+    gewijzigd: sets[0]?.gewijzigd ?? '',
+  };
+}
+
 /** Het juiste antwoord als tekst (met opmaak voor RichText). */
 export function juistAntwoord(v: Vraag): string {
   switch (v.type) {

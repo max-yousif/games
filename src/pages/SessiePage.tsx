@@ -9,9 +9,9 @@ import { LiveHost } from '../live/LiveHost';
 import { VerbindingsBolletje } from '../live/VerbindingsBolletje';
 import { bouwRooster, winnaar } from '../lib/connectFour';
 import { SPEL_NAMEN } from '../lib/exportResults';
-import { speelbareVragen } from '../lib/questions';
+import { samenSpelen, speelbareVragen } from '../lib/questions';
 import { ga, href } from '../lib/route';
-import { beeindig, nieuweSessie } from '../lib/session';
+import { beeindig, nieuweSessie, setIds } from '../lib/session';
 import type { Store } from '../lib/store';
 import type { Sessie } from '../lib/types';
 import { BomSpel } from '../games/BomSpel';
@@ -61,7 +61,8 @@ export function SessiePage({ id, store }: { id: string; store: Store }) {
 
   function opnieuw() {
     const s = sessie!;
-    const set = store.sets.find((x) => x.id === s.setId);
+    const bronnen = setIds(s.setId).flatMap((id) => store.sets.filter((x) => x.id === id));
+    const set = bronnen.length ? samenSpelen(bronnen) : undefined;
     const vragen = set ? speelbareVragen(set) : s.vragen;
     const nieuw = nieuweSessie({
       spelType: s.spelType,
