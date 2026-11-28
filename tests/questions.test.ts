@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { VOORBEELDSETS } from '../src/content/voorbeelden';
 import { rowsToQuestions, parseCsv, QuestionImportError } from '../src/lib/importFile';
-import { bordIndeling, dupliceerSet, juistAntwoord, speelbareVragen, vraagProblemen } from '../src/lib/questions';
+import { bordIndeling, combineerSets, dupliceerSet, juistAntwoord, speelbareVragen, vraagProblemen } from '../src/lib/questions';
+import type { Vraag, Vragenset } from '../src/lib/types';
 import { vraag } from './helpers';
 
 describe('bordIndeling', () => {
@@ -55,5 +56,24 @@ describe('vragen importeren', () => {
 
   it('geeft een duidelijke fout zonder kolommen Vraag en Antwoord', () => {
     expect(() => rowsToQuestions([['Naam', 'Klas']])).toThrow(QuestionImportError);
+  });
+});
+
+describe('combineerSets', () => {
+  const set = (id: string, titel: string, vragen: Vraag[], extra: Partial<Vragenset> = {}): Vragenset => ({ id, titel, beschrijving: '', vak: 'wiskunde', leerjaar: '', vragen, aangemaakt: '', gewijzigd: '', ...extra });
+
+  it('voegt de vragen samen in een nieuwe set; vragen zonder categorie krijgen de titel van hun set', () => {
+    const a = set('a', 'Machten', [vraag('1', 'Rekenregels'), vraag('2', '')], { jaren: [3], vakken: ['wiskunde'] });
+    const b = set('b', 'Wortels', [vraag('3', ''), vraag('1', 'Rekenregels')], { jaren: [4], vak: 'python', puzzelFoto: 'data:foto' });
+    const c = combineerSets([a, b]);
+    expect(c.id).not.toMatch(/^[ab]$/);
+    expect(c.titel).toBe('Machten + Wortels');
+    // Vraag 1 staat in beide sets: maar één keer.
+    expect(c.vragen.map((v) => v.categorie)).toEqual(['Rekenregels', 'Machten', 'Wortels']);
+    expect(c.vragen.map((v) => v.id)).not.toContain('1');
+    expect(c).toMatchObject({ vakken: ['wiskunde', 'python'], jaren: [3, 4], puzzelFoto: 'data:foto', beschrijving: 'Samen: Machten, Wortels' });
+    // De bronsets blijven ongewijzigd.
+    expect(a.vragen[1].categorie).toBe('');
+    expect(combineerSets([a, b, a, b]).titel).toBe('Herhaling (4 sets)');
   });
 });

@@ -33,3 +33,25 @@ test('herhalingsset uit de moeilijkste vragen', async ({ page }) => {
   await expect(page.locator('[data-set]', { hasText: 'Machten' }).first()).toBeVisible();
   controleer();
 });
+
+test('vragensets combineren tot één set', async ({ page }) => {
+  const controleer = geenFouten(page);
+  await page.goto('#/sets');
+  await page.getByRole('button', { name: '🔗 Combineren' }).click();
+  const knop = page.getByRole('button', { name: 'Combineren tot één set' });
+  await expect(knop).toBeDisabled();
+  // Twee voorbeeldsets aanvinken.
+  const vinkjes = page.getByRole('checkbox');
+  await vinkjes.nth(0).check();
+  await vinkjes.nth(1).check();
+  await expect(page.getByText(/^2 sets · \d+ vragen$/)).toBeVisible();
+  const aantal = Number((await page.getByText(/^2 sets · \d+ vragen$/).textContent())!.match(/(\d+) vragen/)![1]);
+  await knop.click();
+
+  // De nieuwe set opent in de editor; op het overzicht staan de vragen van beide sets samen.
+  await expect(page.getByRole('heading', { name: / \+ / })).toBeVisible();
+  await page.goto('#/sets');
+  await expect(page.locator('[data-set]', { hasText: ' + ' })).toContainText(`${aantal} vragen`);
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  controleer();
+});

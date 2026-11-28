@@ -54,21 +54,44 @@ export function dupliceerSet(set: Vragenset): Vragenset {
   };
 }
 
-/** Nieuwe vragenset met kopieën van deze vragen (bv. de moeilijkste); vakken en jaren van de bronsets. */
-export function herhalingsset(vragen: readonly Vraag[], bronnen: readonly Vragenset[]): Vragenset {
+/** Kopieën van de vragen; dezelfde vraag (uit twee sets) maar één keer. */
+const zonderDubbels = (vragen: readonly Vraag[]) => vragen.filter((v, i) => vragen.findIndex((w) => w.type === v.type && w.tekst === v.tekst) === i).map(kopieVraag);
+
+/** Een nieuwe set met vak en leerjaren van de bronsets. */
+function setUit(bronnen: readonly Vragenset[], titel: string, beschrijving: string, vragen: readonly Vraag[]): Vragenset {
   const vakken = [...new Set(bronnen.flatMap(vakkenVan))];
   const jaren = [...new Set(bronnen.flatMap((b) => b.jaren ?? []))].sort();
-  const titels = [...new Set(bronnen.map((b) => b.titel))];
   return {
     ...nieuweSet(),
-    titel: `Herhaling ${new Date().toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' })}`,
-    beschrijving: titels.length ? `Moeilijkste vragen uit ${titels.join(', ')}` : 'Moeilijkste vragen',
+    titel,
+    beschrijving,
     vak: vakken[0] ?? 'wiskunde',
     vakken: vakken.length ? vakken : undefined,
     jaren: jaren.length ? jaren : undefined,
     leerjaar: bronnen.find((b) => b.leerjaar)?.leerjaar ?? '',
-    // Dezelfde vraag uit twee sets maar één keer.
-    vragen: vragen.filter((v, i) => vragen.findIndex((w) => w.type === v.type && w.tekst === v.tekst) === i).map(kopieVraag),
+    vragen: zonderDubbels(vragen),
+  };
+}
+
+/** Nieuwe vragenset met kopieën van deze vragen (bv. de moeilijkste); vakken en jaren van de bronsets. */
+export function herhalingsset(vragen: readonly Vraag[], bronnen: readonly Vragenset[]): Vragenset {
+  const titels = [...new Set(bronnen.map((b) => b.titel))];
+  const datum = new Date().toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' });
+  return setUit(bronnen, `Herhaling ${datum}`, titels.length ? `Moeilijkste vragen uit ${titels.join(', ')}` : 'Moeilijkste vragen', vragen);
+}
+
+/**
+ * Meerdere sets samen in één nieuwe set (bv. herhaling op het einde van een trimester). Een vraag
+ * zonder categorie krijgt de titel van haar set, zodat het quizbord per set een kolom heeft. De
+ * cover en de puzzelfoto komen van de eerste set die er een heeft.
+ */
+export function combineerSets(sets: readonly Vragenset[]): Vragenset {
+  const titel = sets.length <= 3 ? sets.map((s) => s.titel).join(' + ') : `Herhaling (${sets.length} sets)`;
+  const vragen = sets.flatMap((s) => s.vragen.map((v) => (v.categorie.trim() ? v : { ...v, categorie: s.titel })));
+  return {
+    ...setUit(sets, titel, `Samen: ${sets.map((s) => s.titel).join(', ')}`, vragen),
+    cover: sets.find((s) => s.cover)?.cover,
+    puzzelFoto: sets.find((s) => s.puzzelFoto)?.puzzelFoto,
   };
 }
 
