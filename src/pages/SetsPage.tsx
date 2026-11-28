@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { LEERJAREN } from '../components/JaarKeuze';
 import { Button, FileButton, inputClass, Notice, PageHeader } from '../components/ui';
 import { BackupError, bestandsnaam, downloadJson, leesBestand, setBestand, voegSamen } from '../lib/backup';
-import { combineerSets, dupliceerSet, nieuweSet, speelbareVragen, vakkenVan } from '../lib/questions';
+import { dupliceerSet, nieuweSet, speelbareVragen, vakkenVan } from '../lib/questions';
 import { ga, href } from '../lib/route';
 import type { Store } from '../lib/store';
 import type { Vak, Vragenset } from '../lib/types';
@@ -52,14 +52,6 @@ export function SetsPage({ store }: { store: Store }) {
   const [zoek, setZoek] = useState('');
   // Eén menu (⋯) tegelijk open; klikken ernaast of Esc sluit het.
   const [menu, setMenu] = useState<string | null>(null);
-  // Combineren: de gekozen sets (in de volgorde van aanklikken), of null als je niet aan het kiezen bent.
-  const [gekozen, setGekozen] = useState<string[] | null>(null);
-  useEffect(() => {
-    if (!gekozen) return;
-    const toets = (e: KeyboardEvent) => e.key === 'Escape' && setGekozen(null);
-    document.addEventListener('keydown', toets);
-    return () => document.removeEventListener('keydown', toets);
-  }, [gekozen]);
   useEffect(() => {
     if (!menu) return;
     const klik = (e: MouseEvent) => !(e.target as HTMLElement).closest('[data-setmenu]') && setMenu(null);
@@ -106,16 +98,6 @@ export function SetsPage({ store }: { store: Store }) {
     ga({ pagina: 'set', id: s.id });
   }
 
-  function combineer() {
-    const bronnen = (gekozen ?? []).map((id) => store.sets.find((s) => s.id === id)).filter((s): s is Vragenset => !!s);
-    if (bronnen.length < 2) return;
-    const s = combineerSets(bronnen);
-    store.setSets((all) => [...all, s]);
-    ga({ pagina: 'set', id: s.id });
-  }
-  const kies = (id: string) => setGekozen((g) => (g?.includes(id) ? g.filter((x) => x !== id) : [...(g ?? []), id]));
-  const aantalGekozenVragen = (gekozen ?? []).reduce((n, id) => n + (store.sets.find((s) => s.id === id)?.vragen.length ?? 0), 0);
-
   async function importeerJson(file: File) {
     try {
       const data = leesBestand(await file.text());
@@ -148,22 +130,7 @@ export function SetsPage({ store }: { store: Store }) {
         <FileButton accept=".json,application/json" onFile={importeerJson}>
           Openen uit bestand…
         </FileButton>
-        {store.sets.length > 1 && !gekozen && <Button onClick={() => setGekozen([])}>🔗 Combineren</Button>}
       </PageHeader>
-
-      {gekozen && (
-        <div className="sticky top-2 z-20 mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--accent)] bg-[var(--accent-soft)] p-3 shadow-sm">
-          <span className="font-medium text-[var(--accent-tekst)]">
-            {gekozen.length < 2 ? 'Kies de sets die je wil combineren' : `${gekozen.length} sets · ${aantalGekozenVragen} vragen`}
-          </span>
-          <span className="ml-auto flex gap-2">
-            <Button variant="primary" disabled={gekozen.length < 2} onClick={combineer}>
-              Combineren tot één set
-            </Button>
-            <Button onClick={() => setGekozen(null)}>Annuleren</Button>
-          </span>
-        </div>
-      )}
 
       {melding && (
         <div className="mb-4">
@@ -233,15 +200,6 @@ export function SetsPage({ store }: { store: Store }) {
           const jaren = jarenPerSet.get(s.id)!;
           return (
             <li key={s.id} data-set className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:gap-4">
-              {gekozen && (
-                <input
-                  type="checkbox"
-                  className="h-5 w-5 shrink-0 cursor-pointer accent-[var(--accent)]"
-                  checked={gekozen.includes(s.id)}
-                  onChange={() => kies(s.id)}
-                  aria-label={`${s.titel} combineren`}
-                />
-              )}
               <a href={href({ pagina: 'set', id: s.id })} className="shrink-0" tabIndex={-1} aria-hidden>
                 {s.cover ? (
                   <img src={s.cover} alt="" className="aspect-video w-28 rounded-lg object-cover" />
