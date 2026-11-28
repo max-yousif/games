@@ -184,7 +184,7 @@ export interface LiveInfo {
   kleurplaat?: string;
   /** Territorium: het veld en de ranglijst op het einde (om het eindscherm te tonen). */
   eindveld?: string;
-  eindstand?: { naam: string; punten: number; juist: number; kleur?: number; tijdMs?: number | null }[];
+  eindstand?: { id?: string; naam: string; punten: number; juist: number; kleur?: number; tijdMs?: number | null }[];
   /** Codekraker: hacken toegestaan. */
   hacken?: boolean;
   /** Grafiekjacht: de doelgrafieken (het voorschrift blijft op deze laptop). */

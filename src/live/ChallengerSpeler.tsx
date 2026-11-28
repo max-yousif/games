@@ -22,7 +22,8 @@ export function ChallengerSpeler({
   const rij = sessie.stand.find((r) => r.id === spelerId);
   const plaats = sessie.stand.findIndex((r) => r.id === spelerId) + 1;
   const ikChallenger = !!cv && cv.challengerId === spelerId;
-  const rol = ikChallenger ? 'challenger' : (rij?.rol ?? 'klas');
+  // Na een gestopte beurt staat de vraag er nog, maar is er geen challenger meer.
+  const rol = ikChallenger && (sessie.status === 'vraag' || rij?.rol === 'challenger') ? 'challenger' : (rij?.rol ?? 'klas');
   const mijn = antwoorden.find((a) => a.spelerId === spelerId && a.vraagNr === sessie.vraagNr);
   const [nu, setNu] = useState(() => Date.now());
   useEffect(() => {

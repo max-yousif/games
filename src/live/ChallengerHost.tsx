@@ -259,8 +259,12 @@ function ChallengerActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
 
   /** De beurt nu stoppen; een vraag die nog loopt, telt niet. */
   function beurtStoppen() {
-    if (vraag && server?.status === 'vraag' && !log.some((l) => l.q === q)) bewaar(toestand, [...log, { q, vraagId: vraag.id, uitslag: null }]);
+    const loopt = vraag && server?.status === 'vraag' && !log.some((l) => l.q === q);
+    // Geen challenger meer: ook na herladen naar het kiezen, en de laptops zien dat de beurt voorbij is.
+    const nieuw = { ...toestand, challengerId: null, zone: {} };
+    bewaar(nieuw, loopt ? [...log, { q, vraagId: vraag!.id, uitslag: null }] : log);
     setScherm('tussenstand');
+    void actie(() => be.wijzigSessie(live.sessieId, { stand: maakStand(spelers, nieuw), ...(loopt ? { status: 'antwoord' as const, oplossing: oplossingVan(vraag!) } : {}) }));
   }
 
   function kies(id: string) {
@@ -276,7 +280,7 @@ function ChallengerActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
     const stand = maakStand(spelers, toestand);
     await be.wijzigSessie(live.sessieId, { status: 'einde', stand });
     const s = synchroniseer(sessie, spelers, alsBeurten(antwoorden, log), log.map((x) => x.vraagId));
-    onUpdate(beeindig({ ...s, live: { ...s.live!, challenger: live.challenger, eindstand: stand.map((r) => ({ naam: r.naam, punten: r.punten, juist: r.juist })) } }));
+    onUpdate(beeindig({ ...s, live: { ...s.live!, challenger: live.challenger, eindstand: stand.map((r) => ({ id: r.id, naam: r.naam, punten: r.punten, juist: r.juist })) } }));
   }
 
   const afsluiten = async () => {
@@ -715,6 +719,10 @@ function ChallengerEinde({ sessie, onAfsluiten, onBewaar, onVerwijder }: { sessi
   const ranking = sessie.live?.eindstand ?? [];
   const t = sessie.live?.challenger?.toestand;
   const podium = ranking.slice(0, 3);
+  const naamVan = (id: string) => {
+    const r = ranking.find((x) => x.id === id);
+    return r ? ` (${r.naam})` : '';
+  };
   return (
     <div className="mx-auto w-full max-w-4xl py-6">
       <div className="flex items-end justify-center gap-3">
@@ -732,8 +740,8 @@ function ChallengerEinde({ sessie, onAfsluiten, onBewaar, onVerwijder }: { sessi
       </div>
       {t && (
         <div className="mt-6 grid gap-3 sm:grid-cols-3" data-weetjes>
-          <Weetje titel="Meeste GET OUTs in één beurt" waarde={t.meesteKnockouts ? `${t.meesteKnockouts.aantal}` : '–'} />
-          <Weetje titel="Langste beurt" waarde={t.langsteBeurt ? `${t.langsteBeurt.vragen} vragen` : '–'} />
+          <Weetje titel="Meeste GET OUTs in één beurt" waarde={t.meesteKnockouts ? `${t.meesteKnockouts.aantal}${naamVan(t.meesteKnockouts.id)}` : '–'} />
+          <Weetje titel="Langste beurt" waarde={t.langsteBeurt ? `${t.langsteBeurt.vragen} vragen${naamVan(t.langsteBeurt.id)}` : '–'} />
           <Weetje titel="Keren dat de klas won" waarde={`${t.klasZeges}`} />
         </div>
       )}
