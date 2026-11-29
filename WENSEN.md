@@ -5,18 +5,17 @@ wens eerst; staat er niets, dan kiest hij zelf een verbetering of een nieuw spel
 
 ## Open
 
-1. **Vragensets samen spelen**: bij Spelen twee of meer vragensets kiezen voor één spel (bv. een
-   quiz op het einde van een trimester), zonder ze samen te voegen.
-
-2. **Toegankelijkheid**: juist/fout, straftijd en nieuwe stukjes/hints ook aankondigen voor
+1. **Toegankelijkheid**: juist/fout, straftijd en nieuwe stukjes/hints ook aankondigen voor
    schermlezers (aria-live); waar kleur de enige aanduiding is (teams, territorium) een icoon of
    patroon toevoegen.
 
-3. **Onderhoud**: `SpelenPage.tsx` en `LiveHost.tsx` opsplitsen per spel, zonder gedrag te
+2. **Onderhoud**: `SpelenPage.tsx` en `LiveHost.tsx` opsplitsen per spel, zonder gedrag te
    veranderen.
 
 ## Gedaan
 
+- Vragensets samen spelen: bij Spelen meerdere vragensets kiezen voor één spel.
+- Quizbord, vier op een rij en bom ook op de laptops (teams, meerderheid beslist).
 - Eigen bevestigingsvenster i.p.v. `confirm()`.
 - Overzichtelijker: overbodige uitleg weg, speluitleg uitklapbaar in stap 4, lettertype Nunito.
 - Nieuw spel Challenger (één tegen de klas, GET OUT, Comeback Zone, hulplijnen, inzet).
