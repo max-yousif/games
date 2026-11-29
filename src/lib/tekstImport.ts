@@ -46,28 +46,6 @@ Koppel elk voorschrift aan de grafiek.
 = $y=x^2$ -> dalparabool
 = $y=-x^2$ -> bergparabool`;
 
-/** Opdracht om vragen te laten maken door een AI-chatbot, in het formaat hierboven. */
-export function aiOpdracht(onderwerp: string): string {
-  return `Maak 10 toetsvragen voor leerlingen secundair onderwijs over: ${onderwerp || '[onderwerp en leerjaar]'}.
-Gebruik EXACT dit formaat, zonder extra uitleg of opmaak (geen vetjes, geen nummering, geen codeblok rond het geheel):
-
-# Categorie (kort, bv. Machten)
-Vraag (wiskunde tussen $...$ in LaTeX, Python-code tussen \`...\`)
-* juist antwoord
-- fout antwoord
-- fout antwoord
-- fout antwoord
-> korte uitleg
-
-Regels:
-- Zet een lege lijn tussen twee vragen.
-- Meerkeuze: precies één lijn met * en twee of drie lijnen met -.
-- Open vraag: geen * of -, maar een lijn "= antwoord" (meerdere = lijnen als er meerdere schrijfwijzen juist zijn).
-- Waar of onwaar: "= waar" of "= onwaar".
-- Getal met foutmarge: "= 6,67 ± 0,01".
-- Wissel meerkeuze, open vragen en waar/onwaar af.`;
-}
-
 const PUNTEN = /\s*\((\d{2,4})\)\s*$/;
 const OPTIE = /^([*+-])\s+(.*)$/;
 

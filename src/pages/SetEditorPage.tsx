@@ -120,7 +120,7 @@ export function SetEditorPage({ id, store }: { id: string; store: Store }) {
           + Vraag toevoegen
         </Button>
         <a href={href({ pagina: 'importeren', setId: set.id })} className="rounded-lg border border-slate-300 bg-surface px-4 py-2 text-sm font-medium hover:bg-slate-50">
-          📥 Vragen importeren (plakken, Excel, AI)
+          📥 Vragen importeren (Excel, AI)
         </a>
       </div>
 

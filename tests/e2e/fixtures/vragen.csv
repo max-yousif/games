@@ -1,0 +1,4 @@
+Type;Categorie;Punten;Vraag;Antwoord;Ook juist;Fout antwoord 1;Fout antwoord 2;Fout antwoord 3;Tolerantie;Uitleg
+meerkeuze;Machten;200;Bereken: $2^3$;8;;6;9;5;;
+open;Ontbinden;100;Ontbind: $x^2-49$;$(x-7)(x+7)$;$(x+7)(x-7)$;;;;;
+waar/onwaar;Machten;100;$2^3 \cdot 2^2 = 2^6$;onwaar;;;;;;

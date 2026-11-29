@@ -6,7 +6,6 @@ import {
   downloadQuestionTemplate,
   herkenKolommen,
   KOLOM_NAMEN,
-  parseCsv,
   readSpreadsheet,
   rijenNaarVragen,
   UnsupportedFileError,
@@ -16,29 +15,17 @@ import {
 import { juistAntwoord, nieuweSet, vraagProblemen } from '../lib/questions';
 import { ga, href } from '../lib/route';
 import type { Store } from '../lib/store';
-import { aiOpdracht, lijktTabel, TEKST_VOORBEELD, tekstNaarVragen } from '../lib/tekstImport';
+import { aiOpdracht, AI_AANTALLEN } from '../lib/aiOpdracht';
 import type { Vak } from '../lib/types';
 import { VakKeuze } from '../components/VakKeuze';
 import { JaarKeuze } from '../components/JaarKeuze';
-import { jaarTekst } from './SetsPage';
+import { jaarTekst, VAK_LABELS } from './SetsPage';
 import { tekstMetGaten, VRAAG_TYPES } from '../lib/vraagtypes';
 
-type Bron = { soort: 'tekst'; tekst: string } | { soort: 'bestand'; naam: string; rijen: string[][] };
-
-const PLACEHOLDER = `Plak hier je vragen, bv. cellen gekopieerd uit Excel of Google Sheets, of tekst uit Word.
-
-Of typ ze zo (lege lijn tussen twee vragen):
-
-Bereken: $2^{-3}$
-* $\\frac{1}{8}$
-- $-8$
-- $8$
-
-Ontbind: $x^2-49$
-= $(x-7)(x+7)$`;
+type Bron = { soort: 'leeg' } | { soort: 'bestand'; naam: string; rijen: string[][] };
 
 export function ImporterenPage({ store, setId }: { store: Store; setId?: string }) {
-  const [bron, setBron] = useState<Bron>({ soort: 'tekst', tekst: '' });
+  const [bron, setBron] = useState<Bron>({ soort: 'leeg' });
   const [fout, setFout] = useState<string | null>(null);
   const [sleep, setSleep] = useState(false);
   const [kolomKeuze, setKolomKeuze] = useState<{ kolommen: (Kolom | null)[]; metTitels: boolean } | null>(null);
@@ -48,17 +35,14 @@ export function ImporterenPage({ store, setId }: { store: Store; setId?: string 
   const [titel, setTitel] = useState('');
   const [vakken, setVakken] = useState<Vak[]>(['wiskunde']);
   const [jaren, setJaren] = useState<number[]>([]);
-  const [onderwerp, setOnderwerp] = useState('');
-  const [gekopieerd, setGekopieerd] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
 
-  // Tabel (uit een bestand of geplakt uit Excel) of tekst in het snelformaat?
-  const rijen = useMemo(() => (bron.soort === 'bestand' ? bron.rijen : lijktTabel(bron.tekst) ? parseCsv(bron.tekst) : null), [bron]);
+  const rijen = useMemo(() => (bron.soort === 'bestand' ? bron.rijen : null), [bron]);
   const herkend = useMemo(() => (rijen ? herkenKolommen(rijen) : null), [rijen]);
   const kolommen = kolomKeuze ?? herkend;
   const items: ImportItem[] = useMemo(() => {
-    if (rijen && kolommen) return rijenNaarVragen(rijen, kolommen.kolommen, kolommen.metTitels);
-    return bron.soort === 'tekst' ? tekstNaarVragen(bron.tekst) : [];
-  }, [rijen, kolommen, bron]);
+    return rijen && kolommen ? rijenNaarVragen(rijen, kolommen.kolommen, kolommen.metTitels) : [];
+  }, [rijen, kolommen]);
 
   const vragen = items.flatMap((it, i) => (it.vraag && !uit.has(i) ? [it.vraag] : []));
   const metProbleem = items.filter((it, i) => it.vraag && !uit.has(i) && vraagProblemen(it.vraag).length > 0).length;
@@ -108,120 +92,47 @@ export function ImporterenPage({ store, setId }: { store: Store; setId?: string 
     }
   }
 
-  async function kopieerOpdracht() {
-    try {
-      await navigator.clipboard.writeText(aiOpdracht(onderwerp.trim()));
-      setGekopieerd(true);
-      window.setTimeout(() => setGekopieerd(false), 2500);
-    } catch {
-      setFout('Kopiëren lukte niet. Selecteer de opdracht en kopieer ze zelf.');
-    }
-  }
-
   const terug = bestaand ? { href: href({ pagina: 'set', id: bestaand.id }), label: bestaand.titel } : { href: href({ pagina: 'sets' }), label: 'Vragensets' };
 
   return (
     <div className="space-y-6">
       <PageHeader title="Vragen importeren" back={terug} />
 
-      <Section step={1} title="Plak, typ of sleep je vragen">
-        <div className="grid gap-5 lg:grid-cols-[3fr_2fr]">
-          <div>
-            {bron.soort === 'bestand' ? (
-              <div className="flex items-center gap-3 rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50 p-5 text-sm">
-                <span className="text-2xl">📄</span>
-                <span>
-                  <strong>{bron.naam}</strong> · {bron.rijen.length} rijen
-                </span>
-                <Button className="ml-auto" onClick={() => nieuweBron({ soort: 'tekst', tekst: '' })}>
-                  ✕ Ander bestand of plakken
-                </Button>
-              </div>
-            ) : (
-              <textarea
-                aria-label="Vragen"
-                className={`${inputClass} min-h-72 font-mono text-[13px] leading-relaxed ${sleep ? 'border-[var(--accent)] ring-2 ring-[var(--accent-soft)]' : ''}`}
-                placeholder={PLACEHOLDER}
-                value={bron.tekst}
-                spellCheck={false}
-                onChange={(e) => nieuweBron({ soort: 'tekst', tekst: e.target.value })}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setSleep(true);
-                }}
-                onDragLeave={() => setSleep(false)}
-                onDrop={opDrop}
-              />
-            )}
-            <div className="mt-3 flex flex-wrap gap-2">
-              <FileButton accept=".xlsx,.csv,.txt" onFile={leesBestand}>
-                📄 Excel- of CSV-bestand kiezen…
-              </FileButton>
-              <Button onClick={() => nieuweBron({ soort: 'tekst', tekst: TEKST_VOORBEELD })}>Voorbeeld invullen</Button>
-              <Button variant="ghost" onClick={() => downloadQuestionTemplate()}>
-                Excel-sjabloon downloaden
-              </Button>
+      <Section step={1} title="Excel-bestand">
+        <div
+          className={`rounded-2xl border-2 border-dashed p-6 text-center transition ${sleep ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : bron.soort === 'bestand' ? 'border-emerald-300 bg-emerald-50' : 'border-slate-300'}`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setSleep(true);
+          }}
+          onDragLeave={() => setSleep(false)}
+          onDrop={opDrop}
+          data-sleepzone
+        >
+          {bron.soort === 'bestand' && (
+            <div className="mb-4 text-lg">
+              📄 <strong>{bron.naam}</strong> · {bron.rijen.length} rijen
             </div>
-            {fout && (
-              <div className="mt-3">
-                <Notice tone="warn">{fout}</Notice>
-              </div>
-            )}
-          </div>
-
-          <div className="space-y-4 text-sm">
-            <div className="rounded-xl bg-slate-50 p-4">
-              <h3 className="mb-2 font-semibold">Snelformaat</h3>
-              <ul className="space-y-1 text-slate-600">
-                <li>
-                  Eerste lijn: <strong>de vraag</strong> (eventueel <code>(200)</code> punten achteraan)
-                </li>
-                <li>
-                  <code className="font-bold">* </code> juist antwoord, <code className="font-bold">- </code> fout antwoord → meerkeuze
-                </li>
-                <li>
-                  <code className="font-bold">= </code> antwoord → open vraag (meerdere <code>=</code> lijnen: ook juist)
-                </li>
-                <li>
-                  <code>= waar</code> / <code>= onwaar</code> → waar of onwaar
-                </li>
-                <li>
-                  <code>= 6,67 ± 0,01</code> → getal met foutmarge
-                </li>
-                <li>
-                  <code>[[gat]]</code> in de vraag → invullen
-                </li>
-                <li>
-                  <code>= links -&gt; rechts</code> op elke lijn → koppelen
-                </li>
-                <li>
-                  <code className="font-bold">&gt; </code> uitleg, <code className="font-bold"># </code> categorie voor de vragen eronder
-                </li>
-                <li>Lege lijn tussen twee vragen. Formules tussen $...$, code tussen `...`.</li>
-              </ul>
-              <p className="mt-2 text-slate-500">
-                Uit Excel of Google Sheets: selecteer de cellen, kopieer en plak. Kolommen kies je in stap 2.
-              </p>
-            </div>
-            <details className="rounded-xl border border-slate-200 p-4">
-              <summary className="cursor-pointer font-semibold">🤖 Vragen laten maken door AI (ChatGPT, Claude …)</summary>
-              <p className="mt-2 text-slate-600">Kopieer deze opdracht naar een AI-chatbot, controleer het resultaat en plak het hier.</p>
-              <label className={`${labelClass} mt-3`} htmlFor="ai-onderwerp">
-                Onderwerp en leerjaar
-              </label>
-              <input
-                id="ai-onderwerp"
-                className={inputClass}
-                placeholder="bv. ontbinden in factoren, 3e jaar (5 u wiskunde)"
-                value={onderwerp}
-                onChange={(e) => setOnderwerp(e.target.value)}
-              />
-              <Button className="mt-3" onClick={() => void kopieerOpdracht()}>
-                {gekopieerd ? '✅ Gekopieerd' : '📋 Opdracht kopiëren'}
-              </Button>
-            </details>
-          </div>
+          )}
+          <FileButton variant="primary" accept=".xlsx,.csv" onFile={leesBestand}>
+            📄 {bron.soort === 'bestand' ? 'Ander Excel-bestand' : 'Excel-bestand kiezen'}
+          </FileButton>
+          <div className="mt-2 text-sm text-slate-500">of sleep het hierheen</div>
         </div>
+        {fout && (
+          <div className="mt-3">
+            <Notice tone="warn">{fout}</Notice>
+          </div>
+        )}
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <Button onClick={() => setAiOpen((o) => !o)} aria-expanded={aiOpen}>
+            🤖 Vraag het aan AI
+          </Button>
+          <Button variant="ghost" onClick={() => downloadQuestionTemplate()}>
+            Excel-sjabloon
+          </Button>
+        </div>
+        {aiOpen && <AiVraag standaardVak={vakken[0]} onFout={setFout} />}
       </Section>
 
       {rijen && kolommen && (
@@ -277,7 +188,7 @@ export function ImporterenPage({ store, setId }: { store: Store; setId?: string 
 
       {items.length > 0 && (
         <Section
-          step={rijen ? 3 : 2}
+          step={3}
           title="Controleer de vragen"
           aside={
             <span>
@@ -350,7 +261,7 @@ export function ImporterenPage({ store, setId }: { store: Store; setId?: string 
       )}
 
       {vragen.length > 0 && (
-        <Section step={rijen ? 4 : 3} title="Waar komen de vragen?">
+        <Section step={4} title="Waar komen de vragen?">
           <div className="space-y-4">
             <div>
               <label className={labelClass} htmlFor="doel">
@@ -391,6 +302,83 @@ export function ImporterenPage({ store, setId }: { store: Store; setId?: string 
           </div>
         </Section>
       )}
+    </div>
+  );
+}
+
+/** De opdracht voor een AI-chatbot: thema, aantal vragen, vak, jaar en of er bijlagen zijn. */
+function AiVraag({ standaardVak, onFout }: { standaardVak: Vak; onFout: (f: string | null) => void }) {
+  const [thema, setThema] = useState('');
+  const [aantal, setAantal] = useState(20);
+  const [vak, setVak] = useState<Vak>(standaardVak);
+  const [jaar, setJaar] = useState(4);
+  const [bijlagen, setBijlagen] = useState(false);
+  const [gekopieerd, setGekopieerd] = useState(false);
+
+  async function kopieer() {
+    try {
+      await navigator.clipboard.writeText(aiOpdracht({ thema: thema.trim(), aantal, vak: VAK_LABELS[vak], jaar, bijlagen }));
+      onFout(null);
+      setGekopieerd(true);
+      window.setTimeout(() => setGekopieerd(false), 3000);
+    } catch {
+      onFout('Kopiëren lukte niet in deze browser.');
+    }
+  }
+
+  return (
+    <div className="mt-4 grid gap-4 rounded-2xl border border-slate-200 p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]" data-ai>
+      <div>
+        <label className={labelClass} htmlFor="ai-thema">
+          Thema
+        </label>
+        <input id="ai-thema" className={inputClass} placeholder="bv. ontbinden in factoren" value={thema} onChange={(e) => setThema(e.target.value)} />
+      </div>
+      <div>
+        <label className={labelClass} htmlFor="ai-aantal">
+          Aantal vragen
+        </label>
+        <select id="ai-aantal" className={inputClass} value={aantal} onChange={(e) => setAantal(Number(e.target.value))}>
+          {AI_AANTALLEN.map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <label className={labelClass} htmlFor="ai-vak">
+          Vak
+        </label>
+        <select id="ai-vak" className={inputClass} value={vak} onChange={(e) => setVak(e.target.value as Vak)}>
+          {(Object.keys(VAK_LABELS) as Vak[]).map((v) => (
+            <option key={v} value={v}>
+              {VAK_LABELS[v]}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <label className={labelClass} htmlFor="ai-jaar">
+          Jaar
+        </label>
+        <select id="ai-jaar" className={inputClass} value={jaar} onChange={(e) => setJaar(Number(e.target.value))}>
+          {[3, 4, 5, 6].map((j) => (
+            <option key={j} value={j}>
+              {j}e jaar
+            </option>
+          ))}
+        </select>
+      </div>
+      <label className="flex items-center gap-2 text-sm sm:col-span-2 lg:col-span-4">
+        <input type="checkbox" checked={bijlagen} onChange={(e) => setBijlagen(e.target.checked)} />
+        Ik voeg bijlagen toe (cursus, oefeningen …)
+      </label>
+      <div className="sm:col-span-2 lg:col-span-4">
+        <Button variant="primary" disabled={!thema.trim()} onClick={() => void kopieer()}>
+          {gekopieerd ? '✅ Gekopieerd: plak in je AI-chat' : '📋 Opdracht kopiëren'}
+        </Button>
+      </div>
     </div>
   );
 }
