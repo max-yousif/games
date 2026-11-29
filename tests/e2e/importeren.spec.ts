@@ -24,10 +24,6 @@ test('vragen importeren: Excel-bestand, AI-opdracht, dark mode', async ({ page, 
   expect(opdracht).toContain('**Aantal vragen:** 50');
   expect(opdracht).toContain('**Doel:** herhaling voor het examen');
   expect(opdracht).toContain('`for i in [[range]](3):`');
-  // Het sjabloon om mee te geven.
-  const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: '⬇ Sjabloon' }).click();
-  expect((await download).suggestedFilename()).toBe('vragen-sjabloon.xlsx');
 
   // Excel (hier als CSV): kolommen herkend, één vraag uitvinken, importeren in een nieuwe set.
   await page.locator('[data-sleepzone] input[type=file]').setInputFiles('tests/e2e/fixtures/vragen.csv');

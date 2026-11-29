@@ -3,7 +3,6 @@ import { RichText } from '../components/RichText';
 import { Button, FileButton, inputClass, labelClass, Notice, PageHeader, Section } from '../components/ui';
 import { nu } from '../lib/ids';
 import {
-  downloadQuestionTemplate,
   herkenKolommen,
   KOLOM_NAMEN,
   readSpreadsheet,
@@ -388,8 +387,7 @@ function AiVraag({ standaardVak, onFout }: { standaardVak: Vak; onFout: (f: stri
         <Button variant="primary" disabled={!onderwerp.trim() || !vak.trim()} onClick={() => void kopieer()}>
           {gekopieerd ? '✅ Gekopieerd' : '📋 Opdracht kopiëren'}
         </Button>
-        <Button onClick={() => void downloadQuestionTemplate()}>⬇ Sjabloon</Button>
-        {gekopieerd && <span className="text-sm text-slate-600">Plak in je AI-chat, met het sjabloon{bijlagen ? ' en je bijlagen' : ''} erbij.</span>}
+        {gekopieerd && <span className="text-sm text-slate-600">Plak in je AI-chat{bijlagen ? ' en voeg je bijlagen toe' : ''}.</span>}
       </div>
     </div>
   );

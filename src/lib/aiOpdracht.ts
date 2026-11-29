@@ -23,7 +23,7 @@ Verzin geen leerstof die er niet in staat.`
     : `**Bronnen:** blijf bij de leerstof van dit vak en jaar in het Vlaamse secundair onderwijs.
 Verzin geen leerstof die er niet bij hoort.`;
   return `Je maakt een vragenset voor mijn spelletjessite: een quizspel voor mijn leerlingen.
-Het is een SPEL als herhaling, geen toets. Gebruik exact het bijgevoegde sjabloon.
+Het is een SPEL als herhaling, geen toets. Gebruik exact het sjabloon onderaan.
 
 **Vak / niveau / klas:** ${klas}
 **Onderwerp(en):** ${onderwerp}${bijlagen ? ' (baseer je op de bijgevoegde cursus/PowerPoint(s))' : ''}
@@ -70,9 +70,9 @@ als antwoord zet, inclusief randgevallen.
 - Getal-antwoorden met een komma als decimaalteken (bv. 6,5) en een Tolerantie
   (bv. 0 of 0,01).
 
-**Sjabloon (kolommen, één rij per vraag):**
-Type · Categorie · Punten · Vraag · Antwoord · Ook juist · Fout antwoord 1 ·
-Fout antwoord 2 · Fout antwoord 3 · Tolerantie · Uitleg
+**Sjabloon:** een Excel-blad met in rij 1 exact deze 11 kolomtitels, in deze volgorde,
+en daaronder één rij per vraag:
+Type | Categorie | Punten | Vraag | Antwoord | Ook juist | Fout antwoord 1 | Fout antwoord 2 | Fout antwoord 3 | Tolerantie | Uitleg
 - meerkeuze: juist antwoord in Antwoord, afleiders in Fout antwoord 1/2/3.
 - waar/onwaar: Antwoord = waar of onwaar.
 - getal: Antwoord = getal (komma-decimaal), Tolerantie = toegelaten afwijking.
@@ -81,9 +81,19 @@ Fout antwoord 2 · Fout antwoord 3 · Tolerantie · Uitleg
 - ordenen: Antwoord = de regels in de juiste volgorde, gescheiden door |.
 - koppelen: Antwoord = paren links -> rechts, gescheiden door |.
 - open: vrij antwoord; meerdere juiste antwoorden met " | " in Antwoord.
+- Lege cellen laat je leeg (geen "-" of "n.v.t.").
 
-**Output:** vul het bijgevoegde sjabloon in (één rij per vraag) en lever het als .xlsx
-terug, klaar om te importeren. Geef daarna kort mee: aantal vragen, verdeling over de
+Voorbeeldrijen, enkel om het formaat te tonen (" | " met spaties scheidt de kolommen;
+een | zonder spaties hoort bij het antwoord zelf, zoals bij ordenen en koppelen):
+meerkeuze | Machten | 200 | Bereken: $(-3)^{-2}$ | $\\frac{1}{9}$ | | $-9$ | $-\\frac{1}{9}$ | $9$ | | Negatieve exponent: omgekeerde.
+waar/onwaar | Machten | 100 | $2^3 \\cdot 2^2 = 2^6$ | onwaar | | | | | | Exponenten optellen: $2^5$.
+getal | Statistiek | 200 | Bereken het gemiddelde van 4, 7 en 9. | 6,67 | | | | | 0,01 |
+invullen | Python | 100 | Vul aan: \`for i in [[range]](3):\` | | | | | | |
+ordenen | Python | 300 | Zet de regels in de juiste volgorde. | x = int(input())|if x > 0:|    print("positief") | | | | | |
+koppelen | Functies | 200 | Koppel elk voorschrift aan de grafiek. | $y=x^2$ -> dalparabool|$y=-x^2$ -> bergparabool | | | | | |
+
+**Output:** maak het Excel-bestand (.xlsx) volgens dit sjabloon, één rij per vraag, en
+geef het terug als bestand om te downloaden, klaar om te importeren. Geef daarna kort mee: aantal vragen, verdeling over de
 types en over de punten, en meld als je ergens een fout of onduidelijkheid in de
 ${bijlagen ? 'brondia\'s' : 'leerstof'} vond.`;
 }

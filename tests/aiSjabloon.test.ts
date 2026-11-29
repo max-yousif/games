@@ -23,6 +23,11 @@ describe('AI-opdracht en sjabloon', () => {
     expect(o).toContain('**Aantal vragen:** 40');
     expect(o).toContain('**Doel:** herhalingsles');
     expect(o).not.toContain('bijgevoegde bestanden');
+    // Het sjabloon staat in de opdracht zelf: geen bijlage nodig.
+    expect(o).not.toContain('bijgevoegde sjabloon');
+    expect(o).toContain('Type | Categorie | Punten | Vraag | Antwoord | Ook juist | Fout antwoord 1 | Fout antwoord 2 | Fout antwoord 3 | Tolerantie | Uitleg');
+    expect(o).toContain('$\\frac{1}{9}$');
+    expect(o).toContain('`for i in [[range]](3):`');
     expect(aiOpdracht({ vak: 'Wiskunde', richting: '', jaar: 3, onderwerp: 'Machten', aantal: 20, doel: 'x', bijlagen: true })).toContain('baseer de vragen op de bijgevoegde bestanden');
   });
 
