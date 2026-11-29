@@ -128,9 +128,6 @@ export function ImporterenPage({ store, setId }: { store: Store; setId?: string 
           <Button onClick={() => setAiOpen((o) => !o)} aria-expanded={aiOpen}>
             🤖 Vraag het aan AI
           </Button>
-          <Button variant="ghost" onClick={() => downloadQuestionTemplate()}>
-            Excel-sjabloon
-          </Button>
         </div>
         {aiOpen && <AiVraag standaardVak={vakken[0]} onFout={setFout} />}
       </Section>
@@ -306,33 +303,35 @@ export function ImporterenPage({ store, setId }: { store: Store; setId?: string 
   );
 }
 
-/** De opdracht voor een AI-chatbot: thema, aantal vragen, vak, jaar en of er bijlagen zijn. */
+/** De opdracht voor een AI-chatbot: vak, jaar, onderwerp, aantal vragen, doel en of er bijlagen zijn. */
 function AiVraag({ standaardVak, onFout }: { standaardVak: Vak; onFout: (f: string | null) => void }) {
-  const [thema, setThema] = useState('');
-  const [aantal, setAantal] = useState(20);
-  const [vak, setVak] = useState<Vak>(standaardVak);
+  const [vak, setVak] = useState(VAK_LABELS[standaardVak]);
+  const [richting, setRichting] = useState('');
   const [jaar, setJaar] = useState(4);
-  const [bijlagen, setBijlagen] = useState(false);
+  const [onderwerp, setOnderwerp] = useState('');
+  const [aantal, setAantal] = useState(30);
+  const [doel, setDoel] = useState('');
+  const [bijlagen, setBijlagen] = useState(true);
   const [gekopieerd, setGekopieerd] = useState(false);
 
   async function kopieer() {
     try {
-      await navigator.clipboard.writeText(aiOpdracht({ thema: thema.trim(), aantal, vak: VAK_LABELS[vak], jaar, bijlagen }));
+      await navigator.clipboard.writeText(aiOpdracht({ vak: vak.trim(), richting: richting.trim(), jaar, onderwerp: onderwerp.trim(), aantal, doel: doel.trim(), bijlagen }));
       onFout(null);
       setGekopieerd(true);
-      window.setTimeout(() => setGekopieerd(false), 3000);
+      window.setTimeout(() => setGekopieerd(false), 4000);
     } catch {
       onFout('Kopiëren lukte niet in deze browser.');
     }
   }
 
   return (
-    <div className="mt-4 grid gap-4 rounded-2xl border border-slate-200 p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]" data-ai>
-      <div>
-        <label className={labelClass} htmlFor="ai-thema">
-          Thema
+    <div className="mt-4 grid gap-4 rounded-2xl border border-slate-200 p-4 sm:grid-cols-2 lg:grid-cols-4" data-ai>
+      <div className="sm:col-span-2">
+        <label className={labelClass} htmlFor="ai-onderwerp">
+          Onderwerp(en)
         </label>
-        <input id="ai-thema" className={inputClass} placeholder="bv. ontbinden in factoren" value={thema} onChange={(e) => setThema(e.target.value)} />
+        <input id="ai-onderwerp" className={inputClass} placeholder="bv. H1 Ruimtemeetkunde en H3 Simpele algoritmen" value={onderwerp} onChange={(e) => setOnderwerp(e.target.value)} />
       </div>
       <div>
         <label className={labelClass} htmlFor="ai-aantal">
@@ -347,37 +346,50 @@ function AiVraag({ standaardVak, onFout }: { standaardVak: Vak; onFout: (f: stri
         </select>
       </div>
       <div>
-        <label className={labelClass} htmlFor="ai-vak">
-          Vak
-        </label>
-        <select id="ai-vak" className={inputClass} value={vak} onChange={(e) => setVak(e.target.value as Vak)}>
-          {(Object.keys(VAK_LABELS) as Vak[]).map((v) => (
-            <option key={v} value={v}>
-              {VAK_LABELS[v]}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div>
         <label className={labelClass} htmlFor="ai-jaar">
           Jaar
         </label>
         <select id="ai-jaar" className={inputClass} value={jaar} onChange={(e) => setJaar(Number(e.target.value))}>
           {[3, 4, 5, 6].map((j) => (
             <option key={j} value={j}>
-              {j}e jaar
+              {j}de jaar
             </option>
           ))}
         </select>
       </div>
+      <div>
+        <label className={labelClass} htmlFor="ai-vak">
+          Vak
+        </label>
+        <input id="ai-vak" className={inputClass} list="ai-vakken" value={vak} onChange={(e) => setVak(e.target.value)} />
+        <datalist id="ai-vakken">
+          {['Wiskunde', 'Informaticawetenschappen', 'Python', 'ICT'].map((v) => (
+            <option key={v} value={v} />
+          ))}
+        </datalist>
+      </div>
+      <div>
+        <label className={labelClass} htmlFor="ai-richting">
+          Richting
+        </label>
+        <input id="ai-richting" className={inputClass} placeholder="bv. 6-uurs wiskunde" value={richting} onChange={(e) => setRichting(e.target.value)} />
+      </div>
+      <div className="sm:col-span-2">
+        <label className={labelClass} htmlFor="ai-doel">
+          Doel
+        </label>
+        <input id="ai-doel" className={inputClass} placeholder="bv. herhaling voor het examen" value={doel} onChange={(e) => setDoel(e.target.value)} />
+      </div>
       <label className="flex items-center gap-2 text-sm sm:col-span-2 lg:col-span-4">
         <input type="checkbox" checked={bijlagen} onChange={(e) => setBijlagen(e.target.checked)} />
-        Ik voeg bijlagen toe (cursus, oefeningen …)
+        Met bijlagen (cursus, PowerPoint, nota's)
       </label>
-      <div className="sm:col-span-2 lg:col-span-4">
-        <Button variant="primary" disabled={!thema.trim()} onClick={() => void kopieer()}>
-          {gekopieerd ? '✅ Gekopieerd: plak in je AI-chat' : '📋 Opdracht kopiëren'}
+      <div className="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-4">
+        <Button variant="primary" disabled={!onderwerp.trim() || !vak.trim()} onClick={() => void kopieer()}>
+          {gekopieerd ? '✅ Gekopieerd' : '📋 Opdracht kopiëren'}
         </Button>
+        <Button onClick={() => void downloadQuestionTemplate()}>⬇ Sjabloon</Button>
+        {gekopieerd && <span className="text-sm text-slate-600">Plak in je AI-chat, met het sjabloon{bijlagen ? ' en je bijlagen' : ''} erbij.</span>}
       </div>
     </div>
   );
