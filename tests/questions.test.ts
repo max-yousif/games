@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { VOORBEELDSETS } from '../src/content/voorbeelden';
 import { rowsToQuestions, parseCsv, QuestionImportError } from '../src/lib/importFile';
-import { bordIndeling, dupliceerSet, juistAntwoord, speelbareVragen, vraagProblemen } from '../src/lib/questions';
-import { vraag } from './helpers';
+import { bordIndeling, dupliceerSet, juistAntwoord, samenSpelen, speelbareVragen, vraagProblemen } from '../src/lib/questions';
+import { setIds, telGespeeld } from '../src/lib/session';
+import type { Vraag, Vragenset } from '../src/lib/types';
+import { sessie, vraag } from './helpers';
 
 describe('bordIndeling', () => {
   it('groepeert per categorie in volgorde van voorkomen en sorteert op punten', () => {
@@ -55,5 +57,32 @@ describe('vragen importeren', () => {
 
   it('geeft een duidelijke fout zonder kolommen Vraag en Antwoord', () => {
     expect(() => rowsToQuestions([['Naam', 'Klas']])).toThrow(QuestionImportError);
+  });
+});
+
+describe('samenSpelen', () => {
+  const set = (id: string, titel: string, vragen: Vraag[], extra: Partial<Vragenset> = {}): Vragenset => ({ id, titel, beschrijving: '', vak: 'wiskunde', leerjaar: '', vragen, aangemaakt: '', gewijzigd: '', ...extra });
+  const a = set('a', 'Machten', [vraag('1', 'Rekenregels'), vraag('2', '')], { jaren: [3] });
+  const b = set('b', 'Wortels', [vraag('3', ''), vraag('1', 'Rekenregels')], { jaren: [4], vak: 'python', puzzelFoto: 'data:foto' });
+
+  it('één set: gewoon die set', () => {
+    expect(samenSpelen([a])).toBe(a);
+  });
+
+  it('meerdere sets: alle vragen samen, zonder de sets te wijzigen', () => {
+    const s = samenSpelen([a, b]);
+    expect(s).toMatchObject({ id: 'a+b', titel: 'Machten + Wortels', vakken: ['wiskunde', 'python'], jaren: [3, 4], puzzelFoto: 'data:foto' });
+    // Dezelfde vraag maar één keer; zonder categorie: de titel van de set.
+    expect(s.vragen.map((v) => [v.id, v.categorie])).toEqual([['1', 'Rekenregels'], ['2', 'Machten'], ['3', 'Wortels']]);
+    expect(a.vragen[1].categorie).toBe('');
+    expect(setIds(s.id)).toEqual(['a', 'b']);
+  });
+
+  it('het spel telt bij elke set', () => {
+    const sp = sessie(samenSpelen([a, b]).vragen);
+    sp.setId = 'a+b';
+    const [na, nb] = telGespeeld([a, b], [sp]);
+    expect(na.statistiek?.gespeeld).toBe(1);
+    expect(nb.statistiek?.gespeeld).toBe(1);
   });
 });

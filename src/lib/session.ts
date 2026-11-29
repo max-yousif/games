@@ -82,9 +82,13 @@ export function aantalSpelers(s: Sessie): number {
 }
 
 /** Statistiek van de vragensets bijwerken met afgelopen spellen. */
+/** De sets van een spel (bij meerdere sets samen: alle sets, zie `samenSpelen`). */
+export const setIds = (setId: string) => setId.split('+');
+
 export function telGespeeld(sets: readonly Vragenset[], sessies: readonly Sessie[]): Vragenset[] {
   return sets.map((set) => {
-    const eigen = sessies.filter((s) => s.setId === set.id);
+    // Bij meerdere sets samen telt het spel bij elke set.
+    const eigen = sessies.filter((s) => setIds(s.setId).includes(set.id));
     if (eigen.length === 0) return set;
     const oud = set.statistiek ?? { gespeeld: 0, spelers: 0 };
     return { ...set, statistiek: { gespeeld: oud.gespeeld + eigen.length, spelers: oud.spelers + eigen.reduce((t, s) => t + aantalSpelers(s), 0) } };
