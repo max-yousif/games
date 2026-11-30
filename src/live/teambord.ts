@@ -4,13 +4,17 @@ import type { LiveSpeler, PubliekeVraag } from './types';
 /**
  * Quizbord, vier op een rij en bom doorgeven op de laptops: het bord blijft op de projector, maar
  * elk teamlid antwoordt op de eigen laptop. Het team aan de beurt heeft het juist als de meerderheid
- * van de verbonden teamleden juist antwoordt; de andere teams antwoorden mee, maar dat telt niet.
+ * van de verbonden teamleden juist antwoordt (bij de bom: het eerste antwoord van het team, of overslaan);
+ * de andere teams antwoorden mee, maar dat telt niet.
  * Eén teamlid (om beurt) kiest op de laptop het vak of de kolom.
  *
  * Elke stap (kiezen, vraag, schijf laten vallen) is een vraag op de server met een eigen nummer.
  */
 
 export type TeambordSpel = 'quizbord' | 'vieropeenrij' | 'bom';
+/** Bom: het team slaat een vraag over die het niet weet (een nieuwe vraag, de bom tikt verder). */
+export const OVERSLAAN = '⏭';
+
 export const TEAMBORD_SPELLEN: readonly string[] = ['quizbord', 'vieropeenrij', 'bom'];
 
 export type TeambordFase = 'kiezen' | 'vraag' | 'zet';

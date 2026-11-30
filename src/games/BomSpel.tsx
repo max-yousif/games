@@ -13,7 +13,7 @@ type Fase = BomFase;
 
 /** Spelen op de laptops: de uitslag van het team komt van de laptops (sleutel = aantal beurten bij de vraag). */
 export interface BomLaptop {
-  uitslag: { sleutel: number; juist: boolean } | null;
+  uitslag: { sleutel: number; juist: boolean; overgeslagen?: boolean } | null;
   status?: ReactNode;
   onFase: (fase: BomFase, vraag: Vraag | null, sleutel: number) => void;
 }
@@ -217,7 +217,7 @@ export function BomSpel({ sessie, onUpdate, laptop }: { sessie: Sessie; onUpdate
               {laptop && uitkomst === null && laptop.status}
               {uitkomst !== null ? (
                 <span className={`pop text-3xl font-bold ${uitkomst ? 'text-emerald-600' : 'text-red-600'}`}>
-                  {uitkomst ? '✓ Juist! De bom gaat door…' : '✗ Fout! Nieuwe vraag…'}
+                  {uitkomst ? '✓ Juist! De bom gaat door…' : laptop?.uitslag?.overgeslagen ? '⏭ Overgeslagen! Nieuwe vraag…' : '✗ Fout! Nieuwe vraag…'}
                 </span>
               ) : laptop ? (
                 <span className="ml-auto flex gap-2 text-sm">

@@ -111,26 +111,42 @@ test('vier op een rij op de laptops: juist, dan kiest een teamlid de kolom', asy
   controleer();
 });
 
-test('bom op de laptops: het team met de bom antwoordt, juist geeft de bom door', async ({ page }) => {
+test('bom op de laptops: één antwoord van het team volstaat, overslaan geeft een nieuwe vraag', async ({ page }) => {
   test.setTimeout(60_000);
   const controleer = geenFouten(page);
-  await maakKlas(page, '5C', ['Peeters Anna', 'Claes Bert']);
+  await page.goto('#/klassen');
+  await page.getByRole('button', { name: '+ Nieuwe klas' }).click();
+  await page.getByLabel('Naam van de klas').fill('5C');
+  await page.getByPlaceholder(/Peeters Anna/).fill('Peeters Anna\nClaes Bert\nWouters Cas\nJanssens Chloé');
+  await page.getByRole('radio', { name: 'Achternaam Voornaam' }).check();
+  await page.getByRole('button', { name: '✓ 4 leerlingen toevoegen' }).click();
+  await expect(page.getByRole('heading', { name: 'Leerlingen (4)' })).toBeVisible();
   await openSet(page, 'Bom doorgeven');
   await page.getByText('Tijd tot de bom ontploft').locator('..').locator('select').selectOption('lang');
   const code = await startLive(page);
-  const laptops = [await leerling(page, code, 'Anna'), await leerling(page, code, 'Bert')];
-  await page.getByRole('button', { name: /Start \(2 spelers\)/ }).click();
+  const laptops = [await leerling(page, code, 'Anna'), await leerling(page, code, 'Bert'), await leerling(page, code, 'Cas'), await leerling(page, code, 'Chloé')];
+  await page.getByRole('button', { name: /Start \(4 spelers\)/ }).click();
   await page.getByRole('button', { name: /Steek de lont aan/ }).click();
   for (const p of laptops) await expect(p.locator('[data-mijn-team]')).toBeVisible();
   const teams = await perTeam(laptops);
-  const [blauw] = teams['Team Blauw'];
-  const [rood] = teams['Team Rood'];
+  const blauw = teams['Team Blauw'];
+  const rood = teams['Team Rood'];
 
-  await expect(blauw.locator('[data-beurt]')).toContainText('Jouw team is aan de beurt');
-  await antwoord(blauw, '4');
+  // Eén lid van Team Blauw antwoordt juist: de bom gaat meteen door, zonder te wachten op de rest.
+  await expect(blauw[0].locator('[data-beurt]')).toContainText('het eerste antwoord van je team telt');
+  await antwoord(blauw[0], '4');
   await expect(page.getByText('✓ Juist! De bom gaat door…')).toBeVisible();
-  // De bom ligt nu bij Team Rood, met een nieuwe vraag.
-  await expect(rood.locator('[data-beurt]')).toContainText('Jouw team is aan de beurt');
+  await expect(blauw[1].locator('[data-team-uitslag]')).toContainText('juist ✓');
+
+  // Team Rood weet het niet en slaat over: een nieuwe vraag, de bom blijft bij Team Rood.
+  await expect(rood[0].locator('[data-beurt]')).toContainText('het eerste antwoord van je team telt');
+  const vraagNr = async (p: Page) => /Vraag (\d)/.exec((await p.locator('main').textContent()) ?? '')?.[1];
+  const eersteVraag = await vraagNr(rood[0]);
+  await rood[0].getByRole('button', { name: '⏭ Weet ik niet: overslaan' }).click();
+  await expect(rood[1].locator('[data-team-uitslag]')).toContainText('overgeslagen ⏭');
+  await expect(page.getByText('⏭ Overgeslagen! Nieuwe vraag…')).toBeVisible();
+  await expect(rood[1].locator('[data-beurt]')).toContainText('het eerste antwoord van je team telt');
+  await expect.poll(() => vraagNr(rood[1])).not.toBe(eersteVraag);
   await expect(page.getByText('De bom ligt bij')).toBeVisible();
   controleer();
 });

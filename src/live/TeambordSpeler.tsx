@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { RichText } from '../components/RichText';
 import { AntwoordTekst, Beantwoord } from './Invoer';
+import { OVERSLAAN } from './teambord';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 
 /** Quizbord, vier op een rij en bom op de laptop van de leerling: kiezen, antwoorden en de uitslag van het team. */
@@ -161,7 +162,7 @@ export function TeambordSpeler({
       <div className="space-y-4">
         {kop}
         <div className={`flex items-center gap-3 rounded-xl px-4 py-2 text-lg font-semibold ${aanDeBeurt ? 'bg-amber-100' : 'bg-slate-100 text-slate-600'}`} data-beurt>
-          {aanDeBeurt ? '🔥 Jouw team is aan de beurt!' : `Oefen mee: ${beurtTeam?.naam ?? 'een ander team'} is aan de beurt.`}
+          {aanDeBeurt ? (tv.spel === 'bom' ? '💣 De bom ligt bij jullie: het eerste antwoord van je team telt!' : '🔥 Jouw team is aan de beurt!') : `Oefen mee: ${beurtTeam?.naam ?? 'een ander team'} is aan de beurt.`}
           {rest !== null && !mijn && <span className={`ml-auto font-mono text-xl ${rest <= 5 ? 'text-red-600' : ''}`}>{Math.max(0, rest)}s</span>}
         </div>
         {vraagKaart}
@@ -170,14 +171,25 @@ export function TeambordSpeler({
             <div className="text-center text-xl">
               <div className="text-4xl">✉️</div>
               <p className="mt-2 text-slate-600">
-                Je antwoord: <AntwoordTekst vraag={v} antwoord={mijn.antwoord} />
+                {mijn.antwoord === OVERSLAAN ? 'Overgeslagen ⏭' : (
+                  <>
+                    Je antwoord: <AntwoordTekst vraag={v} antwoord={mijn.antwoord} />
+                  </>
+                )}
               </p>
             </div>
           </Kaart>
         ) : rest !== null && rest <= 0 ? (
           <Kaart>⏰ De tijd is om.</Kaart>
         ) : (
-          <Beantwoord key={sessie.vraagNr} vraag={v} zaad={`${spelerId}:${sessie.vraagNr}`} onVerstuur={stuur} />
+          <>
+            <Beantwoord key={sessie.vraagNr} vraag={v} zaad={`${spelerId}:${sessie.vraagNr}`} onVerstuur={stuur} />
+            {tv.spel === 'bom' && aanDeBeurt && (
+              <button type="button" onClick={() => void stuur(OVERSLAAN).catch(() => {})} className="rounded-xl border border-slate-300 bg-surface px-4 py-2 font-semibold hover:bg-slate-50">
+                ⏭ Weet ik niet: overslaan
+              </button>
+            )}
+          </>
         )}
       </div>
     );
@@ -200,9 +212,9 @@ export function TeambordSpeler({
     <div className="space-y-4">
       {kop}
       <div className={`rounded-2xl p-6 text-center text-white shadow-sm ${mijn?.juist ? 'bg-emerald-600' : 'bg-red-600'}`} data-resultaat>
-        <div className="text-5xl">{mijn ? (mijn.juist ? '✓' : '✗') : '⏰'}</div>
-        <div className="mt-2 text-3xl font-bold">{mijn ? (mijn.juist ? 'Juist!' : 'Fout') : 'Geen antwoord'}</div>
-        {mijn && (
+        <div className="text-5xl">{mijn ? (mijn.juist ? '✓' : mijn.antwoord === OVERSLAAN ? '⏭' : '✗') : '⏰'}</div>
+        <div className="mt-2 text-3xl font-bold">{mijn ? (mijn.juist ? 'Juist!' : mijn.antwoord === OVERSLAAN ? 'Overgeslagen' : 'Fout') : 'Geen antwoord'}</div>
+        {mijn && mijn.antwoord !== OVERSLAAN && (
           <div className="mt-1 text-lg opacity-90">
             Jouw antwoord: <AntwoordTekst vraag={v} antwoord={mijn.antwoord} />
           </div>

@@ -22,6 +22,7 @@ import {
   kiezer,
   meerderheid,
   uitslagTekst,
+  OVERSLAAN,
   verdeelSpelers,
   type TeambordFase,
   type TeambordSpel,
@@ -185,23 +186,28 @@ function TeambordActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   const teamNu = tv?.fase === 'vraag' ? tv.team : -1;
   const teamleden = teamNu >= 0 ? leden(teamNu) : [];
   const teamAntwoorden = opDezeVraag.filter((a) => teamleden.includes(a.spelerId));
-  const aantalJuist = vraag ? teamAntwoorden.filter((a) => automatischJuist(vraag, a.antwoord)).length : 0;
+  const aantalJuist = vraag ? teamAntwoorden.filter((a) => a.antwoord !== OVERSLAAN && automatischJuist(vraag, a.antwoord)).length : 0;
+  // Bom: het eerste antwoord van het team beslist (of overslaan).
+  const eerste = spel === 'bom' ? [...teamAntwoorden].sort((a, b) => a.tijdMs - b.tijdMs)[0] : undefined;
 
-  const [bomUitslag, setBomUitslag] = useState<{ sleutel: number; juist: boolean } | null>(null);
+  const [bomUitslag, setBomUitslag] = useState<{ sleutel: number; juist: boolean; overgeslagen?: boolean } | null>(null);
   const afgehandeld = useRef(new Set<string>());
 
-  async function beslis(juist: boolean) {
+  async function beslis(juist: boolean, door?: LiveAntwoord) {
     const s = sessieRef.current;
     const h = huidigeToestand().huidig;
     const v = h && s.vragen.find((x) => x.id === h.vraagId);
     if (!server || !h || !v || h.nr !== server.vraagNr) return;
-    const items = opDezeVraag.map((a) => ({ id: a.id, juist: automatischJuist(v, a.antwoord), punten: 0 }));
-    const uitslag: TeambordUitslag = { team: h.team, juist, aantalJuist, aantal: teamleden.length, tekst: uitslagTekst(s.teams[h.team].naam, juist, aantalJuist, teamleden.length) };
+    const items = opDezeVraag.map((a) => ({ id: a.id, juist: a.antwoord !== OVERSLAAN && automatischJuist(v, a.antwoord), punten: 0 }));
+    const tekst = door
+      ? `${namen[door.spelerId] ?? '?'} (${s.teams[h.team].naam}): ${door.antwoord === OVERSLAAN ? 'overgeslagen ⏭' : juist ? 'juist ✓' : 'fout ✗'}`
+      : uitslagTekst(s.teams[h.team].naam, juist, aantalJuist, teamleden.length);
+    const uitslag: TeambordUitslag = { team: h.team, juist, aantalJuist, aantal: teamleden.length, tekst };
     if (items.length) await be.beoordeel(live.sessieId, items);
     await be.wijzigSessie(live.sessieId, { status: 'antwoord', oplossing: { ...oplossingVan(v), teambord: uitslag } });
     speel(juist ? 'juist' : 'fout');
     if (spel === 'bom') {
-      setBomUitslag({ sleutel: h.sleutel, juist });
+      setBomUitslag({ sleutel: h.sleutel, juist, overgeslagen: door?.antwoord === OVERSLAAN });
       return;
     }
     let na = voegBeurtToe(s, { vraagId: v.id, team: h.team, leerlingId: null, juist, punten: juist ? (spel === 'quizbord' ? v.punten : 1) : 0 });
@@ -230,12 +236,12 @@ function TeambordActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
     }
     if (!vraag || !huidig || huidig.nr !== server.vraagNr) return;
     const klaar = afsluiten === server.vraagNr || (resterend !== null && resterend <= -1);
-    const uit = meerderheid(aantalJuist, teamAntwoorden.length - aantalJuist, teamleden.length, klaar);
-    if (uit === null) return;
+    const uit = eerste ? eerste.antwoord !== OVERSLAAN && automatischJuist(vraag, eerste.antwoord) : meerderheid(aantalJuist, teamAntwoorden.length - aantalJuist, teamleden.length, klaar);
+    if (uit === null || (spel === 'bom' && !eerste && !klaar)) return;
     afgehandeld.current.add(sleutel);
     void actie(async () => {
       try {
-        await beslis(uit);
+        await beslis(uit, eerste);
       } catch (e) {
         afgehandeld.current.delete(sleutel);
         throw e;
