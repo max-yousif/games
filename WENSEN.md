@@ -14,6 +14,8 @@ wens eerst; staat er niets, dan kiest hij zelf een verbetering of een nieuw spel
 
 ## Gedaan
 
+- Nieuw spel Touwtrekken (duels in teams van 2 of 3, iedereen tegen iedereen).
+- Challenger: bonusvraag tijdens het wachten, meer geluid en de bus; Bom op de laptops: eerste antwoord telt, overslaan met straftijd.
 - Vragensets samen spelen: bij Spelen meerdere vragensets kiezen voor één spel.
 - Quizbord, vier op een rij en bom ook op de laptops (teams, meerderheid beslist).
 - Eigen bevestigingsvenster i.p.v. `confirm()`.
