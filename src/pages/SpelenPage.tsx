@@ -558,7 +558,6 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
             value={zoek}
             onChange={(e) => setZoek(e.target.value)}
             aria-label="Zoek een vragenset"
-            autoFocus
           />
           <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Leerjaar">
             {[0, 3, 4, 5, 6].map((j) => (
