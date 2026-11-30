@@ -14,6 +14,25 @@ import type { Beoordeling, LiveAntwoord } from './types';
  * altijd opnieuw te berekenen uit de antwoorden.
  */
 
+/** Namen en kleuren van de teams (genoeg voor een klas in groepjes van 2). */
+export const TOUW_TEAMS = [
+  ['Rood', '#dc2626'],
+  ['Blauw', '#2563eb'],
+  ['Groen', '#16a34a'],
+  ['Oranje', '#ea580c'],
+  ['Paars', '#9333ea'],
+  ['Turkoois', '#0891b2'],
+  ['Roze', '#db2777'],
+  ['Geel', '#ca8a04'],
+  ['Bruin', '#92400e'],
+  ['Grijs', '#475569'],
+  ['Lime', '#65a30d'],
+  ['Indigo', '#4f46e5'],
+  ['Zwart', '#111827'],
+  ['Zalm', '#f97316'],
+  ['Mint', '#059669'],
+].map(([naam, kleur]) => ({ naam: `Team ${naam}`, kleur }));
+
 export const KRACHT = 6;
 /** Voorsprong om meteen te winnen: 8 juiste antwoorden meer (van een volledig team). */
 export const DREMPEL = 8 * KRACHT;
@@ -101,10 +120,10 @@ export interface TouwLive {
   fase: 'wacht' | 'spel' | 'pauze' | 'einde';
   /** Einde van de ronde (ms sinds 1970, klok van het bord). */
   eindeOm?: number;
-  teams: { naam: string; kleur: string }[];
   duels: (Duel & { pos: number; winnaar: number | null; klaar: boolean })[];
   rust: number[];
-  stand: TeamStand[];
+  /** Enkel in de pauze en op het einde. */
+  stand?: TeamStand[];
 }
 
 export interface TeamStand {

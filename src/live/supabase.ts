@@ -159,7 +159,7 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
   const STAND_MS = 3000;
   /** Territorium: het veld iets sneller (anderen zien je tekening dan vlotter), maar het is groot. */
   const VELD_MS = 2500;
-  const TOUW_MS = 800;
+  const TOUW_MS = 1500;
   const standWacht = new Map<string, { patch: Partial<Pick<LiveSessie, 'status' | 'oplossing' | 'stand'>>; timer: number }>();
   const standLaatst = new Map<string, number>();
 

@@ -3,7 +3,7 @@ import { RichText } from '../components/RichText';
 import { vraagIndex } from './codekraker';
 import { Beantwoord, foutTekst } from './Invoer';
 import { Touw } from './Touw';
-import { leesBeloning, type TouwLive } from './touwtrek';
+import { leesBeloning, TOUW_TEAMS, type TouwLive } from './touwtrek';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 
 /** Touwtrekken op de laptop: het eigen duel, het touw en vragen in eigen tempo. */
@@ -30,9 +30,9 @@ export function TouwtrekSpeler({
     return () => window.clearInterval(id);
   }, []);
 
-  const team = live && mijnTeam !== undefined ? live.teams[mijnTeam] : undefined;
+  const team = live && mijnTeam !== undefined ? TOUW_TEAMS[mijnTeam] : undefined;
   const ploeg = sessie.stand.filter((r) => r.team === mijnTeam && r.team !== undefined).map((r) => r.naam);
-  const plaats = live && mijnTeam !== undefined ? live.stand.findIndex((s) => s.team === mijnTeam) + 1 : 0;
+  const plaats = live && mijnTeam !== undefined ? (live.stand ?? []).findIndex((s) => s.team === mijnTeam) + 1 : 0;
   const kop = (
     <div className="flex flex-wrap items-center gap-3">
       {team ? (
@@ -52,14 +52,14 @@ export function TouwtrekSpeler({
   );
 
   if (sessie.status === 'einde' || live?.fase === 'einde') {
-    const eerste = live?.stand[0];
+    const eerste = live?.stand?.[0];
     return (
       <div className="space-y-4">
         {kop}
         <Kaart>
           <div className="text-center">
             <div className="text-6xl">{plaats === 1 ? '🏆' : plaats > 0 && plaats <= 3 ? '🎉' : '👏'}</div>
-            <h1 className="mt-2 text-3xl font-bold">{eerste && live ? `${live.teams[eerste.team].naam} wint!` : 'Einde!'}</h1>
+            <h1 className="mt-2 text-3xl font-bold">{eerste && live ? `${TOUW_TEAMS[eerste.team].naam} wint!` : 'Einde!'}</h1>
             {plaats > 0 && <p className="mt-1 text-xl">Jouw team: plaats {plaats}</p>}
             {nieuwSpel}
           </div>
@@ -85,12 +85,12 @@ export function TouwtrekSpeler({
     <div className="rounded-2xl bg-surface p-3 shadow-sm">
       <div className="mb-1 flex justify-between text-lg font-bold">
         <span style={{ color: team!.kleur }}>{team!.naam}</span>
-        <span style={{ color: live.teams[tegen].kleur }}>{live.teams[tegen].naam}</span>
+        <span style={{ color: TOUW_TEAMS[tegen].kleur }}>{TOUW_TEAMS[tegen].naam}</span>
       </div>
       <Touw
         pos={pos}
         links={{ ...team!, aantal: ploeg.length }}
-        rechts={{ ...live.teams[tegen], aantal: sessie.stand.filter((r) => r.team === tegen).length }}
+        rechts={{ ...TOUW_TEAMS[tegen], aantal: sessie.stand.filter((r) => r.team === tegen).length }}
         winnaar={duel.winnaar === mijnTeam ? 'links' : duel.winnaar === tegen ? 'rechts' : null}
       />
     </div>

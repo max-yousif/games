@@ -13,30 +13,11 @@ import { Wachtruimte } from './LiveHost';
 import { beurtenGelijk, schermNaam, synchroniseer } from './logic';
 import { ReactiesOpBord } from './Reacties';
 import { Touw } from './Touw';
-import { DREMPEL, positie, rustIn, schema, teamStand, touwBeoordelingen, winnaarVan, type RondeUitslag, type TeamStand, type TouwLive } from './touwtrek';
+import { DREMPEL, positie, rustIn, schema, teamStand, touwBeoordelingen, TOUW_TEAMS, winnaarVan, type RondeUitslag, type TeamStand, type TouwLive } from './touwtrek';
 import { LiveFout, type Beoordeling, type LiveAntwoord, type LiveSessie, type LiveSpeler, type StandRij } from './types';
 
 type Props = { sessie: Sessie; onUpdate: (s: Sessie) => void; onBewaar: () => void; onVerwijder: () => void };
 type Toestand = NonNullable<NonNullable<Sessie['live']>['touwtrek']>;
-
-/** Namen en kleuren van de teams (genoeg voor een klas in groepjes van 2). */
-export const TOUW_TEAMS = [
-  ['Rood', '#dc2626'],
-  ['Blauw', '#2563eb'],
-  ['Groen', '#16a34a'],
-  ['Oranje', '#ea580c'],
-  ['Paars', '#9333ea'],
-  ['Turkoois', '#0891b2'],
-  ['Roze', '#db2777'],
-  ['Geel', '#ca8a04'],
-  ['Bruin', '#92400e'],
-  ['Grijs', '#475569'],
-  ['Lime', '#65a30d'],
-  ['Indigo', '#4f46e5'],
-  ['Zwart', '#111827'],
-  ['Zalm', '#f97316'],
-  ['Mint', '#059669'],
-].map(([naam, kleur]) => ({ naam: `Team ${naam}`, kleur }));
 
 /** Teams maken uit wie verbonden is: groepjes van 2 of 3, willekeurig. */
 export function maakTouwTeams(spelerIds: readonly string[], groep: number): Record<string, number> {
@@ -178,13 +159,13 @@ function TouwtrekActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
     aantalRondes: rondes.length,
     fase: t.fase,
     ...(t.eindeOm ? { eindeOm: t.eindeOm } : {}),
-    teams: TOUW_TEAMS.slice(0, aantalTeams),
     duels: duels.map((d, i) => {
       const u = t.uitslagen.find((x) => x.ronde === t.ronde)?.duels[i];
       return { ...d, pos: u?.pos ?? posities[i], winnaar: u ? u.winnaar : winnaarVan(d, posities[i], false), klaar: !!u || Math.abs(posities[i]) >= DREMPEL };
     }),
     rust: t.ronde >= 0 ? rustIn(duels, aantalTeams) : [],
-    stand,
+    // De stand enkel als ze verandert (in de pauze): elk bericht gaat naar elke laptop.
+    ...(t.fase === 'spel' ? {} : { stand }),
   };
   const standRijen: StandRij[] = spelers
     .filter((s) => s.id in t.teamVan)
@@ -193,7 +174,7 @@ function TouwtrekActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
       naam: schermNaam(s),
       team: t.teamVan[s.id],
       punten: stand.find((x) => x.team === t.teamVan[s.id])?.punten ?? 0,
-      juist: bekend.filter((a) => a.spelerId === s.id && a.juist).length,
+      juist: 0,
     }));
   const liveJson = JSON.stringify([touwLive, standRijen]);
   const verstuurd = useRef('');
