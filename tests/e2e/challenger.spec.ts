@@ -49,7 +49,14 @@ test('challenger: GET OUT, hart kwijt, comeback, hulplijnen en einde', async ({ 
   await expect(cas.locator('[data-uitroep]')).toContainText('GET OUT!');
   await expect(cas.locator('[data-uitroep]')).toContainText('Cas');
   await expect(cas.locator('[data-rol]')).toContainText('Comeback Zone');
-  if (process.env.SCHERMAFDRUK) await page.screenshot({ path: process.env.SCHERMAFDRUK.replace('.png', '-bord.png') });
+  // De bus rijdt over het bord met Cas erin.
+  await expect(page.locator('[data-bus]')).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('[data-bus] svg')).toHaveAttribute('aria-label', /Cas/);
+  if (process.env.SCHERMAFDRUK) {
+    await page.waitForTimeout(1800);
+    await page.screenshot({ path: process.env.SCHERMAFDRUK.replace('.png', '-bord.png') });
+  }
+  await expect(page.locator('[data-bus]')).toBeHidden({ timeout: 10_000 });
   if (process.env.SCHERMAFDRUK) await cas.screenshot({ path: process.env.SCHERMAFDRUK.replace('.png', '-getout.png') });
   // De hulplijn is op.
   await expect(page.getByRole('button', { name: /Wat denkt de klas\?/ })).toBeDisabled();

@@ -9,7 +9,9 @@ import { Muziekspeler, STIJL_NAMEN, type StijlNaam } from './muziek';
 
 /** Een stijl van de muziekgenerator, "mix" (telkens een andere stijl), of eigen nummers ("eigen" = alle, "eigen:<id>" = één). */
 export type MuziekStijl = 'uit' | 'mix' | StijlNaam | 'eigen' | `eigen:${string}`;
-export type Effect = 'klik' | 'onthul' | 'juist' | 'fout' | 'tik' | 'schijf' | 'fanfare' | 'start' | 'binnen' | 'rol' | 'boem' | 'lont';
+export type Effect =
+  | 'klik' | 'onthul' | 'juist' | 'fout' | 'tik' | 'schijf' | 'fanfare' | 'start' | 'binnen' | 'rol' | 'boem' | 'lont'
+  | 'roffel' | 'punt' | 'kassa' | 'hart' | 'toeter' | 'motor' | 'comeback';
 
 export interface GeluidInstellingen {
   /** Muziek in de wachtruimte. */
@@ -214,6 +216,53 @@ export function speel(effect: Effect) {
       [60, 64, 67, 72].forEach((m) => noot(c, uit, { freq: hz(m), start: t + 0.82, duur: 1.2, type: 'triangle', gain: 0.12 }));
       break;
     }
+    case 'roffel': {
+      // Tromgeroffel (2,4 s), steeds luider, met een slag op het einde.
+      for (let i = 0; i < 44; i++) {
+        const s = (i / 44) * 2.3;
+        ruis(c, uit, t + s, 0.05, 0.08 + (i / 44) * 0.3, { van: 1800, type: 'bandpass' });
+      }
+      ruis(c, uit, t + 2.32, 0.5, 0.5, { van: 5000, naar: 2000, type: 'highpass' });
+      noot(c, uit, { freq: 90, start: t + 2.32, duur: 0.3, type: 'sine', gain: 0.5, naar: 50 });
+      break;
+    }
+    case 'punt':
+      // Muntje.
+      noot(c, uit, { freq: hz(83), start: t, duur: 0.07, type: 'square', gain: 0.1 });
+      noot(c, uit, { freq: hz(88), start: t + 0.07, duur: 0.3, type: 'square', gain: 0.1 });
+      noot(c, uit, { freq: hz(88), start: t + 0.07, duur: 0.3, type: 'sine', gain: 0.15 });
+      break;
+    case 'kassa':
+      // Ka-tsjing: klik van de lade en een heldere bel.
+      ruis(c, uit, t, 0.06, 0.4, { van: 3000, type: 'highpass' });
+      [96, 100, 103].forEach((m, i) => noot(c, uit, { freq: hz(m), start: t + 0.08 + i * 0.02, duur: 0.9, type: 'sine', gain: 0.18 }));
+      noot(c, uit, { freq: hz(84), start: t + 0.08, duur: 0.5, type: 'triangle', gain: 0.15 });
+      break;
+    case 'hart':
+      // Treurige trombone: wah wah wah waaah.
+      [62, 61, 60].forEach((m, i) => noot(c, uit, { freq: hz(m), start: t + i * 0.32, duur: 0.3, type: 'sawtooth', gain: 0.12 }));
+      noot(c, uit, { freq: hz(59), start: t + 0.96, duur: 0.9, type: 'sawtooth', gain: 0.12, naar: hz(57) });
+      break;
+    case 'toeter':
+      // Bustoeter: twee keer, met twee tonen tegelijk.
+      for (const [s, d] of [
+        [0, 0.3],
+        [0.42, 0.75],
+      ]) {
+        noot(c, uit, { freq: 311, start: t + s, duur: d, type: 'sawtooth', gain: 0.16 });
+        noot(c, uit, { freq: 370, start: t + s, duur: d, type: 'sawtooth', gain: 0.14 });
+        noot(c, uit, { freq: 155, start: t + s, duur: d, type: 'square', gain: 0.06 });
+      }
+      break;
+    case 'motor':
+      // Een zware dieselmotor die voorbijrijdt (4 s).
+      ruis(c, uit, t, 4, 0.5, { van: 260, naar: 120, type: 'lowpass' });
+      noot(c, uit, { freq: 48, start: t, duur: 4, type: 'sawtooth', gain: 0.18, naar: 40 });
+      break;
+    case 'comeback':
+      ruis(c, uit, t, 0.6, 0.3, { van: 300, naar: 6000 });
+      [67, 71, 74, 79, 83].forEach((m, i) => noot(c, uit, { freq: hz(m), start: t + 0.2 + i * 0.07, duur: 0.4, type: 'triangle', gain: 0.22 }));
+      break;
   }
 }
 

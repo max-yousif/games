@@ -27,6 +27,7 @@ import {
   type Uitslag,
 } from './challenger';
 import { backend } from './config';
+import { RAND } from './ChallengerSpeler';
 import { Wachtruimte } from './LiveHost';
 import { antwoordWeergave, automatischJuist, beurtenGelijk, oplossingVan, publiekeVraag, schermNaam, synchroniseer } from './logic';
 import { ReactiesOpBord } from './Reacties';
@@ -170,7 +171,7 @@ function ChallengerActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   useEffect(() => {
     if (!huidigAntwoord || !vraag || !cv || server?.status !== 'vraag' || verwerkt.current.has(huidigAntwoord.id)) return;
     verwerkt.current.add(huidigAntwoord.id);
-    speel('lont');
+    speel('roffel');
     const t = window.setTimeout(() => {
       const juist = automatischJuist(vraag, huidigAntwoord.antwoord);
       if (!juist && cv.tweedeKans && cv.fase === 'challenger') void actie(() => startVraag(nummer(q, 'tweede'), vraag, { ...cv, fase: 'tweede' }));
@@ -207,13 +208,33 @@ function ChallengerActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   // Geluid bij de onthulling.
   const uitslag: Uitslag | undefined = server?.status === 'antwoord' ? server.oplossing?.challenger : undefined;
   const vorigeUitslag = useRef<string | null>(null);
+  const [bus, setBus] = useState<{ sleutel: string; namen: string[] } | null>(null);
   useEffect(() => {
     const sleutel = uitslag ? `${server?.vraagNr}` : null;
     if (!uitslag || vorigeUitslag.current === sleutel) return;
     vorigeUitslag.current = sleutel;
-    if (uitslag.einde === 'gewonnen' || uitslag.einde === 'harten') speel('fanfare');
-    else if (uitslag.getOut.length) speel('boem');
-    else speel(uitslag.challengerJuist ? 'juist' : 'fout');
+    // Na elkaar: juist of fout, een muntje per verdiend punt, de kassa van de challenger, de bus, de comeback en de fanfare.
+    const later = (ms: number, f: () => void) => timers.push(window.setTimeout(f, ms));
+    const timers: number[] = [];
+    speel(uitslag.challengerJuist ? 'juist' : 'fout');
+    if (!uitslag.challengerJuist) later(500, () => speel('hart'));
+    const klasPunten = Object.entries(uitslag.punten).filter(([id, n]) => id !== uitslag.challengerId && n > 0).length;
+    const munten = Math.min(10, klasPunten);
+    for (let i = 0; i < munten; i++) later(700 + i * 110, () => speel('punt'));
+    const naMunten = 700 + munten * 110;
+    if ((uitslag.punten[uitslag.challengerId] ?? 0) > 0) later(naMunten + 100, () => speel('kassa'));
+    if (uitslag.getOut.length) {
+      later(naMunten + 500, () => {
+        setBus({ sleutel: sleutel!, namen: uitslag.getOut.map((id) => namen[id] ?? '?') });
+        speel('motor');
+        speel('toeter');
+      });
+      later(naMunten + 2500, () => speel('toeter'));
+    }
+    if (uitslag.comeback.length) later(naMunten + (uitslag.getOut.length ? 4500 : 300), () => speel('comeback'));
+    if (uitslag.einde === 'gewonnen' || uitslag.einde === 'harten') later(naMunten + (uitslag.getOut.length ? 5500 : 800), () => speel('fanfare'));
+    return () => timers.forEach((t) => window.clearTimeout(t));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uitslag, server?.vraagNr]);
 
   function hulplijn(h: Hulplijn) {
@@ -408,6 +429,7 @@ function ChallengerActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
             <Groepen toestand={toestand} spelers={verbonden} />
           </div>
           {uitslag && <Uitroepen key={server.vraagNr} uitslag={uitslag} namen={namen} />}
+          {bus && bus.sleutel === `${server.vraagNr}` && <Bus key={bus.sleutel} namen={bus.namen} onWeg={() => setBus(null)} />}
         </div>
       )}
 
@@ -688,6 +710,51 @@ function Uitroepen({ uitslag, namen }: { uitslag: Uitslag; namen: Record<string,
         </div>
       ))}
     </div>
+  );
+}
+
+/** Een grote bus rijdt over het bord en neemt wie eruit vliegt mee naar de Comeback Zone. */
+function Bus({ namen, onWeg }: { namen: string[]; onWeg: () => void }) {
+  const ramen = namen.length > 5 ? [...namen.slice(0, 4), `+${namen.length - 4}`] : namen;
+  return (
+    <>
+      <div className="pop pointer-events-none fixed inset-x-0 top-[9vh] z-50 px-4 text-center leading-[0.95] tracking-wide text-red-600 uppercase" style={{ fontFamily: 'Impact, Haettenschweiler, "Arial Narrow Bold", "Arial Black", sans-serif', fontWeight: 900, textShadow: RAND }} data-bus-tekst>
+        <div className="text-[8vw]">GET OUT!</div>
+        <div className={`break-words ${namen.length > 3 ? 'text-[4vw]' : 'text-[6vw]'}`}>{namen.join(', ')}</div>
+      </div>
+    <div className="pointer-events-none fixed inset-x-0 bottom-[6vh] z-50 overflow-hidden" data-bus>
+      <svg viewBox="0 -45 1000 465" className="bus-rijdt h-[42vh] max-h-[460px] w-auto" onAnimationEnd={onWeg} role="img" aria-label={`Bus naar de Comeback Zone: ${namen.join(', ')}`}>
+        <rect x="20" y="20" width="960" height="320" rx="40" fill="#f59e0b" stroke="#92400e" strokeWidth="8" />
+        <rect x="20" y="250" width="960" height="26" fill="#1f2937" />
+        <rect x="40" y="55" width="120" height="170" rx="14" fill="#bae6fd" stroke="#1f2937" strokeWidth="6" />
+        <rect x="150" y="-36" width="700" height="64" rx="12" fill="#111827" />
+        <text x="500" y="10" textAnchor="middle" fill="#f87171" fontSize="38" fontWeight="900" fontFamily="Impact, 'Arial Black', sans-serif" letterSpacing="2" textLength="640" lengthAdjust="spacingAndGlyphs">
+          GET OUT → COMEBACK ZONE
+        </text>
+        {Array.from({ length: 5 }, (_, i) => (
+          <g key={i}>
+            <rect x={190 + i * 156} y="60" width="140" height="120" rx="12" fill="#bae6fd" stroke="#1f2937" strokeWidth="6" />
+            {ramen[i] && (
+              <text x={260 + i * 156} y="133" textAnchor="middle" fill="#7f1d1d" fontSize={ramen[i].length > 7 ? 24 : 32} fontWeight="800">
+                {ramen[i].length > 10 ? `${ramen[i].slice(0, 9)}…` : ramen[i]}
+              </text>
+            )}
+          </g>
+        ))}
+        <circle cx="45" cy="300" r="16" fill="#fde68a" stroke="#92400e" strokeWidth="4" />
+        {[220, 790].map((x) => (
+          <g key={x}>
+            <circle cx={x} cy="345" r="62" fill="#111827" />
+            <g className="bus-wiel" style={{ transformOrigin: `${x}px 345px` }}>
+              <circle cx={x} cy="345" r="26" fill="#9ca3af" />
+              <rect x={x - 4} y="319" width="8" height="52" fill="#4b5563" />
+              <rect x={x - 26} y="341" width="52" height="8" fill="#4b5563" />
+            </g>
+          </g>
+        ))}
+      </svg>
+    </div>
+    </>
   );
 }
 

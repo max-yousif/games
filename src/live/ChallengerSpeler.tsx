@@ -192,14 +192,14 @@ function Hulp({ peiling, copycat }: { peiling?: { tekst: string; procent: number
 }
 
 /** Dikke letters met een witte rand: ook leesbaar boven de kaarten eronder. */
-const RAND = [-4, 0, 4].flatMap((x) => [-4, 0, 4].map((y) => `${x}px ${y}px 0 #fff`)).join(', ') + ', 0 8px 24px rgba(0,0,0,0.35)';
+export const RAND = [-4, 0, 4].flatMap((x) => [-4, 0, 4].map((y) => `${x}px ${y}px 0 #fff`)).join(', ') + ', 0 8px 24px rgba(0,0,0,0.35)';
 
 function GroteUitroep({ kop, naam, uit }: { kop: string; naam: string; uit: boolean }) {
   const [zichtbaar, setZichtbaar] = useState(true);
   useEffect(() => {
-    const t = window.setTimeout(() => setZichtbaar(false), 3000);
+    const t = window.setTimeout(() => setZichtbaar(false), uit ? 4500 : 3000);
     return () => window.clearTimeout(t);
-  }, []);
+  }, [uit]);
   if (!zichtbaar) return null;
   return (
     <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center px-4" data-uitroep>
@@ -209,6 +209,11 @@ function GroteUitroep({ kop, naam, uit }: { kop: string; naam: string; uit: bool
       >
         <div className="text-[12vw]">{kop}</div>
         <div className="text-[9vw] break-words">{naam}</div>
+        {uit && (
+          <div className="bus-rijdt mt-4 text-[14vw] leading-none" aria-hidden>
+            🚌
+          </div>
+        )}
       </div>
     </div>
   );

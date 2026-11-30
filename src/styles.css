@@ -211,3 +211,29 @@ body {
     cursor: not-allowed;
   }
 }
+
+/* Challenger: de bus naar de Comeback Zone rijdt van rechts naar links over het bord. */
+@keyframes bus-rijdt {
+  from {
+    transform: translateX(100vw);
+  }
+  to {
+    transform: translateX(-110%);
+  }
+}
+.bus-rijdt {
+  animation: bus-rijdt 4.5s cubic-bezier(0.3, 0, 0.7, 1) forwards;
+}
+@keyframes bus-wiel {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+.bus-wiel {
+  animation: bus-wiel 0.5s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bus-rijdt {
+    animation-duration: 6s;
+  }
+}
