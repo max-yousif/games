@@ -22,6 +22,8 @@ spel spelen. Live op https://max-yousif.github.io/games/.
   Juist? Wie in de klas fout was, krijgt "GET OUT!" en gaat naar de Comeback Zone (twee keer na
   elkaar juist = terug). Fout? Een hart minder. Hulplijnen: Wat denkt de klas?, Copycat en
   Tweede kans (elk één keer per leerling in het hele spel), en één keer per beurt inzet ×2.
+- **Touwtrekken**: duels in teams van 2 of 3, iedereen tegen iedereen. Juist trekt het touw naar
+  het eigen team, fout één stap terug.
 - **Puzzel**: elk juist antwoord geeft een stukje van een foto die jij kiest; wie de puzzel als
   eerste juist gelegd heeft, wint. De foto blijft bij de vragenset.
 - **Grafiekjacht** (zonder vragenset): het voorschrift zoeken bij een grafiek
