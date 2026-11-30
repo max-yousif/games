@@ -25,14 +25,14 @@ export function Touw({ pos, links, rechts, winnaar }: { pos: number; links: Kant
   const schuif = -Math.max(-1, Math.min(1, pos / DREMPEL)) * bereik;
   const figuren = (aantal: number, start: number, stap: number) => Array.from({ length: Math.max(1, Math.min(3, aantal)) }, (_, i) => start + i * stap);
   return (
-    <svg viewBox="-40 0 480 120" className="w-full" role="img" aria-label={`${links.naam} tegen ${rechts.naam}: ${pos > 0 ? links.naam : pos < 0 ? rechts.naam : 'niemand'} trekt`} data-touw={pos}>
-      <rect x={-40} y={0} width={240} height={120} fill={links.kleur} opacity={winnaar === 'links' ? 0.22 : 0.07} />
-      <rect x={200} y={0} width={240} height={120} fill={rechts.kleur} opacity={winnaar === 'rechts' ? 0.22 : 0.07} />
+    <svg viewBox="-70 0 540 120" className="w-full" role="img" aria-label={`${links.naam} tegen ${rechts.naam}: ${pos > 0 ? links.naam : pos < 0 ? rechts.naam : 'niemand'} trekt`} data-touw={pos}>
+      <rect x={-70} y={0} width={270} height={120} fill={links.kleur} opacity={winnaar === 'links' ? 0.22 : 0.07} />
+      <rect x={200} y={0} width={270} height={120} fill={rechts.kleur} opacity={winnaar === 'rechts' ? 0.22 : 0.07} />
       <line x1={200} y1={4} x2={200} y2={116} stroke="#64748b" strokeWidth={2} strokeDasharray="5 5" />
       <line x1={200 - bereik} y1={10} x2={200 - bereik} y2={110} stroke={links.kleur} strokeWidth={1.5} strokeDasharray="3 4" opacity={0.6} />
       <line x1={200 + bereik} y1={10} x2={200 + bereik} y2={110} stroke={rechts.kleur} strokeWidth={1.5} strokeDasharray="3 4" opacity={0.6} />
       <g style={{ transform: `translateX(${schuif}px)`, transition: 'transform 0.6s cubic-bezier(0.3, 1.4, 0.5, 1)' }}>
-        <line x1={-140} y1={66} x2={540} y2={66} stroke="#92400e" strokeWidth={5} strokeLinecap="round" />
+        <line x1={-170} y1={66} x2={570} y2={66} stroke="#92400e" strokeWidth={5} strokeLinecap="round" />
         <path d="M200 66 l-7 18 h14 z" fill="#dc2626" />
         {figuren(links.aantal, 50, 36).map((x) => (
           <Trekker key={`l${x}`} x={x} kleur={links.kleur} links />
