@@ -313,13 +313,6 @@ export function Wachtruimte({
   return (
     <div className="flex flex-1 flex-col items-center gap-6 pt-4">
       <div className="flex flex-wrap items-center justify-center gap-10">
-        {covers.length > 0 && (
-          <div className={`grid max-w-md gap-3 ${covers.length > 1 ? 'grid-cols-2' : ''}`} data-covers>
-            {covers.map((c, i) => (
-              <img key={i} src={c} alt="" className={`w-full rounded-2xl object-cover shadow-md ${covers.length === 1 ? 'max-h-72' : 'max-h-32'}`} />
-            ))}
-          </div>
-        )}
         <div className="text-center">
           <div className="text-xl text-slate-600">Ga naar</div>
           <div className="mt-1 rounded-xl bg-surface px-6 py-3 font-mono text-2xl shadow-sm select-all">{link.split('?')[0]}</div>
@@ -332,6 +325,13 @@ export function Wachtruimte({
             </a>
           </div>
         </div>
+        {covers.length > 0 && (
+          <div className={`grid max-w-md gap-3 ${covers.length > 1 ? 'grid-cols-2' : ''}`} data-covers>
+            {covers.map((c, i) => (
+              <img key={i} src={c} alt="" className={`w-full rounded-2xl object-cover shadow-md ${covers.length === 1 ? 'max-h-72' : 'max-h-32'}`} />
+            ))}
+          </div>
+        )}
         <div className="text-center">
           <QrCode tekst={link} className="h-64 w-64 shadow-sm" />
           <div className="mt-2 text-lg text-slate-600">Scan om meteen mee te doen</div>
