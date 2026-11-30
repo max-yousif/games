@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { bevestig, geenFouten, kiesSpel, leerling, maakKlas, startLive } from './helpers';
+import { bevestig, geenFouten, kiesSpel, leerling, maakKlas, openVragenset, startLive } from './helpers';
 
 /** Beantwoordt een vraag juist en tekent een lijn op het veld (van links naar rechts op hoogte y). */
 async function juistEnTeken(p: Page, y: number) {
@@ -29,7 +29,7 @@ test('territorium: juist antwoord, tekenen, gebied op het bord, streak en einde'
   const controleer = geenFouten(page);
   await maakKlas(page, '5C', ['Peeters Anna', 'Claes Bert']);
   await page.goto('#/sets');
-  await page.locator('label:has-text("Openen uit bestand") input').setInputFiles('tests/e2e/fixtures/codekraker-set.json');
+  await openVragenset(page, 'codekraker-set.json');
   await kiesSpel(page, 'Codekraker test (test)', 'Territorium');
   await page.locator('label:text-is("Wachten na fout antwoord") + select').selectOption('0');
   await expect(page.getByLabel('Tekentijd per beurt')).toHaveValue('3');

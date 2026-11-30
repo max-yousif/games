@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { LEERJAREN } from '../components/JaarKeuze';
-import { Button, FileButton, inputClass, Notice, PageHeader } from '../components/ui';
-import { BackupError, bestandsnaam, downloadJson, leesBestand, setBestand, voegSamen } from '../lib/backup';
+import { Button, inputClass, Notice, PageHeader } from '../components/ui';
+import { bestandsnaam, downloadJson, setBestand } from '../lib/backup';
 import { dupliceerSet, nieuweSet, speelbareVragen, vakkenVan } from '../lib/questions';
 import { ga, href } from '../lib/route';
 import type { Store } from '../lib/store';
@@ -46,7 +46,6 @@ function leesFilter(): { jaar: number | 0 | -1; vak: Vak | ''; sortering: Sorter
 export const VAK_ICONEN: Record<Vak, string> = { wiskunde: '📐', python: '🐍', ict: '💻', andere: '📚' };
 
 export function SetsPage({ store }: { store: Store }) {
-  const [melding, setMelding] = useState<{ tone: 'ok' | 'warn'; tekst: string } | null>(null);
   // Filter en sortering (onthouden in deze browser). jaar: 0 = alle, -1 = zonder jaar.
   const [filter, setFilter] = useState(leesFilter);
   const [zoek, setZoek] = useState('');
@@ -98,17 +97,6 @@ export function SetsPage({ store }: { store: Store }) {
     ga({ pagina: 'set', id: s.id });
   }
 
-  async function importeerJson(file: File) {
-    try {
-      const data = leesBestand(await file.text());
-      const nieuwe = data.soort === 'set' ? [data.set] : data.backup.sets;
-      store.setSets((all) => voegSamen(all, nieuwe));
-      setMelding({ tone: 'ok', tekst: `${nieuwe.length} vragenset(s) toegevoegd.` });
-    } catch (e) {
-      setMelding({ tone: 'warn', tekst: e instanceof BackupError ? e.message : 'Het bestand kon niet gelezen worden.' });
-    }
-  }
-
   async function verwijder(s: Vragenset) {
     if (await bevestig(`Vragenset "${s.titel}" verwijderen? Gespeelde resultaten blijven bewaard.`, { ja: 'Verwijderen', gevaarlijk: true })) {
       store.setSets((all) => all.filter((x) => x.id !== s.id));
@@ -127,16 +115,7 @@ export function SetsPage({ store }: { store: Store }) {
         <a href={href({ pagina: 'importeren' })} className="rounded-lg border border-slate-300 bg-surface px-4 py-2 text-sm font-medium hover:bg-slate-50">
           📥 Vragen importeren
         </a>
-        <FileButton accept=".json,application/json" onFile={importeerJson}>
-          Openen uit bestand…
-        </FileButton>
       </PageHeader>
-
-      {melding && (
-        <div className="mb-4">
-          <Notice tone={melding.tone}>{melding.tekst}</Notice>
-        </div>
-      )}
 
       {/* Filters */}
       <div className="sticky top-0 z-10 -mx-2 mb-4 space-y-3 rounded-2xl border border-slate-200 bg-surface/95 p-3 shadow-sm backdrop-blur">

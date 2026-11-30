@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { geenFouten, kiesSpel, leerling, maakKlas, startLive } from './helpers';
+import { geenFouten, kiesSpel, leerling, maakKlas, openVragenset, startLive } from './helpers';
 
 const JUIST: Record<string, string> = { '2^5': '32', sqrt: 'Waar', '3+4': '7' };
 
@@ -20,7 +20,7 @@ test('puzzel: foto kiezen, stukjes verdienen, leggen, verkeerd en juist, einde m
   const controleer = geenFouten(page);
   await maakKlas(page, '4B', ['Peeters Anna', 'Claes Bert']);
   await page.goto('#/sets');
-  await page.locator('label:has-text("Openen uit bestand") input').setInputFiles('tests/e2e/fixtures/escape-set.json');
+  await openVragenset(page, 'escape-set.json');
   await expect(page.getByText('Ontsnap uit het wiskundelokaal')).toBeVisible();
   await kiesSpel(page, 'Ontsnap uit het wiskundelokaal (test)', 'Puzzel');
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { bevestig, geenFouten, leerling, startLive } from './helpers';
+import { bevestig, geenFouten, leerling, openVragenset, startLive } from './helpers';
 
 const JUIST: Record<string, [string, string]> = { '2^5': ['32', '16'], sqrt: ['Waar', 'Onwaar'], '3+4': ['7', '999'] };
 
@@ -33,7 +33,7 @@ test('challenger uitgebreid: tijd om, copycat, inzet, herladen, comeback, hele k
   await expect(page.getByRole('heading', { name: 'Leerlingen (5)' })).toBeVisible();
 
   await page.goto('#/sets');
-  await page.locator('label:has-text("Openen uit bestand") input').setInputFiles('tests/e2e/fixtures/escape-set.json');
+  await openVragenset(page, 'escape-set.json');
   await page.goto('#/spelen');
   await page.getByRole('button', { name: 'Challenger', exact: true }).click();
   await page.locator('[data-klas]').first().click();

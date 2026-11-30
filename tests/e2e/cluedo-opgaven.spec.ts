@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { geenFouten, kiesSpel, leerling, maakKlas, startLive } from './helpers';
+import { geenFouten, kiesSpel, leerling, maakKlas, openVragenset, startLive } from './helpers';
 
 test('cluedo met opgaven per kaart: een gelijkwaardige uitkomst streept die kaart weg', async ({ page }) => {
   test.setTimeout(90_000);
   const controleer = geenFouten(page);
   await maakKlas(page, '6A', ['Peeters Anna', 'Claes Bert']);
   await page.goto('#/sets');
-  await page.locator('label:has-text("Openen uit bestand") input').setInputFiles('tests/e2e/fixtures/cluedo-integralen.json');
+  await openVragenset(page, 'cluedo-integralen.json');
   await kiesSpel(page, 'Integralen Cluedo (test)', 'Detectivezaak');
   if (process.env.SCHERMAFDRUK) await page.screenshot({ path: process.env.SCHERMAFDRUK.replace('.png', '-editor.png'), fullPage: true });
   const code = await startLive(page);

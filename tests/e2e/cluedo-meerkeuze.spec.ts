@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { geenFouten, kiesSpel, leerling, maakKlas, startLive } from './helpers';
+import { geenFouten, kiesSpel, leerling, maakKlas, openVragenset, startLive } from './helpers';
 
 test('cluedo met meerkeuzevragen: kaarten uit de uitleg, elke keuze streept stil een kaart weg', async ({ page }) => {
   test.setTimeout(90_000);
   const controleer = geenFouten(page);
   await maakKlas(page, '6A', ['Peeters Anna', 'Claes Bert']);
   await page.goto('#/sets');
-  await page.locator('label:has-text("Openen uit bestand") input').setInputFiles('tests/e2e/fixtures/cluedo-meerkeuze.json');
+  await openVragenset(page, 'cluedo-meerkeuze.json');
   await kiesSpel(page, 'Cluedo meerkeuze (test)', 'Detectivezaak');
   await page.getByText(/Verdachten, locaties en wapens voor dit spel/).click();
   await page.getByRole('button', { name: /Namen uit de vragenset/ }).click();

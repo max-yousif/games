@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { bevestig, geenFouten, kiesSpel, leerling, maakKlas, startLive } from './helpers';
+import { bevestig, geenFouten, kiesSpel, leerling, maakKlas, openVragenset, startLive } from './helpers';
 
 /** De laptops per team (het team staat op de laptop zodra het spel loopt). */
 async function perTeam(laptops: Page[]): Promise<Record<string, Page[]>> {
@@ -18,7 +18,7 @@ async function antwoord(p: Page, tekst: string) {
 
 async function openSet(page: Page, spel: string) {
   await page.goto('#/sets');
-  await page.locator('label:has-text("Openen uit bestand") input').setInputFiles('tests/e2e/fixtures/teambord-set.json');
+  await openVragenset(page, 'teambord-set.json');
   await expect(page.getByText('Teams op de laptops')).toBeVisible();
   await kiesSpel(page, 'Teams op de laptops (test)', spel);
   await page.getByRole('button', { name: '💻 Op de laptops' }).click();

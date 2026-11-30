@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { STANDAARD_THEMA, type KaartSoort } from '../../src/live/cluedo';
-import { bevestig, geenFouten, kiesSpel, leerling, maakKlas, startLive } from './helpers';
+import { bevestig, geenFouten, kiesSpel, leerling, maakKlas, openVragenset, startLive } from './helpers';
 
 /** Beantwoordt een vraag juist en bekijkt welke kaart wegvalt. */
 async function juist(p: Page) {
@@ -26,7 +26,7 @@ test('cluedo: eigen thema, kaarten wegstrepen, beschuldigen, ranglijst en oploss
   const controleer = geenFouten(page);
   await maakKlas(page, '5B', ['Peeters Anna', 'Claes Bert']);
   await page.goto('#/sets');
-  await page.locator('label:has-text("Openen uit bestand") input').setInputFiles('tests/e2e/fixtures/codekraker-set.json');
+  await openVragenset(page, 'codekraker-set.json');
   await kiesSpel(page, 'Codekraker test (test)', 'Detectivezaak');
   // Enkel straftijd na een foute beschuldiging (geen wachten na een foute vraag).
   await expect(page.locator('label:text-is("Wachten na fout antwoord")')).toHaveCount(0);

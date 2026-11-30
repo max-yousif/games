@@ -2,6 +2,7 @@ import { useMemo, useState, type DragEvent } from 'react';
 import { RichText } from '../components/RichText';
 import { Button, FileButton, inputClass, labelClass, Notice, PageHeader, Section } from '../components/ui';
 import { nu } from '../lib/ids';
+import { BackupError, leesBestand as leesJson, voegSamen } from '../lib/backup';
 import {
   herkenKolommen,
   KOLOM_NAMEN,
@@ -55,6 +56,18 @@ export function ImporterenPage({ store, setId }: { store: Store; setId?: string 
   }
 
   async function leesBestand(file: File) {
+    // Een vragenset (of back-up) als .json: meteen toevoegen.
+    if (/\.json$/i.test(file.name)) {
+      try {
+        const data = leesJson(await file.text());
+        const nieuwe = data.soort === 'set' ? [data.set] : data.backup.sets;
+        store.setSets((all) => voegSamen(all, nieuwe));
+        ga(nieuwe.length === 1 ? { pagina: 'set', id: nieuwe[0].id } : { pagina: 'sets' });
+      } catch (e) {
+        setFout(e instanceof BackupError ? e.message : 'Het bestand kon niet gelezen worden.');
+      }
+      return;
+    }
     try {
       const r = await readSpreadsheet(file);
       if (r.length === 0) throw new Error('leeg');
@@ -113,7 +126,7 @@ export function ImporterenPage({ store, setId }: { store: Store; setId?: string 
               📄 <strong>{bron.naam}</strong> · {bron.rijen.length} rijen
             </div>
           )}
-          <FileButton variant="primary" accept=".xlsx,.csv" onFile={leesBestand}>
+          <FileButton variant="primary" accept=".xlsx,.csv,.json" onFile={leesBestand}>
             📄 {bron.soort === 'bestand' ? 'Ander Excel-bestand' : 'Excel-bestand kiezen'}
           </FileButton>
           <div className="mt-2 text-sm text-slate-500">of sleep het hierheen</div>

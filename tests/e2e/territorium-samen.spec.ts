@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { bevestig, geenFouten, kiesSpel, leerling, maakKlas, startLive } from './helpers';
+import { bevestig, geenFouten, kiesSpel, leerling, maakKlas, openVragenset, startLive } from './helpers';
 
 test('territorium samen: een tekening samen inkleuren, enkel lege vakjes', async ({ page }) => {
   test.setTimeout(90_000);
   const controleer = geenFouten(page);
   await maakKlas(page, '5C', ['Peeters Anna', 'Claes Bert']);
   await page.goto('#/sets');
-  await page.locator('label:has-text("Openen uit bestand") input').setInputFiles('tests/e2e/fixtures/codekraker-set.json');
+  await openVragenset(page, 'codekraker-set.json');
   await kiesSpel(page, 'Codekraker test (test)', 'Territorium');
   await page.getByRole('button', { name: /Samen inkleuren/ }).click();
   await page.getByRole('button', { name: /Hart/ }).click();

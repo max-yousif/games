@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { geenFouten, kiesSpel, leerling, maakKlas, startLive } from './helpers';
+import { geenFouten, kiesSpel, leerling, maakKlas, openVragenset, startLive } from './helpers';
 
 test('ordenen en koppelen: items slepen', async ({ page }) => {
   const controleer = geenFouten(page);
   await maakKlas(page, '3A', ['Peeters Anna', 'Claes Bert']);
   await page.goto('#/sets');
-  await page.locator('label:has-text("Openen uit bestand") input').setInputFiles('tests/e2e/fixtures/ordenen-set.json');
+  await openVragenset(page, 'ordenen-set.json');
   await kiesSpel(page, 'Ordenen test (test)', 'Live quiz');
   const code = await startLive(page);
   const anna = await leerling(page, code, 'Anna');

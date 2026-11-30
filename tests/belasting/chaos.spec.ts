@@ -218,8 +218,9 @@ async function zetKlaar(page: Page) {
   };
   const select = (label: string) => page.locator(`label:text-is("${label}") + select`);
   const testset = async (bestand: string) => {
-    await page.goto('#/sets');
-    await page.locator('label:has-text("Openen uit bestand") input').setInputFiles(`tests/e2e/fixtures/${bestand}`);
+    await page.goto('#/importeren');
+    await page.locator('[data-sleepzone] input[type=file]').setInputFiles(`tests/e2e/fixtures/${bestand}`);
+    await expect(page).toHaveURL(/#\/set\//);
     await page.waitForTimeout(500);
   };
   const naam: Record<string, string> = {

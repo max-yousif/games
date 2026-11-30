@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { bevestig, geenFouten, kiesSpel, leerling, maakKlas, startLive } from './helpers';
+import { bevestig, geenFouten, kiesSpel, leerling, maakKlas, openVragenset, startLive } from './helpers';
 
 /** Een slot openen en een antwoord kiezen (de vraag staat bij elke leerling achter een ander slot). */
 async function kies(p: Page, slot: number, antwoorden: Record<string, string>) {
@@ -20,7 +20,7 @@ test('escape room: elk antwoord geeft een cijfer, foute code = straftijd, juiste
   const controleer = geenFouten(page);
   await maakKlas(page, '4B', ['Peeters Anna', 'Claes Bert']);
   await page.goto('#/sets');
-  await page.locator('label:has-text("Openen uit bestand") input').setInputFiles('tests/e2e/fixtures/escape-set.json');
+  await openVragenset(page, 'escape-set.json');
   await expect(page.getByText('Ontsnap uit het wiskundelokaal')).toBeVisible();
   await kiesSpel(page, 'Ontsnap uit het wiskundelokaal (test)', 'Escape room');
   await expect(page.getByLabel('Straftijd na foute code')).toHaveValue('60');

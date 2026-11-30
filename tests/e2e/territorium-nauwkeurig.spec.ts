@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { kiesSpel, leerling, maakKlas, startLive } from './helpers';
+import { kiesSpel, leerling, maakKlas, openVragenset, startLive } from './helpers';
 
 /** Aantal vakjes in een kleur op een canvas (midden van elk vakje). */
 async function tel(p: Page, selector: string, kleur: string) {
@@ -19,7 +19,7 @@ test('territorium: wat je tekent, is precies wat het bord bewaart (ook snel en l
   test.setTimeout(90_000);
   await maakKlas(page, '5C', ['Peeters Anna', 'Claes Bert']);
   await page.goto('#/sets');
-  await page.locator('label:has-text("Openen uit bestand") input').setInputFiles('tests/e2e/fixtures/codekraker-set.json');
+  await openVragenset(page, 'codekraker-set.json');
   await kiesSpel(page, 'Codekraker test (test)', 'Territorium');
   await page.getByLabel('Tekentijd per beurt').selectOption('3');
   const code = await startLive(page);

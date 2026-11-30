@@ -57,3 +57,11 @@ export async function bevestig(page: Page, vraag?: RegExp) {
   await venster.getByRole('button').last().click();
   await expect(venster).toBeHidden();
 }
+
+/** Voegt een vragenset (.json uit tests/e2e/fixtures) toe via Vragen importeren en gaat naar Vragensets. */
+export async function openVragenset(page: Page, bestand: string) {
+  await page.goto('#/importeren');
+  await page.locator('[data-sleepzone] input[type=file]').setInputFiles(`tests/e2e/fixtures/${bestand}`);
+  await expect(page).toHaveURL(/#\/set\//);
+  await page.goto('#/sets');
+}

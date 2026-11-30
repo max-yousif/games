@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { bevestig, kiesSpel, leerling, maakKlas, startLive } from './helpers';
+import { bevestig, kiesSpel, leerling, maakKlas, openVragenset, startLive } from './helpers';
 
 test('laptop van de leerkracht weg: leerlingen zien een melding, daarna wordt alles nagekeken', async ({ page }) => {
   test.setTimeout(90_000);
   await maakKlas(page, '4B', ['Peeters Anna', 'Claes Bert']);
   await page.goto('#/sets');
-  await page.locator('label:has-text("Openen uit bestand") input').setInputFiles('tests/e2e/fixtures/escape-set.json');
+  await openVragenset(page, 'escape-set.json');
   await kiesSpel(page, 'Ontsnap uit het wiskundelokaal (test)', 'Escape room');
   const code = await startLive(page);
   const anna = await leerling(page, code, 'Anna');
