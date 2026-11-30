@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs';
 
 /**
  * Belastingstest met "onnozele" leerlingen, voor elk live spel. Instellingen via omgeving:
- *   SPEL        codekraker | escape | detectivezaak | territorium | puzzel | grafiekjacht | whodunit | quiz | challenger
+ *   SPEL        codekraker | escape | detectivezaak | territorium | puzzel | grafiekjacht | whodunit | quiz | challenger | touwtrek
  *   LEERLINGEN  aantal leerlingen (standaard 5)
  *   MINUTEN     duur (standaard 1)
  *   TEMPO       gemiddelde ms tussen twee acties van een leerling (standaard 3000)
@@ -233,6 +233,7 @@ async function zetKlaar(page: Page) {
     whodunit: 'Whodunit',
     quiz: 'Live quiz',
     challenger: 'Challenger',
+    touwtrek: 'Touwtrekken',
   };
   if (!naam[SPEL]) throw new Error(`Onbekend spel: ${SPEL}`);
   // Vaste testsets, onafhankelijk van wat er in het account staat.
@@ -240,7 +241,7 @@ async function zetKlaar(page: Page) {
   else if (SPEL === 'whodunit') await testset('whodunit-set.json');
   // Quiz en challenger: alle soorten vragen (meerkeuze, open, invullen, koppelen ...).
   else if (SPEL === 'quiz' || SPEL === 'challenger') await testset('quiz-set.json');
-  else if (['codekraker', 'detectivezaak', 'territorium', 'puzzel'].includes(SPEL)) await testset('codekraker-set.json');
+  else if (['codekraker', 'detectivezaak', 'territorium', 'puzzel', 'touwtrek'].includes(SPEL)) await testset('codekraker-set.json');
   await page.goto('#/spelen');
   await page.getByRole('button', { name: naam[SPEL], exact: true }).click();
   await zonderKlas();
@@ -257,6 +258,7 @@ async function zetKlaar(page: Page) {
   if (SPEL === 'grafiekjacht') await page.getByLabel('Aantal grafieken').selectOption('15');
   if (SPEL === 'quiz') await select('Timer per vraag').selectOption('30');
   if (SPEL === 'challenger') await page.getByLabel('Tijd voor de klas').selectOption('15');
+  if (SPEL === 'touwtrek') await page.getByLabel('Tijd per ronde').selectOption('120');
   await page.getByRole('button', { name: /Start het spel/ }).click();
   await expect(page.getByText('en geef deze code in:')).toBeVisible({ timeout: 30_000 });
   return (await page.locator('.tracking-\\[0\\.2em\\]').textContent())!.trim();
@@ -347,7 +349,17 @@ test(`${SPEL} met ${LEERLINGEN} leerlingen, ${MINUTEN} minuten, chaos ${CHAOS}`,
           }
         })()
       : Promise.resolve();
-  await Promise.all([bordMeten, profiel, challengerLeiden, ...spelers.map((s) => leerling(s.ctx, s.p, code, s.naam, einde, s.m))]);
+  // Touwtrekken: na elke ronde meteen de volgende.
+  const touwLeiden =
+    SPEL === 'touwtrek'
+      ? (async () => {
+          while (Date.now() < einde) {
+            await page.getByRole('button', { name: 'Volgende ronde ▶' }).click({ timeout: 1000 }).catch(() => {});
+            await page.waitForTimeout(2000);
+          }
+        })()
+      : Promise.resolve();
+  await Promise.all([bordMeten, profiel, challengerLeiden, touwLeiden, ...spelers.map((s) => leerling(s.ctx, s.p, code, s.naam, einde, s.m))]);
 
   const som = (f: (m: Meting) => number) => spelers.reduce((t, s) => t + f(s.m), 0);
   const meldingen: Record<string, number> = {};

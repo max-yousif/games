@@ -6,6 +6,7 @@ import type { GrafiekjachtPubliek } from './grafiekjacht';
 import type { PuzzelPubliek } from './puzzel';
 import type { ChallengerInstellingen, ChallengerVraag, Uitslag } from './challenger';
 import type { TeambordUitslag, TeambordVraag } from './teambord';
+import type { TouwInstellingen, TouwLive } from './touwtrek';
 
 /** Vraag zoals leerlingen ze zien: zonder antwoord. */
 export interface PubliekeVraag {
@@ -36,6 +37,8 @@ export interface Oplossing {
   /** Challenger: wie eruit vloog, wie terugkwam, punten. */
   challenger?: Uitslag;
   teambord?: TeambordUitslag;
+  /** Touwtrekken: de duels, de touwen en de stand (het bord stuurt dit door). */
+  touwtrek?: TouwLive;
 }
 
 export interface StandRij {
@@ -99,6 +102,8 @@ export interface LiveSessie {
   puzzel?: PuzzelPubliek | null;
   /** Challenger (quiz-modus): de instellingen. */
   challenger?: ChallengerInstellingen | null;
+  /** Touwtrekken (escape-modus): de instellingen. */
+  touwtrek?: TouwInstellingen | null;
   vraagStart: string | null;
   timer: number | null;
   oplossing: Oplossing | null;
@@ -235,6 +240,7 @@ export interface LiveBackend {
     grafiekjacht?: GrafiekjachtPubliek;
     puzzel?: PuzzelPubliek;
     challenger?: ChallengerInstellingen;
+    touwtrek?: TouwInstellingen;
   }): Promise<LiveSessie>;
   startVraag(sessieId: string, nr: number, vraag: PubliekeVraag): Promise<void>;
   startEscape(sessieId: string): Promise<void>;

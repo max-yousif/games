@@ -138,7 +138,7 @@ export interface CluedoOplossing {
   wapen: string;
 }
 
-export type SpelType = 'quizbord' | 'vieropeenrij' | 'bom' | 'live' | 'escape' | 'whodunit' | 'codekraker' | 'cluedo' | 'territorium' | 'grafiekjacht' | 'puzzel' | 'challenger';
+export type SpelType = 'quizbord' | 'vieropeenrij' | 'bom' | 'live' | 'escape' | 'whodunit' | 'codekraker' | 'cluedo' | 'territorium' | 'grafiekjacht' | 'puzzel' | 'challenger' | 'touwtrek';
 
 export interface Team {
   naam: string;
@@ -191,6 +191,16 @@ export interface LiveInfo {
   doelen?: { basis: string; a: number; b: number; c: number; d: number }[];
   /** Challenger: de toestand van het spel en per gespeelde vraag de uitslag (null = overgeslagen). */
   challenger?: { toestand: ChallengerToestand; log: { q: number; vraagId: string; uitslag: ChallengerUitslag | null }[] };
+  /** Touwtrekken: teams per speler, de lopende ronde en de uitslagen (om te kunnen hervatten). */
+  touwtrek?: {
+    teamVan: Record<string, number>;
+    /** Groepjes van 2 of 3. */
+    groep: number;
+    ronde: number;
+    fase: 'wacht' | 'spel' | 'pauze' | 'einde';
+    eindeOm?: number;
+    uitslagen: import('../live/touwtrek').RondeUitslag[];
+  };
   /** Quizbord, vier op een rij en bom op de laptops: teams, beurten om te kiezen, volgnummer. */
   teambord?: import('../live/teambord').TeambordToestand;
   /** Puzzel: aantal stukjes (de foto zelf staat enkel op de server en in de vragenset). */

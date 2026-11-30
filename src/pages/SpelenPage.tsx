@@ -3,6 +3,7 @@ import { GeluidMenu } from '../components/GeluidMenu';
 import { Button, inputClass, labelClass, Notice, PageHeader, Section } from '../components/ui';
 import { backend, supabaseIngesteld } from '../live/config';
 import { AANTAL_NUMMERS } from '../live/codekraker';
+import { RONDE_TIJDEN } from '../live/touwtrek';
 import { koppelVragen, metOpgaven, moderniseer, nodigeVragen, opgaveVragen, publiekThema, STANDAARD_THEMA, themaProblemen, trekOplossing } from '../live/cluedo';
 import { KLEURPLATEN, STANDAARD_SECONDEN, TEKENTIJDEN, type TerritoriumModus } from '../live/territorium';
 import { raster, STUKJES } from '../live/puzzel';
@@ -37,6 +38,8 @@ const SPELUITLEG: Record<SpelType, string> = {
   codekraker:
     'Elke leerling kiest een geheim wachtwoord en beantwoordt vragen in eigen tempo (de vragen komen steeds opnieuw). Na een juist antwoord kiest de leerling een kistje: munten (1.000 tot 25.000), een vermenigvuldiger, een firewall, pech of een kans om te hacken (iemand uit de top 3). Wie het wachtwoord raadt, steelt een deel van diens munten. De meeste munten op het einde wint.',
   territorium: 'Juist antwoord = even tekenen in je eigen kleur; meer juist na elkaar = een groter penseel. 1 tegen allen: het meeste gebied wint, je mag over anderen kleuren. Samen inkleuren: samen één tekening inkleuren, elk in de eigen kleur.',
+  touwtrek:
+    'Teams van 2 of 3 spelen duels tegen elkaar, alle duels tegelijk. Elke leerling beantwoordt vragen in eigen tempo: juist trekt het touw naar het eigen team, fout één stap terug. Wie 8 stappen voorsprong heeft, wint meteen; anders telt waar het touw hangt als de tijd om is. Iedereen speelt één keer tegen iedereen (winst 2 punten, gelijk 1). Een team van 2 trekt per antwoord iets harder dan een team van 3.',
   challenger:
     'Eén leerling is de challenger, de rest is de klas. De klas antwoordt eerst, dan de challenger alleen. Juist? Wie in de klas fout was, vliegt naar de Comeback Zone (GET OUT!) en komt terug met twee juiste antwoorden na elkaar. Fout? Een hart minder. Hulplijnen, elk één keer per leerling in het hele spel: 📊 Wat denkt de klas?, 🐱 Copycat en 🎯 Tweede kans. Eén keer per beurt: 💰 inzet ×2.',
   puzzel: 'Elk juist antwoord geeft een stukje van de foto; de leerling sleept het naar de juiste plaats. Wie de puzzel als eerste af heeft, wint. De foto blijft bij de vragenset.',
@@ -57,6 +60,7 @@ const SPELLEN: { type: SpelType; icoon: string; naam: string; tekst: string }[] 
   { type: 'codekraker', icoon: '🔐', naam: 'Codekraker', tekst: 'Munten verdienen en elkaars wachtwoord hacken.' },
   { type: 'territorium', icoon: '🖌️', naam: 'Territorium', tekst: 'Juist = even tekenen in je eigen kleur.' },
   { type: 'challenger', icoon: '⚔️', naam: 'Challenger', tekst: 'Eén leerling tegen de hele klas.' },
+  { type: 'touwtrek', icoon: '🪢', naam: 'Touwtrekken', tekst: 'Duels in teams van 2 of 3: juist trekt het touw.' },
   { type: 'puzzel', icoon: '🧩', naam: 'Puzzel', tekst: 'Elk juist antwoord geeft een puzzelstukje.' },
   { type: 'grafiekjacht', icoon: '📈', naam: 'Grafiekjacht', tekst: 'Voorschrift zoeken bij een grafiek. Zonder vragenset.' },
   { type: 'cluedo', icoon: '🔎', naam: 'Detectivezaak', tekst: 'Wie, waar en waarmee? Streep kaarten weg.' },
@@ -64,7 +68,7 @@ const SPELLEN: { type: SpelType; icoon: string; naam: string; tekst: string }[] 
 ];
 
 const BORD_SPELLEN: SpelType[] = ['quizbord', 'vieropeenrij', 'bom'];
-const LIVE_SPELLEN: SpelType[] = ['live', 'escape', 'codekraker', 'challenger', 'territorium', 'puzzel', 'grafiekjacht', 'cluedo', 'whodunit'];
+const LIVE_SPELLEN: SpelType[] = ['live', 'escape', 'codekraker', 'challenger', 'touwtrek', 'territorium', 'puzzel', 'grafiekjacht', 'cluedo', 'whodunit'];
 /** Op de eigen laptop, met een verhaal dat niet bij elke set voorbereid is. */
 const VERHAAL_SPELLEN: SpelType[] = ['cluedo', 'whodunit'];
 const VAK_ICONEN: Partial<Record<string, string>> = { wiskunde: '📐', python: '🐍', ict: '💻', andere: '📚' };
@@ -150,7 +154,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   const escapeVragen = vragen;
   const [bomTijdKeuze, setBomTijdKeuze] = useState<BomTijd>('normaal');
   const kanOpLaptops = spel === 'quizbord' || spel === 'vieropeenrij' || spel === 'bom';
-  const isLive = spel === 'live' || spel === 'escape' || spel === 'whodunit' || spel === 'codekraker' || spel === 'cluedo' || spel === 'territorium' || spel === 'grafiekjacht' || spel === 'puzzel' || spel === 'challenger';
+  const isLive = spel === 'live' || spel === 'escape' || spel === 'whodunit' || spel === 'codekraker' || spel === 'cluedo' || spel === 'territorium' || spel === 'grafiekjacht' || spel === 'puzzel' || spel === 'challenger' || spel === 'touwtrek';
   // Escape room en whodunit: elke leerling werkt in eigen tempo.
   const eigenTempo = spel === 'escape' || spel === 'whodunit' || spel === 'codekraker' || spel === 'cluedo' || spel === 'territorium' || spel === 'grafiekjacht' || spel === 'puzzel';
   const zonderSet = spel === 'grafiekjacht';
@@ -159,6 +163,8 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   const [harten, setHarten] = useState(3);
   const [perBeurt, setPerBeurt] = useState(10);
   const [klasTijd, setKlasTijd] = useState(30);
+  const [groep, setGroep] = useState(2);
+  const [rondeSec, setRondeSec] = useState(180);
   const [fotoFout, setFotoFout] = useState<string | null>(null);
   // De foto van de puzzel staat bij de vragenset (anders de cover).
   const puzzelFoto = set?.puzzelFoto ?? set?.cover ?? null;
@@ -239,7 +245,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   function start() {
     if (!(set || zonderSet) || !spel) return;
     bewaarInstellingen(spel, klasId ?? '', {
-      aantal, timer, snelheidsbonus, willekeurig, vrijeNaam, dubbel, opLaptops, bomTijd: bomTijdKeuze, aantalGrafieken, stukjes, harten, perBeurt, klasTijd,
+      aantal, timer, snelheidsbonus, willekeurig, vrijeNaam, dubbel, opLaptops, bomTijd: bomTijdKeuze, aantalGrafieken, stukjes, harten, perBeurt, klasTijd, groep, rondeSec,
       basissen, transformaties, hacken, tekenSeconden, territoriumModus, kleurplaat: kleurplaatKeuze, escapeMinuten, wachttijd, aantalSloten, strafTijd,
     });
     if (isLive) {
@@ -295,6 +301,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
       const grafiekjacht = spel === 'grafiekjacht';
       const puzzel = spel === 'puzzel';
       const challenger = spel === 'challenger';
+      const touwtrek = spel === 'touwtrek';
       const verhouding = puzzel ? await verhoudingVan(puzzelFoto!) : 1;
       const doelen = grafiekjacht ? maakDoelen(aantalGrafieken, basissen, transformaties) : [];
       const spelSet = grafiekjacht ? grafiekSet(alsVragen(doelen)) : set!;
@@ -329,11 +336,11 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
         namen: Object.keys(namen),
         vrijeNaam: !metNamen || vrijeNaam,
         // Codekraker: de vragen komen steeds opnieuw; nummers vanaf ACTIE_BASIS zijn acties.
-        aantalVragen: codekraker || cluedo || territorium || puzzel || spel === 'escape' ? AANTAL_NUMMERS : gekozen.length,
+        aantalVragen: codekraker || cluedo || territorium || puzzel || touwtrek || spel === 'escape' ? AANTAL_NUMMERS : gekozen.length,
         timer: spelTimer,
-        modus: escape ? 'escape' : 'quiz',
+        modus: escape || touwtrek ? 'escape' : 'quiz',
         // Grafiekjacht: geen vragen, enkel de punten van de grafieken (het voorschrift blijft hier).
-        vragen: grafiekjacht ? [] : escape ? gekozen.map(publiekeVraag) : undefined,
+        vragen: grafiekjacht ? [] : escape || touwtrek ? gekozen.map(publiekeVraag) : undefined,
         wachttijd: spel === 'escape' || spel === 'cluedo' ? strafTijd : grafiekjacht ? 0 : escape ? wachttijd : 0,
         raadsel: whodunit && spelSet.raadsel ? publiekRaadsel(spelSet.raadsel) : undefined,
         codekraker: codekraker ? { hacken } : undefined,
@@ -342,11 +349,12 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
         grafiekjacht: grafiekjacht ? publiek(doelen) : undefined,
         puzzel: puzzel ? { versie: 1, ...raster(stukjes, verhouding), verhouding } : undefined,
         challenger: challenger ? { versie: 1, harten, perBeurt, klasTijd } : undefined,
+        touwtrek: touwtrek ? { versie: 1, rondeSec } : undefined,
       });
       // De foto apart, zodat ze maar één keer naar elke laptop gaat.
       if (puzzel) await backend(soort).zetBijlage(server.id, puzzelFoto!);
       const basis = nieuweSessie({
-        spelType: whodunit ? 'whodunit' : codekraker ? 'codekraker' : cluedo ? 'cluedo' : territorium ? 'territorium' : grafiekjacht ? 'grafiekjacht' : puzzel ? 'puzzel' : challenger ? 'challenger' : escape ? 'escape' : 'live',
+        spelType: whodunit ? 'whodunit' : codekraker ? 'codekraker' : cluedo ? 'cluedo' : territorium ? 'territorium' : grafiekjacht ? 'grafiekjacht' : puzzel ? 'puzzel' : challenger ? 'challenger' : touwtrek ? 'touwtrek' : escape ? 'escape' : 'live',
         set: spelSet,
         vragen: gekozen,
         klasNaam: klas?.naam ?? 'zonder klas',
@@ -359,7 +367,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
         ...(whodunit && spelSet.raadsel ? { raadsel: spelSet.raadsel } : {}),
         // De oplossing blijft op deze laptop; de server krijgt enkel het thema.
         ...(cluedo ? { cluedo: { thema: spelThema, oplossing: cluedoOplossing! } } : {}),
-        vraagVolgorde: (willekeurig || challenger) && !escape ? basis.vraagVolgorde : gekozen.map((v) => v.id),
+        vraagVolgorde: (willekeurig || challenger) && !escape && !touwtrek ? basis.vraagVolgorde : gekozen.map((v) => v.id),
         live: {
           backend: soort,
           sessieId: server.id,
@@ -371,6 +379,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
           ...(territorium ? { tekenSeconden, ...(kleurplaat ? { kleurplaat } : {}) } : {}),
           ...(grafiekjacht ? { doelen } : {}),
           ...(puzzel ? { stukjes } : {}),
+          ...(touwtrek ? { touwtrek: { teamVan: {}, groep, ronde: -1, fase: 'wacht' as const, uitslagen: [] } } : {}),
           ...(metNamen ? { namen } : {}),
         },
       } as const;
@@ -402,6 +411,8 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
     neem(i.harten, HARTEN, setHarten);
     neem(i.perBeurt, PER_BEURT, setPerBeurt);
     neem(i.klasTijd, KLAS_TIJDEN, setKlasTijd);
+    neem(i.groep, [2, 3], setGroep);
+    neem(i.rondeSec, RONDE_TIJDEN, setRondeSec);
     const b = (i.basissen ?? []).filter((x): x is BasisId => (BASIS_IDS as readonly string[]).includes(x));
     if (b.length) setBasissen(b);
     const tids: string[] = TRANSFORMATIES.map((t) => t.id);
@@ -832,6 +843,33 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
                 </select>
               </div>
             </>
+          ) : spel === 'touwtrek' ? (
+            <>
+              <div className="w-36">
+                <label className={labelClass} htmlFor="groep">
+                  Groepjes van
+                </label>
+                <select id="groep" className={inputClass} value={groep} onChange={(e) => setGroep(Number(e.target.value))}>
+                  {[2, 3].map((n) => (
+                    <option key={n} value={n}>
+                      {n} leerlingen
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="w-44">
+                <label className={labelClass} htmlFor="rondetijd">
+                  Tijd per ronde
+                </label>
+                <select id="rondetijd" className={inputClass} value={rondeSec} onChange={(e) => setRondeSec(Number(e.target.value))}>
+                  {RONDE_TIJDEN.map((n) => (
+                    <option key={n} value={n}>
+                      {n / 60} minuten
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </>
           ) : spel === 'challenger' ? (
             <>
               <div className="w-36">
@@ -1032,7 +1070,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
                   </Notice>
                 )}
               </>
-            ) : spel === 'escape' || spel === 'challenger' ? null : (
+            ) : spel === 'escape' || spel === 'challenger' || spel === 'touwtrek' ? null : (
               <>
                 <label className="flex items-center gap-2">
                   <input type="checkbox" checked={snelheidsbonus && timer !== null} disabled={timer === null} onChange={(e) => setSnelheidsbonus(e.target.checked)} />

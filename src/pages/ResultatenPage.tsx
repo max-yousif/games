@@ -25,6 +25,7 @@ const SPEL_ICONEN: Record<Sessie['spelType'], string> = {
   grafiekjacht: '📈',
   puzzel: '🧩',
   challenger: '⚔️',
+  touwtrek: '🪢',
 };
 
 /** Kerncijfers van één spel voor de lijst. */

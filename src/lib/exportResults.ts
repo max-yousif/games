@@ -23,6 +23,7 @@ export const SPEL_NAMEN: Record<Sessie['spelType'], string> = {
   grafiekjacht: 'Grafiekjacht',
   puzzel: 'Puzzel',
   challenger: 'Challenger',
+  touwtrek: 'Touwtrekken',
 };
 
 const bold = (value: string) => ({ value, fontWeight: 'bold' as const });

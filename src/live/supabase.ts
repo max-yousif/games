@@ -51,6 +51,7 @@ function sessieUit(r: any): LiveSessie {
     grafiekjacht: Array.isArray(r.vragen) ? null : (r.vragen?.grafiekjacht ?? null),
     puzzel: Array.isArray(r.vragen) ? null : (r.vragen?.puzzel ?? null),
     challenger: Array.isArray(r.vragen) ? null : (r.vragen?.challenger ?? null),
+    touwtrek: Array.isArray(r.vragen) ? null : (r.vragen?.touwtrek ?? null),
     wachttijd: r.wachttijd ?? 0,
     vraagStart: r.vraag_start,
     timer: r.timer,
@@ -158,6 +159,7 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
   const STAND_MS = 3000;
   /** Territorium: het veld iets sneller (anderen zien je tekening dan vlotter), maar het is groot. */
   const VELD_MS = 2500;
+  const TOUW_MS = 800;
   const standWacht = new Map<string, { patch: Partial<Pick<LiveSessie, 'status' | 'oplossing' | 'stand'>>; timer: number }>();
   const standLaatst = new Map<string, number>();
 
@@ -391,7 +393,7 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
           modus: input.modus ?? 'quiz',
           // Whodunit, Codekraker, detectivezaak, Territorium en Grafiekjacht: de vragen samen met wat het spel nodig heeft.
           vragen:
-            input.raadsel || input.codekraker || input.cluedo || input.territorium || input.grafiekjacht || input.puzzel || input.challenger
+            input.raadsel || input.codekraker || input.cluedo || input.territorium || input.grafiekjacht || input.puzzel || input.challenger || input.touwtrek
               ? {
                   vragen: input.vragen ?? [],
                   ...(input.raadsel ? { raadsel: input.raadsel } : {}),
@@ -401,6 +403,7 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
                   ...(input.grafiekjacht ? { grafiekjacht: input.grafiekjacht } : {}),
                   ...(input.puzzel ? { puzzel: input.puzzel } : {}),
                   ...(input.challenger ? { challenger: input.challenger } : {}),
+                  ...(input.touwtrek ? { touwtrek: input.touwtrek } : {}),
                 }
               : (input.vragen ?? null),
           wachttijd: input.wachttijd ?? 0,
@@ -442,7 +445,9 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
         w.patch = { ...w.patch, ...patch };
         return;
       }
-      const wacht = Math.max(0, (standLaatst.get(sessieId) ?? 0) + ('oplossing' in patch ? VELD_MS : STAND_MS) - Date.now());
+      // Touwtrekken: het touw moet vlot bewegen (kleine toestand, dus weinig verkeer).
+      const tussen = patch.oplossing?.touwtrek ? TOUW_MS : 'oplossing' in patch ? VELD_MS : STAND_MS;
+      const wacht = Math.max(0, (standLaatst.get(sessieId) ?? 0) + tussen - Date.now());
       const nieuw = {
         patch,
         timer: window.setTimeout(() => {

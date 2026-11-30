@@ -135,6 +135,7 @@ export function lokaalBackend(uid: string = tabbladId(), opslag: Opslag = browse
           grafiekjacht: input.grafiekjacht ?? null,
           puzzel: input.puzzel ?? null,
           challenger: input.challenger ?? null,
+          touwtrek: input.touwtrek ?? null,
           wachttijd: input.wachttijd ?? 0,
           vraagStart: null,
           timer: input.timer,
