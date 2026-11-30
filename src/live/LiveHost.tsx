@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { RichText } from '../components/RichText';
 import { QrCode } from '../components/QrCode';
 import { AfsluitKnoppen } from '../components/AfsluitKnoppen';
@@ -286,6 +286,9 @@ function LiveHostActief({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie: S
 }
 
 /** Wachtruimte: code en link op het bord, wie al aangemeld is, en de startknop. */
+/** De foto's (thumbnails) van de vragenset(s) van het spel, voor in de wachtzaal. */
+export const CoverContext = createContext<string[]>([]);
+
 export function Wachtruimte({
   sessie,
   spelers,
@@ -306,9 +309,17 @@ export function Wachtruimte({
   const live = sessie.live!;
   const link = deelnameLink(live.code, live.backend === 'lokaal');
   const aantal = spelers.filter((s) => s.verbonden).length;
+  const covers = useContext(CoverContext);
   return (
     <div className="flex flex-1 flex-col items-center gap-6 pt-4">
       <div className="flex flex-wrap items-center justify-center gap-10">
+        {covers.length > 0 && (
+          <div className={`grid max-w-md gap-3 ${covers.length > 1 ? 'grid-cols-2' : ''}`} data-covers>
+            {covers.map((c, i) => (
+              <img key={i} src={c} alt="" className={`w-full rounded-2xl object-cover shadow-md ${covers.length === 1 ? 'max-h-72' : 'max-h-32'}`} />
+            ))}
+          </div>
+        )}
         <div className="text-center">
           <div className="text-xl text-slate-600">Ga naar</div>
           <div className="mt-1 rounded-xl bg-surface px-6 py-3 font-mono text-2xl shadow-sm select-all">{link.split('?')[0]}</div>

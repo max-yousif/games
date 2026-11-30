@@ -5,7 +5,7 @@ import { Notice } from '../components/ui';
 import { VierOpEenRij, wachtOpZet } from '../games/VierOpEenRij';
 import { QuizBord } from '../games/QuizBord';
 import { EscapeHost } from '../live/EscapeHost';
-import { LiveHost } from '../live/LiveHost';
+import { CoverContext, LiveHost } from '../live/LiveHost';
 import { VerbindingsBolletje } from '../live/VerbindingsBolletje';
 import { bouwRooster, winnaar } from '../lib/connectFour';
 import { SPEL_NAMEN } from '../lib/exportResults';
@@ -93,7 +93,11 @@ export function SessiePage({ id, store }: { id: string; store: Store }) {
   // Bij de bom niet: de ontploffingen en de houder zouden niet mee teruggaan.
   const kanOngedaan = sessie.beurten.length > 0 && !isLive && sessie.spelType !== 'bom';
 
+  // Foto's van de vragenset(s) voor de wachtzaal (niet bij de puzzel: dat zou de oplossing verklappen).
+  const covers = sessie.spelType === 'puzzel' ? [] : setIds(sessie.setId).flatMap((id) => store.sets.find((x) => x.id === id)?.cover ?? []);
+
   return (
+    <CoverContext.Provider value={covers}>
     <div className="flex h-screen flex-col bg-slate-100">
       <header className="flex items-center gap-3 px-6 py-3">
         <div className="min-w-0">
@@ -157,6 +161,7 @@ export function SessiePage({ id, store }: { id: string; store: Store }) {
         <VierOpEenRij sessie={sessie} onUpdate={store.bewaarSessie} />
       )}
     </div>
+    </CoverContext.Provider>
   );
 }
 
