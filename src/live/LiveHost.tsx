@@ -312,31 +312,45 @@ export function Wachtruimte({
   const covers = useContext(CoverContext);
   return (
     <div className="flex flex-1 flex-col items-center gap-6 pt-4">
-      <div className="flex flex-wrap items-center justify-center gap-10">
-        <div className="text-center">
-          <div className="text-xl text-slate-600">Ga naar</div>
-          <div className="mt-1 rounded-xl bg-surface px-6 py-3 font-mono text-2xl shadow-sm select-all">{link.split('?')[0]}</div>
-          <div className="mt-4 text-xl text-slate-600">en geef deze code in:</div>
-          <div className="mt-2 font-mono text-8xl font-bold tracking-[0.2em] text-[var(--accent-tekst)]">{live.code}</div>
-          <div className="mt-2 text-sm text-slate-500">
-            Of rechtstreeks:{' '}
-            <a className="underline" href={link} target="_blank" rel="noreferrer">
-              {link}
-            </a>
+      {covers.length > 0 ? (
+        // Met een foto: code en QR links onder elkaar, de foto groot rechts.
+        <div className="flex flex-wrap items-center justify-center gap-10">
+          <div>
+            <div className="text-lg text-slate-600">Ga naar</div>
+            <div className="mt-1 inline-block rounded-xl bg-surface px-5 py-2 font-mono text-2xl shadow-sm select-all">{link.split('?')[0]}</div>
+            <div className="mt-3 text-lg text-slate-600">en geef deze code in:</div>
+            <div className="font-mono text-7xl font-bold tracking-[0.2em] text-[var(--accent-tekst)]">{live.code}</div>
+            <div className="mt-3 flex items-center gap-4">
+              <QrCode tekst={link} className="h-40 w-40 shadow-sm" />
+              <div className="max-w-40 text-lg text-slate-600">Scan om meteen mee te doen</div>
+            </div>
           </div>
-        </div>
-        {covers.length > 0 && (
-          <div className={`grid max-w-md gap-3 ${covers.length > 1 ? 'grid-cols-2' : ''}`} data-covers>
+          <div className={`grid w-[min(38rem,48vw)] gap-3 ${covers.length > 1 ? 'grid-cols-2' : ''}`} data-covers>
             {covers.map((c, i) => (
-              <img key={i} src={c} alt="" className={`w-full rounded-2xl object-cover shadow-md ${covers.length === 1 ? 'max-h-72' : 'max-h-32'}`} />
+              <img key={i} src={c} alt="" className={`w-full rounded-2xl object-cover shadow-md ${covers.length === 1 ? 'aspect-video max-h-[26rem]' : 'aspect-video'}`} />
             ))}
           </div>
-        )}
-        <div className="text-center">
-          <QrCode tekst={link} className="h-64 w-64 shadow-sm" />
-          <div className="mt-2 text-lg text-slate-600">Scan om meteen mee te doen</div>
         </div>
-      </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-center gap-10">
+          <div className="text-center">
+            <div className="text-xl text-slate-600">Ga naar</div>
+            <div className="mt-1 rounded-xl bg-surface px-6 py-3 font-mono text-2xl shadow-sm select-all">{link.split('?')[0]}</div>
+            <div className="mt-4 text-xl text-slate-600">en geef deze code in:</div>
+            <div className="mt-2 font-mono text-8xl font-bold tracking-[0.2em] text-[var(--accent-tekst)]">{live.code}</div>
+            <div className="mt-2 text-sm text-slate-500">
+              Of rechtstreeks:{' '}
+              <a className="underline" href={link} target="_blank" rel="noreferrer">
+                {link}
+              </a>
+            </div>
+          </div>
+          <div className="text-center">
+            <QrCode tekst={link} className="h-64 w-64 shadow-sm" />
+            <div className="mt-2 text-lg text-slate-600">Scan om meteen mee te doen</div>
+          </div>
+        </div>
+      )}
       <SpelersRaster sessie={sessie} spelers={spelers} beantwoord={null} onOntkoppel={onOntkoppel} onWisBijnaam={onWisBijnaam} />
       <Button variant="primary" className="px-10 py-4 text-xl" disabled={bezig || sessie.vraagVolgorde.length === 0} onClick={onStart}>
         ▶ {startTekst} ({aantal} {aantal === 1 ? 'speler' : 'spelers'})
