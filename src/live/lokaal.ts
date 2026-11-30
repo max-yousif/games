@@ -1,4 +1,5 @@
 import { zetVerbinding } from './verbinding';
+import { BONUS_NR } from './challenger';
 import { isGeldigeReactie, LiveFout, type Beoordeling, type LiveAntwoord, type LiveBackend, type LiveSessie, type LiveSpeler, type PubliekeVraag } from './types';
 
 /*
@@ -324,6 +325,13 @@ export function lokaalBackend(uid: string = tabbladId(), opslag: Opslag = browse
           return;
         }
 
+        // Bonusvragen (Challenger): eigen nummers vanaf BONUS_NR, één antwoord per speler.
+        if (vraagNr >= BONUS_NR) {
+          if (s.status !== 'vraag') throw new LiveFout('geen_vraag');
+          if (r.antwoorden.some((a) => a.spelerId === p.id && a.vraagNr === vraagNr)) throw new LiveFout('al_geantwoord');
+          r.antwoorden.push(nieuw(1));
+          return;
+        }
         if (s.status !== 'vraag' || s.vraagNr !== vraagNr) throw new LiveFout('geen_vraag');
         if (s.timer !== null && ms > (s.timer + 2) * 1000) throw new LiveFout('te_laat');
         if (r.antwoorden.some((a) => a.spelerId === p.id && a.vraagNr === vraagNr)) throw new LiveFout('al_geantwoord');

@@ -16,6 +16,20 @@ async function antwoord(p: Page, juist: boolean) {
   await expect(p.getByText('Je antwoord:').or(p.getByText('Laatste antwoord')).or(p.getByText('Jouw antwoord is binnen.')).or(p.locator('[data-resultaat]')).first()).toBeVisible();
 }
 
+/** Beantwoordt de bonusvraag (wie al geantwoord heeft), juist of fout. */
+async function bonus(p: Page, juist: boolean) {
+  const kaart = p.locator('[data-bonus]');
+  await expect(kaart.locator('.katex').first()).toBeVisible();
+  const vraag = (await kaart.textContent()) ?? '';
+  const [goed, fout] = Object.entries(JUIST).find(([deel]) => vraag.includes(deel))![1];
+  const tekst = juist ? goed : fout;
+  if (await kaart.getByLabel('Je antwoord').count()) {
+    await kaart.getByLabel('Je antwoord').fill(tekst);
+    await kaart.getByRole('button', { name: 'Versturen' }).click();
+  } else await kaart.getByRole('button', { name: tekst, exact: true }).click();
+  await expect(kaart).toContainText('Bonus verstuurd');
+}
+
 const uitslag = (page: Page) => page.locator('[data-uitslag]');
 const challengerAanZet = (page: Page, naam: string) => expect(page.getByText(new RegExp(`${naam}, (je tweede kans: )?antwoord op je laptop`))).toBeVisible({ timeout: 20_000 });
 
@@ -80,12 +94,20 @@ test('challenger uitgebreid: tijd om, copycat, inzet, herladen, comeback, hele k
   await antwoord(anna, true);
   await antwoord(cas, true);
   await antwoord(chloe, true);
+  // Bonusvraag tijdens het wachten: telt enkel samen met een juist gewoon antwoord.
+  if (process.env.SCHERMAFDRUK) await anna.screenshot({ path: process.env.SCHERMAFDRUK });
+  await bonus(anna, true);
+  await bonus(cas, false);
+  await expect(dirk.locator('[data-bonus]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Nu de challenger ▶' }).click();
   await challengerAanZet(page, 'Bert');
   // De inzet kan maar één keer per beurt.
   await expect(page.getByRole('button', { name: /Inzet ×2/ })).toBeDisabled();
   await antwoord(bert, false);
   await expect(uitslag(page)).toContainText('Bert heeft het fout en verliest een hart.', { timeout: 10_000 });
+  await expect(anna.locator('[data-bonus-uitslag]')).toContainText('juist! +1');
+  await expect(cas.locator('[data-bonus-uitslag]')).toContainText('fout · juist was');
+  await expect(anna.getByText('⭐ 3')).toBeVisible();
   await expect(bert.getByText('❤️❤️', { exact: true })).toBeVisible();
 
   // Vraag 3: Chloé herlaadt en antwoordt (tweede keer juist: COMEBACK). Cas fout: GET OUT.

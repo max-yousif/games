@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { RichText } from '../components/RichText';
 import { AntwoordTekst, Beantwoord } from './Invoer';
+import { BONUS_NR, bonusNummer } from './challenger';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 
 /** Challenger voor de leerling: in de klas, als challenger of in de Comeback Zone. */
@@ -69,6 +70,26 @@ export function ChallengerSpeler({
   const antwoord = (
     <Beantwoord key={sessie.vraagNr} vraag={v} zaad={`${spelerId}:${sessie.vraagNr}`} onVerstuur={(a) => be.antwoord(sessie.id, sessie.vraagNr, a)} />
   );
+  // Bonusvraag tijdens het wachten (wie al geantwoord heeft; niet de challenger).
+  const ronde = Math.floor(sessie.vraagNr / 3);
+  const bonusNr = bonusNummer(ronde);
+  const mijnBonus = antwoorden.find((a) => a.spelerId === spelerId && a.vraagNr === bonusNr);
+  const klasAntwoord = antwoorden.find((a) => a.spelerId === spelerId && a.vraagNr === ronde * 3);
+  const bonusKaart = cv.bonus && !ikChallenger && klasAntwoord && (
+    <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-5" data-bonus>
+      <div className="mb-2 font-semibold text-amber-800">⭐ Bonusvraag · +1 als ook je antwoord hierboven juist is</div>
+      {mijnBonus ? (
+        <p className="text-lg">
+          ✉️ Bonus verstuurd: <AntwoordTekst vraag={cv.bonus} antwoord={mijnBonus.antwoord} />
+        </p>
+      ) : (
+        <>
+          <RichText text={cv.bonus.tekst} className="mb-3 text-xl font-medium" />
+          <Beantwoord key={bonusNr} vraag={cv.bonus} zaad={`${spelerId}:${bonusNr}`} onVerstuur={(a) => be.antwoord(sessie.id, bonusNr, a)} />
+        </>
+      )}
+    </div>
+  );
 
   if (sessie.status === 'vraag') {
     const rest = cv.fase === 'klas' && cv.tijd && sessie.vraagStart ? Math.ceil((new Date(sessie.vraagStart).getTime() + cv.tijd * 1000 - nu) / 1000) : null;
@@ -108,13 +129,14 @@ export function ChallengerSpeler({
         </div>
         {vraagKaart}
         {inhoud}
+        {bonusKaart}
       </div>
     );
   }
 
   // Onthulling: juist of fout, het juiste antwoord, en GET OUT of COMEBACK.
   const u = sessie.oplossing?.challenger;
-  const eigen = antwoorden.filter((a) => a.spelerId === spelerId && Math.floor(a.vraagNr / 3) === Math.floor(sessie.vraagNr / 3)).sort((a, b) => b.vraagNr - a.vraagNr)[0];
+  const eigen = antwoorden.filter((a) => a.spelerId === spelerId && a.vraagNr < BONUS_NR && Math.floor(a.vraagNr / 3) === Math.floor(sessie.vraagNr / 3)).sort((a, b) => b.vraagNr - a.vraagNr)[0];
   const getOut = !!u && !!spelerId && u.getOut.includes(spelerId);
   const comeback = !!u && !!spelerId && u.comeback.includes(spelerId);
   const naam = rij?.naam ?? '';
@@ -134,6 +156,17 @@ export function ChallengerSpeler({
         )}
       </div>
       {u && <div className="rounded-2xl bg-surface px-5 py-3 text-lg shadow-sm">{u.tekst}</div>}
+      {mijnBonus && mijnBonus.juist !== null && (
+        <div className={`rounded-2xl px-5 py-3 text-lg ${mijnBonus.punten > 0 ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-700'}`} data-bonus-uitslag>
+          ⭐ Bonus: {mijnBonus.punten > 0 ? 'juist! +1' : mijnBonus.juist ? 'juist, maar je antwoord hierboven niet: geen punt' : 'fout'}
+          {!mijnBonus.juist && u?.bonusAntwoord && (
+            <span>
+              {' '}
+              · juist was <RichText text={u.bonusAntwoord} className="inline font-semibold" />
+            </span>
+          )}
+        </div>
+      )}
       {sessie.oplossing && (
         <div className="rounded-2xl border-2 border-emerald-400 bg-surface p-5">
           <div className="text-sm font-semibold tracking-wide text-emerald-700 uppercase">Juiste antwoord</div>
@@ -192,7 +225,7 @@ function Hulp({ peiling, copycat }: { peiling?: { tekst: string; procent: number
 }
 
 /** Dikke letters met een witte rand: ook leesbaar boven de kaarten eronder. */
-export const RAND = [-4, 0, 4].flatMap((x) => [-4, 0, 4].map((y) => `${x}px ${y}px 0 #fff`)).join(', ') + ', 0 8px 24px rgba(0,0,0,0.35)';
+const RAND = [-4, 0, 4].flatMap((x) => [-4, 0, 4].map((y) => `${x}px ${y}px 0 #fff`)).join(', ') + ', 0 8px 24px rgba(0,0,0,0.35)';
 
 function GroteUitroep({ kop, naam, uit }: { kop: string; naam: string; uit: boolean }) {
   const [zichtbaar, setZichtbaar] = useState(true);

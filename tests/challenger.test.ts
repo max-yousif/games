@@ -33,6 +33,13 @@ describe('challenger', () => {
     expect(r.uitslag.punten.cas).toBe(2);
   });
 
+  it('bonusvraag: +1 enkel als ook het gewone antwoord juist is', () => {
+    const { uitslag } = verwerkVraag(start(), invoer({ an: true, bo: false }, [false], { bonus: ['an', 'bo', 'cas'] }), { perBeurt: 0 });
+    expect(uitslag.punten.an).toBe(2);
+    expect(uitslag.punten.bo).toBeUndefined();
+    expect(uitslag.punten.cas).toBeUndefined();
+  });
+
   it('tweede kans: het tweede antwoord telt; beide fout = alle harten weg', () => {
     let r = verwerkVraag(start(), invoer({ an: true }, [false, true], { tweedeKans: true }), { perBeurt: 0 });
     expect(r.uitslag.challengerJuist).toBe(true);

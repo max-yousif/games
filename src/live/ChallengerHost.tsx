@@ -18,6 +18,7 @@ import {
   kanHulp,
   nieuweBeurt,
   nummer,
+  bonusNummer,
   peiling,
   uitNummer,
   verwerkVraag,
@@ -27,7 +28,6 @@ import {
   type Uitslag,
 } from './challenger';
 import { backend } from './config';
-import { RAND } from './ChallengerSpeler';
 import { Wachtruimte } from './LiveHost';
 import { antwoordWeergave, automatischJuist, beurtenGelijk, oplossingVan, publiekeVraag, schermNaam, synchroniseer } from './logic';
 import { ReactiesOpBord } from './Reacties';
@@ -102,6 +102,15 @@ function ChallengerActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
     const id = sessie.vraagVolgorde[q % Math.max(1, sessie.vraagVolgorde.length)];
     return sessie.vragen.find((v) => v.id === id) ?? null;
   };
+  /** De bonusvraag van ronde q: van achteren in de volgorde, nooit dezelfde als de gewone vraag. */
+  const bonusVan = (q: number): Vraag | null => {
+    const n = sessie.vraagVolgorde.length;
+    if (n < 2) return null;
+    const hoofd = sessie.vraagVolgorde[q % n];
+    let id = sessie.vraagVolgorde[(((n - 1 - q) % n) + n) % n];
+    if (id === hoofd) id = sessie.vraagVolgorde[(((n - 2 - q) % n) + n) % n];
+    return sessie.vragen.find((v) => v.id === id) ?? null;
+  };
   const cv: ChallengerVraag | undefined = server?.vraag?.challenger;
   const huidig = server && server.vraagNr >= 0 ? uitNummer(server.vraagNr) : null;
   const q = huidig?.q ?? log.length;
@@ -135,7 +144,8 @@ function ChallengerActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   async function startKlas(t: Toestand, nieuweQ: number) {
     const v = vraagVan(nieuweQ);
     if (!v) throw new LiveFout('geen_vraag');
-    await startVraag(nummer(nieuweQ, 'klas'), v, { ...basis(t), fase: 'klas', tijd: inst.klasTijd });
+    const b = bonusVan(nieuweQ);
+    await startVraag(nummer(nieuweQ, 'klas'), v, { ...basis(t), fase: 'klas', tijd: inst.klasTijd, ...(b ? { bonus: publiekeVraag(b) } : {}) });
     setScherm('spel');
   }
 
@@ -189,11 +199,18 @@ function ChallengerActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
       const juist: Record<string, boolean> = {};
       for (const a of klasAntwoorden) juist[a.spelerId] = automatischJuist(vraag, a.antwoord);
       const challenger = challengerAntwoorden.sort((a, b) => a.vraagNr - b.vraagNr).map((a) => automatischJuist(vraag, a.antwoord));
-      const { toestand: nieuw, uitslag } = verwerkVraag(toestand, { spelers: deelnemers, juist, challenger, inzet: !!cv.inzet, tweedeKans: !!cv.tweedeKans, namen }, inst);
+      // Bonusvraag: nakijken; ze telt enkel samen met een juist gewoon antwoord.
+      const bv = bonusVan(q);
+      const bonusAntwoorden = bv ? antwoorden.filter((a) => a.vraagNr === bonusNummer(q) && a.spelerId !== toestand.challengerId) : [];
+      const bonusJuist = new Map(bonusAntwoorden.map((a) => [a.id, automatischJuist(bv!, a.antwoord)]));
+      const bonus = bonusAntwoorden.filter((a) => bonusJuist.get(a.id)).map((a) => a.spelerId);
+      const { toestand: nieuw, uitslag: kaal } = verwerkVraag(toestand, { spelers: deelnemers, juist, challenger, inzet: !!cv.inzet, tweedeKans: !!cv.tweedeKans, namen, bonus }, inst);
+      const uitslag = bv ? { ...kaal, bonusAntwoord: oplossingVan(bv).antwoord } : kaal;
       const laatsteChallenger = challengerAntwoorden.at(-1);
       const items: Beoordeling[] = [
         ...klasAntwoorden.map((a) => ({ id: a.id, juist: juist[a.spelerId], punten: uitslag.punten[a.spelerId] ?? 0 })),
         ...challengerAntwoorden.map((a, i) => ({ id: a.id, juist: challenger[i], punten: a === laatsteChallenger ? (uitslag.punten[a.spelerId] ?? 0) : 0 })),
+        ...bonusAntwoorden.map((a) => ({ id: a.id, juist: bonusJuist.get(a.id)!, punten: bonusJuist.get(a.id) && juist[a.spelerId] ? 1 : 0 })),
       ];
       try {
         await be.beoordeel(live.sessieId, items);
@@ -717,11 +734,6 @@ function Uitroepen({ uitslag, namen }: { uitslag: Uitslag; namen: Record<string,
 function Bus({ namen, onWeg }: { namen: string[]; onWeg: () => void }) {
   const ramen = namen.length > 5 ? [...namen.slice(0, 4), `+${namen.length - 4}`] : namen;
   return (
-    <>
-      <div className="pop pointer-events-none fixed inset-x-0 top-[9vh] z-50 px-4 text-center leading-[0.95] tracking-wide text-red-600 uppercase" style={{ fontFamily: 'Impact, Haettenschweiler, "Arial Narrow Bold", "Arial Black", sans-serif', fontWeight: 900, textShadow: RAND }} data-bus-tekst>
-        <div className="text-[8vw]">GET OUT!</div>
-        <div className={`break-words ${namen.length > 3 ? 'text-[4vw]' : 'text-[6vw]'}`}>{namen.join(', ')}</div>
-      </div>
     <div className="pointer-events-none fixed inset-x-0 bottom-[6vh] z-50 overflow-hidden" data-bus>
       <svg viewBox="0 -45 1000 465" className="bus-rijdt h-[42vh] max-h-[460px] w-auto" onAnimationEnd={onWeg} role="img" aria-label={`Bus naar de Comeback Zone: ${namen.join(', ')}`}>
         <rect x="20" y="20" width="960" height="320" rx="40" fill="#f59e0b" stroke="#92400e" strokeWidth="8" />
@@ -754,7 +766,6 @@ function Bus({ namen, onWeg }: { namen: string[]; onWeg: () => void }) {
         ))}
       </svg>
     </div>
-    </>
   );
 }
 

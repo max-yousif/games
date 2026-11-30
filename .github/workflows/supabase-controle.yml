@@ -52,6 +52,13 @@ jobs:
             exit 1
           fi
 
+          roep POST /rest/v1/rpc/live_schema_versie "$TOKEN" '{}'
+          if [ "$CODE" = 200 ] && [ "$BODY" -ge 2 ] 2>/dev/null; then
+            ok "Schema is bij (versie $BODY)"
+          else
+            fout "Schema is oud: voer supabase/schema.sql opnieuw uit ($CODE $BODY)"
+          fi
+
           for tabel in leerkrachten leerkracht_items live_sessies live_spelers live_antwoorden live_bijlagen; do
             roep GET "/rest/v1/$tabel?select=*&limit=1" "$TOKEN"
             if [ "$CODE" = 200 ] && [ "$BODY" = "[]" ]; then

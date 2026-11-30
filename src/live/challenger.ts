@@ -16,6 +16,14 @@ export const HULPLIJNEN: { id: Hulplijn; icoon: string; naam: string }[] = [
   { id: 'tweede', icoon: '🎯', naam: 'Tweede kans' },
 ];
 
+/**
+ * Bonusvraag: wie in de klas of de Comeback Zone al geantwoord heeft, krijgt tijdens het wachten een
+ * extra vraag. Ze telt (+1) enkel als ook het gewone antwoord juist is: juist zijn loont, niet snel zijn.
+ * Eigen nummers op de server: BONUS_NR + q.
+ */
+export const BONUS_NR = 1_000_000;
+export const bonusNummer = (q: number) => BONUS_NR + q;
+
 export type Fase = 'klas' | 'challenger' | 'tweede';
 export const FASEN: Fase[] = ['klas', 'challenger', 'tweede'];
 export const nummer = (q: number, fase: Fase) => q * 3 + FASEN.indexOf(fase);
@@ -41,6 +49,8 @@ export interface ChallengerVraag {
   nr: number;
   /** Klasfase: seconden om te antwoorden. */
   tijd?: number;
+  /** De bonusvraag van deze ronde (zonder antwoord). */
+  bonus?: import('./types').PubliekeVraag;
   inzet?: boolean;
   tweedeKans?: boolean;
   /** Hulplijnen voor de challenger. */
@@ -61,6 +71,8 @@ export interface Uitslag {
   /** De beurt is voorbij: harten op, iedereen eruit, of de vragen van de beurt zijn op. */
   einde: null | 'harten' | 'gewonnen' | 'ronde';
   tekst: string;
+  /** Het juiste antwoord op de bonusvraag (voor wie ze fout had). */
+  bonusAntwoord?: string;
 }
 
 export interface Toestand {
@@ -122,6 +134,8 @@ export interface VraagInvoer {
   inzet: boolean;
   tweedeKans: boolean;
   namen: Record<string, string>;
+  /** Wie de bonusvraag juist had (telt enkel samen met een juist gewoon antwoord). */
+  bonus?: string[];
 }
 
 const opsomming = (namen: string[]) => (namen.length <= 1 ? (namen[0] ?? '') : `${namen.slice(0, -1).join(', ')} en ${namen.at(-1)}`);
@@ -134,6 +148,7 @@ export function verwerkVraag(t: Toestand, inv: VraagInvoer, inst: Pick<Challenge
   const punten: Record<string, number> = {};
   const plus = (id: string, n: number) => (punten[id] = (punten[id] ?? 0) + n);
   for (const id of inv.spelers) if (id !== cid && inv.juist[id]) plus(id, 1);
+  for (const id of inv.bonus ?? []) if (id !== cid && inv.juist[id]) plus(id, 1);
 
   const challengerJuist = inv.tweedeKans ? inv.challenger.slice(0, 2).some(Boolean) : inv.challenger[0] === true;
   let harten = t.harten;

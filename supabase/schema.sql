@@ -359,6 +359,16 @@ begin
     return;
   end if;
 
+  -- Bonusvragen (Challenger): eigen nummers vanaf 1000000, één antwoord per speler, zolang er een vraag loopt.
+  if p_vraag_nr >= 1000000 then
+    if s.status <> 'vraag' then raise exception 'geen_vraag'; end if;
+    insert into live_antwoorden (sessie_id, speler_id, vraag_nr, antwoord, tijd_ms)
+    values (p_sessie, p.id, p_vraag_nr, left(p_antwoord, 2000), ms)
+    on conflict (speler_id, vraag_nr, poging) do nothing;
+    if not found then raise exception 'al_geantwoord'; end if;
+    return;
+  end if;
+
   if s.status <> 'vraag' or s.vraag_nr <> p_vraag_nr then raise exception 'geen_vraag'; end if;
   -- 2 seconden speling voor trage verbindingen.
   if s.timer is not null and ms > (s.timer + 2) * 1000 then raise exception 'te_laat'; end if;
@@ -368,6 +378,12 @@ begin
   if not found then raise exception 'al_geantwoord'; end if;
 end;
 $$;
+
+-- Versie van dit schema (de controle-workflow kijkt of de database bij is).
+create or replace function public.live_schema_versie()
+returns int
+language sql stable as $$ select 2 $$;
+grant execute on function public.live_schema_versie() to anon, authenticated;
 
 -- ---------- Functies voor de leerkracht ----------
 
