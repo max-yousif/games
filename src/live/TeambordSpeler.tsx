@@ -186,7 +186,7 @@ export function TeambordSpeler({
             <Beantwoord key={sessie.vraagNr} vraag={v} zaad={`${spelerId}:${sessie.vraagNr}`} onVerstuur={stuur} />
             {tv.spel === 'bom' && aanDeBeurt && (
               <button type="button" onClick={() => void stuur(OVERSLAAN).catch(() => {})} className="rounded-xl border border-slate-300 bg-surface px-4 py-2 font-semibold hover:bg-slate-50">
-                ⏭ Weet ik niet: overslaan
+                ⏭ Overslaan (20 s straftijd)
               </button>
             )}
           </>
@@ -197,6 +197,17 @@ export function TeambordSpeler({
 
   // Uitslag van de vraag (of de bom ontplofte).
   const u = sessie.oplossing?.teambord;
+  if (u?.overgeslagen) {
+    return (
+      <div className="space-y-4">
+        {kop}
+        <div className="rounded-2xl bg-amber-100 p-6 text-center text-xl font-semibold text-amber-900 shadow-sm" data-team-uitslag>
+          <div className="text-5xl">⏭</div>
+          <div className="mt-2">{u.tekst}</div>
+        </div>
+      </div>
+    );
+  }
   if (u?.boem) {
     return (
       <div className="space-y-4">

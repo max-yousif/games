@@ -51,6 +51,17 @@ export function bomAntwoord(s: Sessie, vraag: Vraag, juist: boolean, leerlingId:
   return bomVragenOver(verder) === 0 ? beeindig(verder) : verder;
 }
 
+/** Straftijd (ms) voor een team dat een vraag overslaat (spelen op de laptops). */
+export const OVERSLAAN_STRAF_MS = 20_000;
+
+/**
+ * Een vraag overslaan: ze telt niet als gesteld en schuift achteraan in de volgorde, zodat het team
+ * een andere vraag krijgt en deze later (bij een ander team) nog kan terugkomen.
+ */
+export function bomOverslaan(s: Sessie, vraag: Vraag): Sessie {
+  return { ...s, vraagVolgorde: [...s.vraagVolgorde.filter((id) => id !== vraag.id), vraag.id] };
+}
+
 /** De bom ontploft bij de houder; dat team begint ook de volgende ronde. */
 export function ontploffing(s: Sessie): Sessie {
   const b = s.bom!;

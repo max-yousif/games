@@ -111,8 +111,8 @@ test('vier op een rij op de laptops: juist, dan kiest een teamlid de kolom', asy
   controleer();
 });
 
-test('bom op de laptops: één antwoord van het team volstaat, overslaan geeft een nieuwe vraag', async ({ page }) => {
-  test.setTimeout(60_000);
+test('bom op de laptops: één antwoord van het team volstaat, overslaan kost 20 s straftijd', async ({ page }) => {
+  test.setTimeout(90_000);
   const controleer = geenFouten(page);
   await page.goto('#/klassen');
   await page.getByRole('button', { name: '+ Nieuwe klas' }).click();
@@ -138,14 +138,16 @@ test('bom op de laptops: één antwoord van het team volstaat, overslaan geeft e
   await expect(page.getByText('✓ Juist! De bom gaat door…')).toBeVisible();
   await expect(blauw[1].locator('[data-team-uitslag]')).toContainText('juist ✓');
 
-  // Team Rood weet het niet en slaat over: een nieuwe vraag, de bom blijft bij Team Rood.
+  // Team Rood slaat over: 20 s straftijd (de bom tikt verder), daarna een andere vraag voor Team Rood.
   await expect(rood[0].locator('[data-beurt]')).toContainText('het eerste antwoord van je team telt');
   const vraagNr = async (p: Page) => /Vraag (\d)/.exec((await p.locator('main').textContent()) ?? '')?.[1];
   const eersteVraag = await vraagNr(rood[0]);
-  await rood[0].getByRole('button', { name: '⏭ Weet ik niet: overslaan' }).click();
-  await expect(rood[1].locator('[data-team-uitslag]')).toContainText('overgeslagen ⏭');
-  await expect(page.getByText('⏭ Overgeslagen! Nieuwe vraag…')).toBeVisible();
-  await expect(rood[1].locator('[data-beurt]')).toContainText('het eerste antwoord van je team telt');
+  await rood[0].getByRole('button', { name: '⏭ Overslaan (20 s straftijd)' }).click();
+  await expect(rood[1].locator('[data-team-uitslag]')).toContainText('overgeslagen ⏭ (20 s straftijd)');
+  // Het antwoord blijft geheim: de vraag kan bij een ander team terugkomen.
+  await expect(rood[1].getByText('Juiste antwoord')).toHaveCount(0);
+  await expect(page.locator('[data-straf]')).toContainText('s straftijd');
+  await expect(rood[1].locator('[data-beurt]')).toContainText('het eerste antwoord van je team telt', { timeout: 30_000 });
   await expect.poll(() => vraagNr(rood[1])).not.toBe(eersteVraag);
   await expect(page.getByText('De bom ligt bij')).toBeVisible();
   controleer();

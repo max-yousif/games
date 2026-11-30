@@ -200,11 +200,13 @@ function TeambordActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
     if (!server || !h || !v || h.nr !== server.vraagNr) return;
     const items = opDezeVraag.map((a) => ({ id: a.id, juist: a.antwoord !== OVERSLAAN && automatischJuist(v, a.antwoord), punten: 0 }));
     const tekst = door
-      ? `${namen[door.spelerId] ?? '?'} (${s.teams[h.team].naam}): ${door.antwoord === OVERSLAAN ? 'overgeslagen ⏭' : juist ? 'juist ✓' : 'fout ✗'}`
+      ? `${namen[door.spelerId] ?? '?'} (${s.teams[h.team].naam}): ${door.antwoord === OVERSLAAN ? 'overgeslagen ⏭ (20 s straftijd)' : juist ? 'juist ✓' : 'fout ✗'}`
       : uitslagTekst(s.teams[h.team].naam, juist, aantalJuist, teamleden.length);
-    const uitslag: TeambordUitslag = { team: h.team, juist, aantalJuist, aantal: teamleden.length, tekst };
+    const overgeslagen = door?.antwoord === OVERSLAAN;
+    const uitslag: TeambordUitslag = { team: h.team, juist, aantalJuist, aantal: teamleden.length, tekst, ...(overgeslagen ? { overgeslagen } : {}) };
     if (items.length) await be.beoordeel(live.sessieId, items);
-    await be.wijzigSessie(live.sessieId, { status: 'antwoord', oplossing: { ...oplossingVan(v), teambord: uitslag } });
+    const oplossing = overgeslagen ? { juisteOptie: null, antwoord: '', uitleg: '' } : oplossingVan(v);
+    await be.wijzigSessie(live.sessieId, { status: 'antwoord', oplossing: { ...oplossing, teambord: uitslag } });
     speel(juist ? 'juist' : 'fout');
     if (spel === 'bom') {
       setBomUitslag({ sleutel: h.sleutel, juist, overgeslagen: door?.antwoord === OVERSLAAN });
@@ -269,13 +271,14 @@ function TeambordActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   }, [zetten]);
 
   // Bom: elke nieuwe vraag naar de laptops; bij een ontploffing de laptops verwittigen.
-  const gestarteBom = useRef<number | null>(null);
+  const gestarteBom = useRef<string | null>(null);
   const geknald = useRef(-1);
   const bomFase = useCallback(
     (fase: BomFase, v: Vraag | null, sleutel: number) => {
       const s = sessieRef.current;
-      if (fase === 'tikt' && v && gestarteBom.current !== sleutel) {
-        gestarteBom.current = sleutel;
+      // Een nieuwe vraag: na een antwoord (sleutel) of na overslaan (een andere vraag).
+      if (fase === 'tikt' && v && gestarteBom.current !== `${sleutel}:${v.id}`) {
+        gestarteBom.current = `${sleutel}:${v.id}`;
         setBomUitslag(null);
         void actie(() => startVraag(v, s.bom!.houder, sleutel));
       }

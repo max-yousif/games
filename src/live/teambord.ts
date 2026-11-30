@@ -49,6 +49,8 @@ export interface TeambordUitslag {
   aantal: number;
   /** Bom: de bom ontplofte (bij dit team). */
   boem?: boolean;
+  /** Bom: het team sloeg de vraag over (het antwoord blijft geheim: de vraag kan terugkomen). */
+  overgeslagen?: boolean;
   tekst: string;
 }
 

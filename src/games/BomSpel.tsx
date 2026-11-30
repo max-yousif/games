@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { RichText } from '../components/RichText';
 import { VraagWeergave } from '../components/VraagWeergave';
-import { bomAntwoord, bomTijd, bomVragenOver, ontploffing } from '../lib/bom';
+import { bomAntwoord, bomOverslaan, bomTijd, bomVragenOver, ontploffing, OVERSLAAN_STRAF_MS } from '../lib/bom';
 import { speel, useMuziek } from '../lib/geluid';
 import { juistAntwoord } from '../lib/questions';
 import { korteNaamVan, volgendeVraag } from '../lib/session';
@@ -33,6 +33,8 @@ export function BomSpel({ sessie, onUpdate, laptop }: { sessie: Sessie; onUpdate
   const [getoond, setGetoond] = useState(false);
   const [gekozenOptie, setGekozenOptie] = useState<number | null>(null);
   const [uitkomst, setUitkomst] = useState<boolean | null>(null);
+  // Op de laptops overgeslagen: resterende straftijd (ms) voor de volgende vraag; de bom tikt verder.
+  const [straf, setStraf] = useState<number | null>(null);
   // Het team dat getroffen werd bij de laatste ontploffing.
   const [geraakt, setGeraakt] = useState<string | null>(null);
   const faseRef = useRef(fase);
@@ -103,10 +105,32 @@ export function BomSpel({ sessie, onUpdate, laptop }: { sessie: Sessie; onUpdate
   const onFase = laptop?.onFase;
   useEffect(() => onFase?.(fase, fase === 'tikt' ? vraag : null, sleutel), [onFase, fase, vraag, sleutel]);
   const laptopUitslag = laptop?.uitslag;
+  const verwerkt = useRef<object | null>(null);
   useEffect(() => {
-    if (laptopUitslag && laptopUitslag.sleutel === sleutel && fase === 'tikt') antwoord(laptopUitslag.juist);
+    if (!laptopUitslag || laptopUitslag.sleutel !== sleutel || fase !== 'tikt' || verwerkt.current === laptopUitslag) return;
+    verwerkt.current = laptopUitslag;
+    if (laptopUitslag.overgeslagen) {
+      speel('fout');
+      setStraf(OVERSLAAN_STRAF_MS);
+    } else antwoord(laptopUitslag.juist);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [laptopUitslag, sleutel, fase]);
+
+  // Straftijd na overslaan: telt enkel af terwijl de bom tikt; daarna een andere vraag.
+  const onUpdateRef = useRef(onUpdate);
+  onUpdateRef.current = onUpdate;
+  const strafLoopt = straf !== null && straf > 0 && fase === 'tikt';
+  useEffect(() => {
+    if (!strafLoopt) return;
+    const id = window.setInterval(() => setStraf((x) => (x === null ? x : x - 250)), 250);
+    return () => window.clearInterval(id);
+  }, [strafLoopt]);
+  useEffect(() => {
+    if (straf === null || straf > 0 || fase !== 'tikt') return;
+    setStraf(null);
+    const v = volgendeVraag(sessieRef.current);
+    if (v) onUpdateRef.current(bomOverslaan(sessieRef.current, v));
+  }, [straf, fase]);
 
   function kiesOptie(i: number) {
     if (!vraag || fase !== 'tikt' || getoond) return;
@@ -202,7 +226,15 @@ export function BomSpel({ sessie, onUpdate, laptop }: { sessie: Sessie; onUpdate
           </div>
         )}
 
-        {fase === 'tikt' && vraag && (
+        {fase === 'tikt' && straf !== null && (
+          <div className="flex flex-1 flex-col items-center justify-center text-center" data-straf>
+            <div className="text-7xl">⏭</div>
+            <div className="mt-2 text-4xl font-bold text-red-600">Overgeslagen!</div>
+            <div className="mt-2 font-mono text-3xl">{Math.ceil(straf / 1000)} s straftijd</div>
+          </div>
+        )}
+
+        {fase === 'tikt' && vraag && straf === null && (
           <div className="mt-6 flex min-h-0 flex-1 flex-col">
             <div className="min-h-0 flex-1 overflow-y-auto">
               <VraagWeergave vraag={vraag} groot getoond={getoond} gekozenOptie={gekozenOptie} onKiesOptie={isKeuzeVraag(vraag) && !laptop ? kiesOptie : undefined} />
@@ -217,7 +249,7 @@ export function BomSpel({ sessie, onUpdate, laptop }: { sessie: Sessie; onUpdate
               {laptop && uitkomst === null && laptop.status}
               {uitkomst !== null ? (
                 <span className={`pop text-3xl font-bold ${uitkomst ? 'text-emerald-600' : 'text-red-600'}`}>
-                  {uitkomst ? '✓ Juist! De bom gaat door…' : laptop?.uitslag?.overgeslagen ? '⏭ Overgeslagen! Nieuwe vraag…' : '✗ Fout! Nieuwe vraag…'}
+                  {uitkomst ? '✓ Juist! De bom gaat door…' : '✗ Fout! Nieuwe vraag…'}
                 </span>
               ) : laptop ? (
                 <span className="ml-auto flex gap-2 text-sm">

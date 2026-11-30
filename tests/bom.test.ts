@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { bomAntwoord, bomTijd, bomVragenOver, bomWinnaar, nieuweBom, ontploffing } from '../src/lib/bom';
+import { bomAntwoord, bomOverslaan, bomTijd, bomVragenOver, bomWinnaar, nieuweBom, ontploffing } from '../src/lib/bom';
+import { volgendeVraag } from '../src/lib/session';
 import type { Sessie, Vraag } from '../src/lib/types';
 
 const vragen = ['v1', 'v2', 'v3'].map((id) => ({ id }) as Vraag);
@@ -25,6 +26,19 @@ describe('bom doorgeven', () => {
       [0, false],
       [0, true],
     ]);
+  });
+
+  it('overslaan: de vraag telt niet als gesteld en komt pas later terug', () => {
+    const s0 = sessie(2);
+    expect(volgendeVraag(s0)!.id).toBe('v1');
+    const s1 = bomOverslaan(s0, vragen[0]);
+    expect(s1.beurten).toEqual([]);
+    expect(s1.bom!.houder).toBe(0);
+    expect(volgendeVraag(s1)!.id).toBe('v2');
+    expect(bomVragenOver(s1)).toBe(3);
+    // Na de andere vragen komt v1 terug.
+    const s2 = bomAntwoord(bomAntwoord(s1, vragen[1], true), vragen[2], true);
+    expect(volgendeVraag(s2)!.id).toBe('v1');
   });
 
   it('telt ontploffingen; het spel stopt pas als alle vragen gesteld zijn', () => {
