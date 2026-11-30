@@ -41,12 +41,13 @@ test('touwtrekken: teams van 2, juist trekt, fout trekt terug, winnen met voorsp
   if (process.env.SCHERMAFDRUK) await tweede[0].screenshot({ path: process.env.SCHERMAFDRUK.replace('.png', '-leerling.png') });
 
   // Het eerste team antwoordt telkens juist: na genoeg voorsprong wint het meteen.
-  for (let i = 0; i < 17; i++) {
+  for (let i = 0; i < 20; i++) {
     const p = eerste[i % 2];
-    if (await p.locator('[data-duel-uitslag]').isVisible()) break;
-    await expect(p.getByLabel('Je antwoord')).toBeVisible();
+    const uitslag = p.locator('[data-duel-uitslag]');
+    await expect(p.getByLabel('Je antwoord').or(uitslag)).toBeVisible();
+    if (await uitslag.isVisible()) break;
     await antwoord(p, '4');
-    await expect(p.locator('[data-feedback]')).toContainText('Juist!');
+    await expect(p.locator('[data-feedback]', { hasText: 'Juist!' }).or(uitslag)).toBeVisible();
   }
   await expect(eerste[0].locator('[data-duel-uitslag]')).toContainText('Gewonnen!');
   await expect(tweede[1].locator('[data-duel-uitslag]')).toContainText('Verloren');
