@@ -3,7 +3,7 @@ import { bouwRooster, KOLOMMEN, vrijeRij, winnaar } from '../lib/connectFour';
 import type { Zet } from '../lib/types';
 
 /** Een vier-op-een-rij-rooster; met onKies kan je een kolom kiezen. */
-export function VierBord({ zetten, kleur, onKies, kiesKleur, klein = false }: { zetten: readonly Zet[]; kleur: (team: number) => string; onKies?: (kolom: number) => void; kiesKleur?: string; klein?: boolean }) {
+export function VierBord({ zetten, kleur, onKies, kiesKleur, maat = 'groot' }: { zetten: readonly Zet[]; kleur: (team: number) => string; onKies?: (kolom: number) => void; kiesKleur?: string; maat?: 'groot' | 'klein' | 'mini' }) {
   const [hover, setHover] = useState<number | null>(null);
   const rooster = bouwRooster(zetten);
   const win = winnaar(rooster);
@@ -11,7 +11,7 @@ export function VierBord({ zetten, kleur, onKies, kiesKleur, klein = false }: { 
   const laatste = zetten.at(-1);
   return (
     <div
-      className={`mx-auto grid w-full ${klein ? 'max-w-xs gap-1 rounded-xl p-1.5' : 'max-w-md gap-1.5 rounded-2xl p-2'} bg-gray-800 shadow-md`}
+      className={`mx-auto grid w-full ${maat === 'mini' ? 'max-w-[13rem] gap-1 rounded-xl p-1.5' : maat === 'klein' ? 'max-w-xs gap-1 rounded-xl p-1.5' : 'max-w-md gap-1.5 rounded-2xl p-2'} bg-gray-800 shadow-md`}
       style={{ gridTemplateColumns: `repeat(${KOLOMMEN}, minmax(0, 1fr))` }}
       onMouseLeave={() => setHover(null)}
     >

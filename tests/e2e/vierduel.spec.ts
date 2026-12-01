@@ -44,6 +44,11 @@ test('vier op een rij in groepjes: de meerderheid beslist, een teamlid kiest de 
     await expect(a[1].locator('[data-kies-kolom]')).toBeVisible();
     await a[zet % 2].locator('[data-kolom="3"]').click();
     if (zet === 3) break;
+    // Het bord van de leerkracht herladen: het spel gaat gewoon verder.
+    if (zet === 1) {
+      await page.reload();
+      await expect(page.locator('[data-bord]')).toHaveCount(1);
+    }
     // Team b: één fout → de meerderheid (van 2) is niet juist; de foute leerling ziet het juiste antwoord.
     await antwoord(b[0], '4');
     await antwoord(b[1], '5');

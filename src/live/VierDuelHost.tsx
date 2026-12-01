@@ -347,9 +347,9 @@ function VierDuelActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
             </Button>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className={`grid gap-4 md:grid-cols-2 ${t.borden.length > 3 ? 'lg:grid-cols-3 2xl:grid-cols-4' : 'xl:grid-cols-3'}`}>
             {t.borden.map((b, i) => (
-              <BordKaart key={i} b={b} nu={nu} namenIn={namenIn} gestopt={t.fase !== 'spel'} />
+              <BordKaart key={i} b={b} nu={nu} namenIn={namenIn} gestopt={t.fase !== 'spel'} mini={t.borden.length > 3} />
             ))}
           </div>
           {t.ronde >= 0 && rustIn(duels, aantalTeams).length > 0 && (
@@ -366,16 +366,16 @@ function VierDuelActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   );
 }
 
-function BordKaart({ b, nu, namenIn, gestopt }: { b: Bord; nu: number; namenIn: (team: number) => string[]; gestopt: boolean }) {
+function BordKaart({ b, nu, namenIn, gestopt, mini }: { b: Bord; nu: number; namenIn: (team: number) => string[]; gestopt: boolean; mini: boolean }) {
   const over = Math.max(0, Math.ceil((b.sinds + (b.fase === 'vraag' ? VRAAG_SEC : ZET_SEC) * 1000 - nu) / 1000));
   const naam = TOUW_TEAMS[b.beurt].naam;
   return (
-    <div className="rounded-2xl bg-surface p-4 shadow-sm" data-bord>
-      <div className="mb-2 flex items-start justify-between gap-3 text-lg">
+    <div className={`rounded-2xl bg-surface shadow-sm ${mini ? 'p-3' : 'p-4'}`} data-bord>
+      <div className={`mb-2 flex items-start justify-between gap-3 ${mini ? 'text-base' : 'text-lg'}`}>
         <TeamNaam team={b.a} namen={namenIn(b.a)} winst={b.klaar === true && b.winnaar === b.a} />
         <TeamNaam team={b.b} namen={namenIn(b.b)} winst={b.klaar === true && b.winnaar === b.b} rechts />
       </div>
-      <VierBord zetten={b.zetten} kleur={kleur} klein />
+      <VierBord zetten={b.zetten} kleur={kleur} maat={mini ? 'mini' : 'klein'} />
       <div className="mt-2 min-h-7 text-center font-semibold" style={{ color: b.klaar ? undefined : kleur(b.beurt) }} data-bord-status>
         {b.klaar
           ? b.winnaar === null || b.winnaar === undefined
