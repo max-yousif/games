@@ -91,6 +91,18 @@ export function lokaalBackend(uid: string = tabbladId(), opslag: Opslag = browse
   return {
     soort: 'lokaal',
 
+    async zendTeam(sessieId, team, data) {
+      const kanaal = new BroadcastChannel(`klasspelen-team-${sessieId}-${team}`);
+      kanaal.postMessage(data);
+      kanaal.close();
+    },
+
+    volgTeam(sessieId, team, cb) {
+      const kanaal = new BroadcastChannel(`klasspelen-team-${sessieId}-${team}`);
+      kanaal.onmessage = (e: MessageEvent) => cb(e.data);
+      return () => kanaal.close();
+    },
+
     async reageer(sessieId, reactie) {
       // Andere tabbladen van deze browser (het bord) ontvangen de reactie.
       const kanaal = new BroadcastChannel(`klasspelen-reacties-${sessieId}`);
@@ -136,6 +148,7 @@ export function lokaalBackend(uid: string = tabbladId(), opslag: Opslag = browse
           puzzel: input.puzzel ?? null,
           challenger: input.challenger ?? null,
           touwtrek: input.touwtrek ?? null,
+          teamspel: input.teamspel ?? null,
           wachttijd: input.wachttijd ?? 0,
           vraagStart: null,
           timer: input.timer,

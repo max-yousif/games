@@ -63,7 +63,7 @@ const SPELLEN: { type: SpelType; icoon: string; naam: string; tekst: string }[] 
   { type: 'touwtrek', icoon: '🪢', naam: 'Touwtrekken', tekst: 'Duels in teams van 2 of 3: juist trekt het touw.' },
   { type: 'puzzel', icoon: '🧩', naam: 'Puzzel', tekst: 'Elk juist antwoord geeft een puzzelstukje.' },
   { type: 'grafiekjacht', icoon: '📈', naam: 'Grafiekjacht', tekst: 'Voorschrift zoeken bij een grafiek. Zonder vragenset.' },
-  { type: 'cluedo', icoon: '🔎', naam: 'Detectivezaak', tekst: 'Wie, waar en waarmee? Streep kaarten weg.' },
+  { type: 'cluedo', icoon: '🔎', naam: 'Murder Mystery', tekst: 'Wie, waar en waarmee? Streep kaarten weg.' },
   { type: 'whodunit', icoon: '🕵️', naam: 'Whodunit', tekst: 'Hints verdienen voor een logisch raadsel.' },
 ];
 
@@ -166,6 +166,10 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   const [perBeurt, setPerBeurt] = useState(10);
   const [klasTijd, setKlasTijd] = useState(30);
   const [groep, setGroep] = useState(2);
+  // Escape room, whodunit, Murder Mystery: alleen (0) of in teams van 2 of 3.
+  const [teamGrootte, setTeamGrootte] = useState(0);
+  const kanInTeams = spel === 'escape' || spel === 'whodunit' || spel === 'cluedo';
+  const inTeams = kanInTeams && teamGrootte > 0;
   const [rondeSec, setRondeSec] = useState(180);
   const [fotoFout, setFotoFout] = useState<string | null>(null);
   // De foto van de puzzel staat bij de vragenset (anders de cover).
@@ -247,7 +251,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   function start() {
     if (!(set || zonderSet) || !spel) return;
     bewaarInstellingen(spel, klasId ?? '', {
-      aantal, timer, snelheidsbonus, willekeurig, vrijeNaam, dubbel, opLaptops, zelfKiezen, bomTijd: bomTijdKeuze, aantalGrafieken, stukjes, harten, perBeurt, klasTijd, groep, rondeSec,
+      aantal, timer, snelheidsbonus, willekeurig, vrijeNaam, dubbel, opLaptops, zelfKiezen, bomTijd: bomTijdKeuze, aantalGrafieken, stukjes, harten, perBeurt, klasTijd, groep, rondeSec, teamGrootte,
       basissen, transformaties, hacken, tekenSeconden, territoriumModus, kleurplaat: kleurplaatKeuze, escapeMinuten, wachttijd, aantalSloten, strafTijd,
     });
     if (isLive) {
@@ -338,7 +342,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
         namen: Object.keys(namen),
         vrijeNaam: !metNamen || vrijeNaam,
         // Codekraker: de vragen komen steeds opnieuw; nummers vanaf ACTIE_BASIS zijn acties.
-        aantalVragen: codekraker || cluedo || territorium || puzzel || touwtrek || spel === 'escape' ? AANTAL_NUMMERS : gekozen.length,
+        aantalVragen: codekraker || cluedo || territorium || puzzel || touwtrek || spel === 'escape' || inTeams ? AANTAL_NUMMERS : gekozen.length,
         timer: spelTimer,
         modus: escape || touwtrek ? 'escape' : 'quiz',
         // Grafiekjacht: geen vragen, enkel de punten van de grafieken (het voorschrift blijft hier).
@@ -352,6 +356,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
         puzzel: puzzel ? { versie: 1, ...raster(stukjes, verhouding), verhouding } : undefined,
         challenger: challenger ? { versie: 1, harten, perBeurt, klasTijd } : undefined,
         touwtrek: touwtrek ? { versie: 1, rondeSec } : undefined,
+        teamspel: inTeams ? { versie: 1, groep: teamGrootte, zelfKiezen } : undefined,
       });
       // De foto apart, zodat ze maar één keer naar elke laptop gaat.
       if (puzzel) await backend(soort).zetBijlage(server.id, puzzelFoto!);
@@ -382,6 +387,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
           ...(grafiekjacht ? { doelen } : {}),
           ...(puzzel ? { stukjes } : {}),
           ...(touwtrek ? { touwtrek: { teamVan: {}, groep, ronde: -1, fase: 'wacht' as const, uitslagen: [], ...(zelfKiezen ? { zelfKiezen: true } : {}) } } : {}),
+          ...(inTeams ? { teamspel: { teamVan: {}, aantal: 0, fase: 'wacht' as const, groep: teamGrootte, zelfKiezen } } : {}),
           ...(metNamen ? { namen } : {}),
         },
       } as const;
@@ -416,6 +422,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
     neem(i.klasTijd, KLAS_TIJDEN, setKlasTijd);
     neem(i.groep, [2, 3], setGroep);
     neem(i.rondeSec, RONDE_TIJDEN, setRondeSec);
+    neem(i.teamGrootte, [0, 2, 3], setTeamGrootte);
     const b = (i.basissen ?? []).filter((x): x is BasisId => (BASIS_IDS as readonly string[]).includes(x));
     if (b.length) setBasissen(b);
     const tids: string[] = TRANSFORMATIES.map((t) => t.id);
@@ -742,6 +749,18 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
           )}
           {eigenTempo ? (
             <>
+              {kanInTeams && (
+                <div className="w-40">
+                  <label className={labelClass} htmlFor="teamgrootte">
+                    Spelen
+                  </label>
+                  <select id="teamgrootte" className={inputClass} value={teamGrootte} onChange={(e) => setTeamGrootte(Number(e.target.value))}>
+                    <option value={0}>alleen</option>
+                    <option value={2}>👥 in teams van 2</option>
+                    <option value={3}>👥 in teams van 3</option>
+                  </select>
+                </div>
+              )}
               {spel === 'escape' && (
                 <div className="w-40">
                   <label className={labelClass}>Aantal sloten</label>
@@ -1104,7 +1123,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
         )}
 
 
-        {((kanOpLaptops && opLaptops) || spel === 'touwtrek') && (
+        {((kanOpLaptops && opLaptops) || spel === 'touwtrek' || inTeams) && (
           <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Teams">
             {(
               [

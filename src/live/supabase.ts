@@ -52,6 +52,7 @@ function sessieUit(r: any): LiveSessie {
     puzzel: Array.isArray(r.vragen) ? null : (r.vragen?.puzzel ?? null),
     challenger: Array.isArray(r.vragen) ? null : (r.vragen?.challenger ?? null),
     touwtrek: Array.isArray(r.vragen) ? null : (r.vragen?.touwtrek ?? null),
+    teamspel: Array.isArray(r.vragen) ? null : (r.vragen?.teamspel ?? null),
     wachttijd: r.wachttijd ?? 0,
     vraagStart: r.vraag_start,
     timer: r.timer,
@@ -335,6 +336,35 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
     }
   }
 
+  /** Een broadcast-kanaal per team (gedeelde voortgang), gedeeld door zenden en ontvangen. */
+  const teamKanalen = new Map<string, { kanaal: Promise<RealtimeChannel>; luisteraars: Set<(d: unknown) => void> }>();
+  function teamKanaal(sessieId: string, team: number) {
+    const sleutel = `${sessieId}:${team}`;
+    let k = teamKanalen.get(sleutel);
+    if (!k) {
+      const luisteraars = new Set<(d: unknown) => void>();
+      const kanaal = Promise.all([sb(), uid()]).then(
+        ([c]) =>
+          new Promise<RealtimeChannel>((klaar, mislukt) => {
+            const ch = c
+              .channel(`team:${sleutel}`, { config: { broadcast: { self: false } } })
+              .on('broadcast', { event: 'staat' }, ({ payload }) => luisteraars.forEach((l) => l(payload)))
+              .subscribe((status) => {
+                if (status === 'SUBSCRIBED') klaar(ch);
+                else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+                  teamKanalen.delete(sleutel);
+                  void c.removeChannel(ch);
+                  mislukt(new LiveFout('verbinding'));
+                }
+              });
+          }),
+      );
+      k = { kanaal, luisteraars };
+      teamKanalen.set(sleutel, k);
+    }
+    return k;
+  }
+
   /** Eén broadcast-kanaal per sessie voor reacties, gedeeld door zenden en ontvangen. */
   const reactieKanalen = new Map<string, { kanaal: Promise<RealtimeChannel>; luisteraars: Set<(r: Reactie) => void> }>();
   function reactieKanaal(sessieId: string) {
@@ -368,6 +398,18 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
   return {
     soort: 'supabase',
 
+    async zendTeam(sessieId, team, data) {
+      const ch = await teamKanaal(sessieId, team).kanaal;
+      await ch.send({ type: 'broadcast', event: 'staat', payload: data });
+    },
+
+    volgTeam(sessieId, team, cb) {
+      const k = teamKanaal(sessieId, team);
+      k.luisteraars.add(cb);
+      k.kanaal.catch(() => {});
+      return () => k.luisteraars.delete(cb);
+    },
+
     async reageer(sessieId, reactie) {
       const ch = await reactieKanaal(sessieId).kanaal;
       await ch.send({ type: 'broadcast', event: 'reactie', payload: reactie });
@@ -393,7 +435,7 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
           modus: input.modus ?? 'quiz',
           // Whodunit, Codekraker, detectivezaak, Territorium en Grafiekjacht: de vragen samen met wat het spel nodig heeft.
           vragen:
-            input.raadsel || input.codekraker || input.cluedo || input.territorium || input.grafiekjacht || input.puzzel || input.challenger || input.touwtrek
+            input.raadsel || input.codekraker || input.cluedo || input.territorium || input.grafiekjacht || input.puzzel || input.challenger || input.touwtrek || input.teamspel
               ? {
                   vragen: input.vragen ?? [],
                   ...(input.raadsel ? { raadsel: input.raadsel } : {}),
@@ -404,6 +446,7 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
                   ...(input.puzzel ? { puzzel: input.puzzel } : {}),
                   ...(input.challenger ? { challenger: input.challenger } : {}),
                   ...(input.touwtrek ? { touwtrek: input.touwtrek } : {}),
+                  ...(input.teamspel ? { teamspel: input.teamspel } : {}),
                 }
               : (input.vragen ?? null),
           wachttijd: input.wachttijd ?? 0,

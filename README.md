@@ -31,7 +31,7 @@ spel spelen. Live op https://max-yousif.github.io/games/.
   basisfuncties en transformaties.
 
 **Op de eigen laptop, met een verhaal** (voorbereiden bij de vragenset):
-- **Detectivezaak**: wie, waar en waarmee? Juiste antwoorden strepen kaarten weg; een foute
+- **Murder Mystery**: wie, waar en waarmee? Juiste antwoorden strepen kaarten weg; een foute
   beschuldiging geeft straftijd.
 - **Whodunit**: elke juiste oefening geeft een hint voor een logisch raadsel.
 

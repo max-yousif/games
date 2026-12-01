@@ -7,6 +7,7 @@ import type { PuzzelPubliek } from './puzzel';
 import type { ChallengerInstellingen, ChallengerVraag, Uitslag } from './challenger';
 import type { TeambordUitslag, TeambordVraag } from './teambord';
 import type { TouwInstellingen, TouwLive } from './touwtrek';
+import type { TeamspelInstellingen, TeamspelLive } from './teamspel';
 
 /** Vraag zoals leerlingen ze zien: zonder antwoord. */
 export interface PubliekeVraag {
@@ -39,6 +40,8 @@ export interface Oplossing {
   teambord?: TeambordUitslag;
   /** Touwtrekken: de duels, de touwen en de stand (het bord stuurt dit door). */
   touwtrek?: TouwLive;
+  /** Escape room, whodunit, Murder Mystery in teams: wie in welk team zit (en de teamkeuze). */
+  teamspel?: TeamspelLive;
 }
 
 export interface StandRij {
@@ -104,6 +107,8 @@ export interface LiveSessie {
   challenger?: ChallengerInstellingen | null;
   /** Touwtrekken (escape-modus): de instellingen. */
   touwtrek?: TouwInstellingen | null;
+  /** Escape room, whodunit, Murder Mystery: in teams met gedeelde voortgang. */
+  teamspel?: TeamspelInstellingen | null;
   vraagStart: string | null;
   timer: number | null;
   oplossing: Oplossing | null;
@@ -241,6 +246,7 @@ export interface LiveBackend {
     puzzel?: PuzzelPubliek;
     challenger?: ChallengerInstellingen;
     touwtrek?: TouwInstellingen;
+    teamspel?: TeamspelInstellingen;
   }): Promise<LiveSessie>;
   startVraag(sessieId: string, nr: number, vraag: PubliekeVraag): Promise<void>;
   startEscape(sessieId: string): Promise<void>;
@@ -268,6 +274,11 @@ export interface LiveBackend {
   /** De bijlage van de sessie, of null. */
   bijlage(sessieId: string): Promise<string | null>;
   volgSessie(sessieId: string, cb: (s: LiveSessie | null) => void): () => void;
+
+  // Teams (escape room, whodunit, Murder Mystery): het bord stuurt elk team de gedeelde voortgang,
+  // enkel naar de laptops van dat team (niet bewaard, telkens opnieuw doorgestuurd).
+  zendTeam(sessieId: string, team: number, data: unknown): Promise<void>;
+  volgTeam(sessieId: string, team: number, cb: (data: unknown) => void): () => void;
 
   // Reacties: niet bewaard, rechtstreeks doorgestuurd (Supabase Realtime of tussen tabbladen).
   reageer(sessieId: string, reactie: Reactie): Promise<void>;

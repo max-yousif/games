@@ -14,6 +14,8 @@ import { Wachtruimte } from './LiveHost';
 import { beurtenGelijk, leerlingenVan, synchroniseer } from './logic';
 import { LiveFout, type Beoordeling, type LiveAntwoord, type LiveSessie, type LiveSpeler, type StandRij } from './types';
 import { bevestig } from '../lib/bevestig';
+import { useTeamspel } from './TeamspelHost';
+import { teamId, voorLeden } from './teamspel';
 
 type Props = { sessie: Sessie; onUpdate: (s: Sessie) => void; onBewaar: () => void; onVerwijder: () => void };
 
@@ -53,19 +55,39 @@ function opgelostPerNaam(sessie: Sessie, t: CluedoToestand): Record<string, numb
   );
 }
 
-function CluedoActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
+function CluedoActief({ sessie, onUpdate: onUpdateProp, onBewaar, onVerwijder }: Props) {
   const live = sessie.live!;
   const { thema, oplossing } = sessie.cluedo!;
   const be = backend(live.backend);
   const [server, setServer] = useState<LiveSessie | null | undefined>(undefined);
-  const [spelers, setSpelers] = useState<LiveSpeler[]>([]);
-  const [antwoorden, setAntwoorden] = useState<LiveAntwoord[]>([]);
+  const [alleSpelers, setSpelers] = useState<LiveSpeler[]>([]);
+  const [alleAntwoorden, setAntwoorden] = useState<LiveAntwoord[]>([]);
   const [fout, setFout] = useState<string | null>(null);
   const [bezig, setBezig] = useState(false);
 
   useEffect(() => be.volgSessie(live.sessieId, setServer), [be, live.sessieId]);
   useEffect(() => be.volgSpelers(live.sessieId, setSpelers), [be, live.sessieId]);
   useEffect(() => be.volgAntwoorden(live.sessieId, setAntwoorden), [be, live.sessieId]);
+
+  // Teams (gedeelde voortgang): het bord rekent met de teams als spelers.
+  const tsp = useTeamspel({ sessie, onUpdate: onUpdateProp, be, server, spelers: alleSpelers, antwoorden: alleAntwoorden });
+  const spelers = tsp.spelersT;
+  const antwoorden = tsp.antwoordenT;
+  const onUpdate = tsp.bewaarSessie;
+  /** Voor de resultaten: per leerling (in teams: de antwoorden van het team voor elk lid). */
+  const perLeerling = (lijst: LiveAntwoord[]) => (tsp.actief ? voorLeden(lijst, tsp.teamVan) : lijst);
+  /** Opgelost per leerling (in teams: elk lid krijgt de tijd van zijn team). */
+  const opgelost = (s: Sessie) => {
+    const perSpeler = opgelostPerNaam(s, toestand);
+    if (!tsp.actief) return perSpeler;
+    const tijden = new Map([...toestand.spelers.values()].filter((p) => p.opgelostMs !== null).map((p) => [p.speler.id, p.opgelostMs!]));
+    return Object.fromEntries(
+      alleSpelers.flatMap((sp) => {
+        const ms = tijden.get(teamId(tsp.teamVan[sp.id] ?? -1));
+        return ms === undefined ? [] : leerlingenVan(s, sp.naam).map((n) => [n, ms]);
+      }),
+    );
+  };
 
   // Al beslist maar nog niet terug van de server: niet opnieuw beslissen (anders een andere kaart).
   const beslist = useRef(new Map<string, Beoordeling>());
@@ -121,12 +143,11 @@ function CluedoActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   }, [standSleutel, server?.status]);
 
   // Resultaten bewaren in de lokale sessie: juiste antwoorden per leerling en de tijd tot de oplossing.
-  const sessieRef = useRef(sessie);
-  sessieRef.current = sessie;
+  const sessieRef = tsp.sessieRef;
   useEffect(() => {
     const huidig = sessieRef.current;
-    const s = synchroniseer(huidig, spelers, alsBeurten(antwoorden, vragen), huidig.vraagVolgorde);
-    const ontsnapt = opgelostPerNaam(huidig, toestand);
+    const s = synchroniseer(huidig, alleSpelers, perLeerling(alsBeurten(antwoorden, vragen)), huidig.vraagVolgorde);
+    const ontsnapt = opgelost(huidig);
     if (
       !beurtenGelijk(s.beurten, huidig.beurten) ||
       s.teams[0].leerlingen.length !== huidig.teams[0].leerlingen.length ||
@@ -134,7 +155,8 @@ function CluedoActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
     ) {
       onUpdate({ ...s, live: { ...s.live!, ontsnapt } });
     }
-  }, [spelers, antwoorden, toestand, vragen.length, onUpdate]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [alleSpelers, antwoorden, toestand, vragen.length, onUpdateProp]);
 
   useMuziek(server?.status === 'lobby' ? 'wacht' : server?.status === 'bezig' ? 'spel' : null);
   const aantalOpgelost = stand.filter((r) => r.tijdMs != null).length;
@@ -163,8 +185,8 @@ function CluedoActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
 
   async function einde() {
     await be.wijzigSessie(live.sessieId, { status: 'einde', stand });
-    const s = synchroniseer(sessie, spelers, alsBeurten(antwoorden, vragen), sessie.vraagVolgorde);
-    onUpdate(beeindig({ ...s, live: { ...s.live!, ontsnapt: opgelostPerNaam(sessie, toestand) } }));
+    const s = synchroniseer(sessieRef.current, alleSpelers, perLeerling(alsBeurten(antwoorden, vragen)), sessie.vraagVolgorde);
+    onUpdate(beeindig({ ...s, live: { ...s.live!, ontsnapt: opgelost(sessie) } }));
   }
 
   const afsluiten = async () => {
@@ -174,7 +196,7 @@ function CluedoActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
 
   const gestopt = useRef(false);
   useEffect(() => {
-    if (server?.status === 'bezig' && resterend !== null && resterend < -3000 && !gestopt.current) {
+    if (server?.status === 'bezig' && !tsp.keuze && resterend !== null && resterend < -3000 && !gestopt.current) {
       gestopt.current = true;
       void actie(einde);
     }
@@ -205,16 +227,18 @@ function CluedoActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
       {server.status === 'lobby' && (
         <Wachtruimte
           sessie={sessie}
-          spelers={spelers}
+          spelers={alleSpelers}
           bezig={bezig}
-          startTekst="Start Detectivezaak"
-          onStart={() => actie(() => be.startEscape(live.sessieId))}
+          startTekst={live.teamspel?.zelfKiezen ? '🙋 Teams kiezen' : 'Start Murder Mystery'}
+          onStart={() => actie(() => tsp.start(() => be.startEscape(live.sessieId)))}
           onOntkoppel={(id) => actie(() => be.ontkoppel(id))}
           onWisBijnaam={(id) => actie(() => be.wisBijnaam(id))}
         />
       )}
 
-      {server.status === 'bezig' && (
+      {server.status === 'bezig' && tsp.keuze && tsp.keuzeScherm}
+
+      {server.status === 'bezig' && !tsp.keuze && (
         <div className="flex flex-col gap-5">
           <div className="flex flex-wrap items-center gap-4">
             <span className={`rounded-2xl px-5 py-2 font-mono text-5xl font-bold ${resterend !== null && resterend < 60000 ? 'bg-red-100 text-red-700' : 'bg-surface'}`}>
@@ -225,7 +249,7 @@ function CluedoActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
               🎉 {aantalOpgelost} / {stand.length} opgelost
             </span>
             <span className="ml-auto font-mono text-slate-500">code {live.code}</span>
-            <Button variant="primary" disabled={bezig} onClick={() => void bevestig('Detectivezaak nu beëindigen? De oplossing wordt dan getoond.', { ja: 'Beëindigen' }).then((ok) => { if (ok) void actie(einde); })}>
+            <Button variant="primary" disabled={bezig} onClick={() => void bevestig('Murder Mystery nu beëindigen? De oplossing wordt dan getoond.', { ja: 'Beëindigen' }).then((ok) => { if (ok) void actie(einde); })}>
               ⏹ Beëindigen
             </Button>
           </div>
@@ -332,7 +356,7 @@ function CluedoEinde({ sessie, stand, onAfsluiten, onBewaar, onVerwijder }: { se
         <thead className="bg-slate-100 text-sm text-slate-600">
           <tr>
             <th className="px-4 py-2">#</th>
-            <th className="px-4 py-2">Leerling</th>
+            <th className="px-4 py-2">Naam</th>
             <th className="px-4 py-2 text-right">Juist</th>
             <th className="px-4 py-2 text-right">Opgelost na</th>
           </tr>

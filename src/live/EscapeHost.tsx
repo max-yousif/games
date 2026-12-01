@@ -12,6 +12,8 @@ import { OplossingTabel } from './Whodunit';
 import { Wachtruimte } from './LiveHost';
 import { beurtenGelijk, leerlingenVan, schermNaam, synchroniseer } from './logic';
 import { LiveFout, type LiveAntwoord, type LiveSessie, type LiveSpeler } from './types';
+import { useTeamspel } from './TeamspelHost';
+import { teamId, voorLeden } from './teamspel';
 import { speel, useMuziek } from '../lib/geluid';
 import { bevestig } from '../lib/bevestig';
 
@@ -30,13 +32,13 @@ function ontsnaptPerNaam(sessie: Sessie, voortgang: readonly Pick<EscapeVoortgan
   return Object.fromEntries(voortgang.filter((v) => v.ontsnaptMs !== null).flatMap((v) => leerlingenVan(sessie, v.speler.naam).map((n) => [n, v.ontsnaptMs!])));
 }
 
-function EscapeHostActief({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie: Sessie; onUpdate: (s: Sessie) => void; onBewaar: () => void; onVerwijder: () => void }) {
+function EscapeHostActief({ sessie, onUpdate: onUpdateProp, onBewaar, onVerwijder }: { sessie: Sessie; onUpdate: (s: Sessie) => void; onBewaar: () => void; onVerwijder: () => void }) {
   const live = sessie.live!;
   const code = live.escapeCode ?? '';
   const be = backend(live.backend);
   const [server, setServer] = useState<LiveSessie | null | undefined>(undefined);
-  const [spelers, setSpelers] = useState<LiveSpeler[]>([]);
-  const [antwoorden, setAntwoorden] = useState<LiveAntwoord[]>([]);
+  const [alleSpelers, setSpelers] = useState<LiveSpeler[]>([]);
+  const [alleAntwoorden, setAntwoorden] = useState<LiveAntwoord[]>([]);
   const [fout, setFout] = useState<string | null>(null);
   const [bezig, setBezig] = useState(false);
   const [toonCode, setToonCode] = useState(false);
@@ -47,12 +49,22 @@ function EscapeHostActief({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie:
   useEffect(() => be.volgSpelers(live.sessieId, setSpelers), [be, live.sessieId]);
   useEffect(() => be.volgAntwoorden(live.sessieId, setAntwoorden), [be, live.sessieId]);
 
+  // Teams (gedeelde voortgang): het bord rekent met de teams als spelers.
+  const tsp = useTeamspel({ sessie, onUpdate: onUpdateProp, be, server, spelers: alleSpelers, antwoorden: alleAntwoorden });
+  const spelers = tsp.spelersT;
+  const antwoorden = tsp.antwoordenT;
+  /** Voor de resultaten: per leerling (in teams: de antwoorden van het team voor elk lid). */
+  const perLeerling = (lijst: LiveAntwoord[]) => (tsp.actief ? voorLeden(lijst, tsp.teamVan) : lijst);
   const vragen = useMemo(() => sessie.vraagVolgorde.map((id) => sessie.vragen.find((v) => v.id === id)).filter((v): v is Vraag => !!v), [sessie]);
   const voortgang = useMemo(() => escapeVoortgang(spelers, antwoorden), [spelers, antwoorden]);
   // Escape room: elk antwoord geeft een cijfer, de code testen geeft straftijd als ze fout is.
   const wachttijd = server?.wachttijd ?? 0;
   const staat = useMemo(() => escapeStaat(vragen, spelers, antwoorden, wachttijd), [vragen, spelers, antwoorden, wachttijd]);
   const klaar = whodunit ? voortgang : staat;
+  // Ontsnapt of opgelost per leerling (in teams: elk lid van het team).
+  const klaarLeden = tsp.actief
+    ? klaar.flatMap((v) => alleSpelers.filter((sp) => teamId(tsp.teamVan[sp.id] ?? -1) === v.speler.id).map((sp) => ({ speler: sp, ontsnaptMs: v.ontsnaptMs })))
+    : klaar;
   // Resultaten per vraag: whodunit per poging, escape room de laatste keuze per slot.
   const alsBeurten = (lijst: readonly LiveAntwoord[], st: readonly EscapeStaat[]) => (whodunit ? perVraag(lijst, vragen) : escapeAlsAntwoorden(vragen, st));
 
@@ -86,22 +98,21 @@ function EscapeHostActief({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie:
   }, [antwoorden, vragen, code, be, live.sessieId, spelers, ronde, whodunit, sessie.raadsel, wachttijd, server === null || server === undefined]);
 
   // Resultaten bewaren in de lokale sessie.
-  const sessieRef = useRef(sessie);
-  sessieRef.current = sessie;
+  const sessieRef = tsp.sessieRef;
   useEffect(() => {
     const huidig = sessieRef.current;
-    const s = synchroniseer(huidig, spelers, alsBeurten(antwoorden, staat), huidig.vraagVolgorde);
-    const ontsnapt = ontsnaptPerNaam(huidig, klaar);
+    const s = synchroniseer(huidig, alleSpelers, perLeerling(alsBeurten(antwoorden, staat)), huidig.vraagVolgorde);
+    const ontsnapt = ontsnaptPerNaam(huidig, klaarLeden);
     if (
       !beurtenGelijk(s.beurten, huidig.beurten) ||
       s.teams[0].leerlingen.length !== huidig.teams[0].leerlingen.length ||
       JSON.stringify(ontsnapt) !== JSON.stringify(huidig.live?.ontsnapt ?? {}) ||
       JSON.stringify(s.live?.bijnamen ?? {}) !== JSON.stringify(huidig.live?.bijnamen ?? {})
     ) {
-      onUpdate({ ...s, live: { ...s.live!, ontsnapt } });
+      tsp.bewaarSessie({ ...s, live: { ...s.live!, ontsnapt } });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spelers, antwoorden, voortgang, staat, onUpdate]);
+  }, [alleSpelers, antwoorden, voortgang, staat, onUpdateProp]);
 
   async function actie(f: () => Promise<void>) {
     setBezig(true);
@@ -117,13 +128,13 @@ function EscapeHostActief({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie:
 
   async function einde() {
     await be.wijzigSessie(live.sessieId, { status: 'einde', stand: whodunit ? escapeStand(voortgang) : escapeStaatStand(staat) });
-    const s = synchroniseer(sessie, spelers, alsBeurten(antwoorden, staat), sessie.vraagVolgorde);
-    onUpdate(beeindig({ ...s, live: { ...s.live!, ontsnapt: ontsnaptPerNaam(sessie, klaar) } }));
+    const s = synchroniseer(sessieRef.current, alleSpelers, perLeerling(alsBeurten(antwoorden, staat)), sessie.vraagVolgorde);
+    tsp.bewaarSessie(beeindig({ ...s, live: { ...s.live!, ontsnapt: ontsnaptPerNaam(sessie, klaarLeden) } }));
   }
 
   // Gegevens op de server wissen; de resultaten blijven in de lokale sessie.
   const afsluiten = async () => {
-    onUpdate({ ...sessie, live: { ...live, afgesloten: true } });
+    tsp.bewaarSessie({ ...sessie, live: { ...live, afgesloten: true } });
     await be.verwijderSessie(live.sessieId);
   };
 
@@ -157,7 +168,7 @@ function EscapeHostActief({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie:
   // Automatisch stoppen als de tijd om is (met wat speling voor late antwoorden).
   const gestopt = useRef(false);
   useEffect(() => {
-    if (server?.status === 'bezig' && resterend !== null && resterend < -3000 && !gestopt.current) {
+    if (server?.status === 'bezig' && !tsp.keuze && resterend !== null && resterend < -3000 && !gestopt.current) {
       gestopt.current = true;
       void actie(einde);
     }
@@ -168,7 +179,7 @@ function EscapeHostActief({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie:
     return (
       <div className="mx-auto max-w-xl p-10">
         <Notice tone="warn">{whodunit ? 'Deze whodunit' : 'Deze escape room'} bestaat niet meer op de server (gewist na 2 dagen of afgesloten). De bewaarde resultaten vind je onder Resultaten.</Notice>
-        <Button className="mt-4" onClick={() => onUpdate({ ...beeindig(sessie), live: { ...live, afgesloten: true } })}>
+        <Button className="mt-4" onClick={() => tsp.bewaarSessie({ ...beeindig(sessie), live: { ...live, afgesloten: true } })}>
           Toon de bewaarde resultaten
         </Button>
       </div>
@@ -190,16 +201,18 @@ function EscapeHostActief({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie:
       {server.status === 'lobby' && (
         <Wachtruimte
           sessie={sessie}
-          spelers={spelers}
+          spelers={alleSpelers}
           bezig={bezig}
-          startTekst={whodunit ? 'Start de whodunit' : 'Start de escape room'}
-          onStart={() => actie(() => be.startEscape(live.sessieId))}
+          startTekst={tsp.metTeams && sessie.live?.teamspel?.zelfKiezen ? '🙋 Teams kiezen' : whodunit ? 'Start de whodunit' : 'Start de escape room'}
+          onStart={() => actie(() => tsp.start(() => be.startEscape(live.sessieId)))}
           onOntkoppel={(id) => actie(() => be.ontkoppel(id))}
           onWisBijnaam={(id) => actie(() => be.wisBijnaam(id))}
         />
       )}
 
-      {server.status === 'bezig' && (
+      {server.status === 'bezig' && tsp.keuze && tsp.keuzeScherm}
+
+      {server.status === 'bezig' && !tsp.keuze && (
         <div className="flex flex-col gap-5">
           <div className="flex flex-wrap items-center gap-4">
             <span className={`rounded-2xl px-5 py-2 font-mono text-5xl font-bold ${resterend !== null && resterend < 60000 ? 'bg-red-100 text-red-700' : 'bg-surface'}`}>
@@ -246,7 +259,7 @@ function EscapeTabel({ staat, aantal, verstreken }: { staat: EscapeStaat[]; aant
         <thead className="bg-slate-100 text-sm text-slate-600">
           <tr>
             <th className="px-4 py-2">#</th>
-            <th className="px-4 py-2">Leerling</th>
+            <th className="px-4 py-2">Naam</th>
             <th className="px-4 py-2">Sloten ingevuld</th>
             <th className="px-4 py-2 text-center">Foute codes</th>
             <th className="px-4 py-2 text-center">🚪</th>
@@ -294,7 +307,7 @@ function VoortgangTabel({ voortgang, vragen, whodunit }: { voortgang: EscapeVoor
         <thead className="bg-slate-100 text-sm text-slate-600">
           <tr>
             <th className="px-4 py-2">#</th>
-            <th className="px-4 py-2">Leerling</th>
+            <th className="px-4 py-2">Naam</th>
             {vragen.map((v, i) => (
               <th key={v.id} className="px-2 py-2 text-center" title={`${v.categorie ? `${v.categorie}: ` : ''}${v.tekst}`}>
                 {whodunit ? `Oef ${i + 1}` : `Slot ${i + 1}`}
@@ -399,7 +412,7 @@ function EscapeEinde({
         <thead className="bg-slate-100 text-sm text-slate-600">
           <tr>
             <th className="px-4 py-2">#</th>
-            <th className="px-4 py-2">Leerling</th>
+            <th className="px-4 py-2">Naam</th>
             <th className="px-4 py-2 text-right">{whodunit ? 'Oefeningen juist' : 'Sloten juist'}</th>
             <th className="px-4 py-2 text-right">{whodunit ? 'Opgelost na' : 'Ontsnapt na'}</th>
           </tr>

@@ -18,7 +18,7 @@ export const SPEL_NAMEN: Record<Sessie['spelType'], string> = {
   escape: 'Escape room',
   whodunit: 'Whodunit',
   codekraker: 'Codekraker',
-  cluedo: 'Detectivezaak',
+  cluedo: 'Murder Mystery',
   territorium: 'Territorium',
   grafiekjacht: 'Grafiekjacht',
   puzzel: 'Puzzel',

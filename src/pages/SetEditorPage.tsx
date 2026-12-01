@@ -143,11 +143,11 @@ export function SetEditorPage({ id, store }: { id: string; store: Store }) {
       {set.cluedo && (
         <section className="mt-8 rounded-2xl border border-slate-200 bg-surface p-5 shadow-sm">
           <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-lg font-semibold">🔎 Detectivezaak</h2>
+            <h2 className="text-lg font-semibold">🔎 Murder Mystery</h2>
             <button
               type="button"
               className="ml-auto text-sm text-slate-500 underline"
-              onClick={() => void bevestig('Het eigen thema van de detectivezaak verwijderen? Dan wordt het standaardthema gebruikt.', { ja: 'Verwijderen', gevaarlijk: true }).then((ok) => ok && update((s) => ({ ...s, cluedo: undefined })))}
+              onClick={() => void bevestig('Het eigen thema van de Murder Mystery verwijderen? Dan wordt het standaardthema gebruikt.', { ja: 'Verwijderen', gevaarlijk: true }).then((ok) => ok && update((s) => ({ ...s, cluedo: undefined })))}
             >
               Verwijderen (standaardthema gebruiken)
             </button>
@@ -180,7 +180,7 @@ export function SetEditorPage({ id, store }: { id: string; store: Store }) {
               })
             }
           >
-            + Detectivezaak-kaarten
+            + Murder Mystery-kaarten
           </Button>
         )}
         <Button

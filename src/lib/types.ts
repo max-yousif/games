@@ -191,6 +191,8 @@ export interface LiveInfo {
   doelen?: { basis: string; a: number; b: number; c: number; d: number }[];
   /** Challenger: de toestand van het spel en per gespeelde vraag de uitslag (null = overgeslagen). */
   challenger?: { toestand: ChallengerToestand; log: { q: number; vraagId: string; uitslag: ChallengerUitslag | null }[] };
+  /** Escape room, whodunit, Murder Mystery in teams: wie in welk team zit en de fase. */
+  teamspel?: { teamVan: Record<string, number>; aantal: number; fase: 'wacht' | 'keuze' | 'spel'; groep: number; zelfKiezen: boolean };
   /** Touwtrekken: teams per speler, de lopende ronde en de uitslagen (om te kunnen hervatten). */
   touwtrek?: {
     teamVan: Record<string, number>;

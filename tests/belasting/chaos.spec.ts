@@ -226,7 +226,7 @@ async function zetKlaar(page: Page) {
   const naam: Record<string, string> = {
     codekraker: 'Codekraker',
     escape: 'Escape room',
-    detectivezaak: 'Detectivezaak',
+    detectivezaak: 'Murder Mystery',
     territorium: 'Territorium',
     puzzel: 'Puzzel',
     grafiekjacht: 'Grafiekjacht',
