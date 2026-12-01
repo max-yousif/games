@@ -7,6 +7,7 @@ import type { PuzzelPubliek } from './puzzel';
 import type { ChallengerInstellingen, ChallengerVraag, Uitslag } from './challenger';
 import type { TeambordUitslag, TeambordVraag } from './teambord';
 import type { TouwInstellingen, TouwLive } from './touwtrek';
+import type { VierInstellingen, VierLive } from './vierduel';
 import type { TeamspelInstellingen, TeamspelLive } from './teamspel';
 
 /** Vraag zoals leerlingen ze zien: zonder antwoord. */
@@ -40,6 +41,8 @@ export interface Oplossing {
   teambord?: TeambordUitslag;
   /** Touwtrekken: de duels, de touwen en de stand (het bord stuurt dit door). */
   touwtrek?: TouwLive;
+  /** Vier op een rij in duels: de borden en de stand. */
+  vierduel?: VierLive;
   /** Escape room, whodunit, Murder Mystery in teams: wie in welk team zit (en de teamkeuze). */
   teamspel?: TeamspelLive;
 }
@@ -107,6 +110,8 @@ export interface LiveSessie {
   challenger?: ChallengerInstellingen | null;
   /** Touwtrekken (escape-modus): de instellingen. */
   touwtrek?: TouwInstellingen | null;
+  /** Vier op een rij in duels (escape-modus): de instellingen. */
+  vierduel?: VierInstellingen | null;
   /** Escape room, whodunit, Murder Mystery: in teams met gedeelde voortgang. */
   teamspel?: TeamspelInstellingen | null;
   vraagStart: string | null;
@@ -246,6 +251,7 @@ export interface LiveBackend {
     puzzel?: PuzzelPubliek;
     challenger?: ChallengerInstellingen;
     touwtrek?: TouwInstellingen;
+    vierduel?: VierInstellingen;
     teamspel?: TeamspelInstellingen;
   }): Promise<LiveSessie>;
   startVraag(sessieId: string, nr: number, vraag: PubliekeVraag): Promise<void>;

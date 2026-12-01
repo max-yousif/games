@@ -206,6 +206,20 @@ export interface LiveInfo {
     eindeOm?: number;
     uitslagen: import('../live/touwtrek').RondeUitslag[];
   };
+  /** Vier op een rij in duels (groepjes op de laptops): teams, ronde, borden en uitslagen. */
+  vierduel?: {
+    teamVan: Record<string, number>;
+    groep: number;
+    zelfKiezen?: boolean;
+    aantalTeams?: number;
+    ronde: number;
+    fase: 'wacht' | 'teamkeuze' | 'spel' | 'pauze' | 'einde';
+    eindeOm?: number;
+    /** Volgend vrij stapnummer op de server. */
+    nr: number;
+    borden: import('../live/vierduel').Bord[];
+    uitslagen: import('../live/touwtrek').RondeUitslag[];
+  };
   /** Quizbord, vier op een rij en bom op de laptops: teams, beurten om te kiezen, volgnummer. */
   teambord?: import('../live/teambord').TeambordToestand;
   /** Puzzel: aantal stukjes (de foto zelf staat enkel op de server en in de vragenset). */

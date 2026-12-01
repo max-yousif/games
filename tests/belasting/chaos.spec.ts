@@ -3,7 +3,8 @@ import { writeFileSync } from 'node:fs';
 
 /**
  * Belastingstest met "onnozele" leerlingen, voor elk live spel. Instellingen via omgeving:
- *   SPEL        codekraker | escape | detectivezaak | territorium | puzzel | grafiekjacht | whodunit | quiz | challenger | touwtrek
+ *   SPEL        codekraker | escape | detectivezaak | territorium | puzzel | grafiekjacht | whodunit | quiz | challenger | touwtrek | vierduel
+ *   ZELF        1 = de leerlingen kiezen zelf hun team (touwtrek, vierduel), na 20 s vult het bord de rest aan
  *   LEERLINGEN  aantal leerlingen (standaard 5)
  *   MINUTEN     duur (standaard 1)
  *   TEMPO       gemiddelde ms tussen twee acties van een leerling (standaard 3000)
@@ -19,6 +20,7 @@ const MINUTEN = Number(process.env.MINUTEN ?? 1);
 const TEMPO = Number(process.env.TEMPO ?? 3000);
 const CHAOS = Number(process.env.CHAOS ?? 1);
 const SUPABASE = !!process.env.SUPABASE_URL;
+const ZELF = process.env.ZELF === '1';
 
 /** Antwoorden die de leerlingen kennen (vragen uit de testsets). */
 function juistAntwoord(vraag: string): string | null {
@@ -234,6 +236,7 @@ async function zetKlaar(page: Page) {
     quiz: 'Live quiz',
     challenger: 'Challenger',
     touwtrek: 'Touwtrekken',
+    vierduel: 'Vier op een rij',
   };
   if (!naam[SPEL]) throw new Error(`Onbekend spel: ${SPEL}`);
   // Vaste testsets, onafhankelijk van wat er in het account staat.
@@ -241,7 +244,7 @@ async function zetKlaar(page: Page) {
   else if (SPEL === 'whodunit') await testset('whodunit-set.json');
   // Quiz en challenger: alle soorten vragen (meerkeuze, open, invullen, koppelen ...).
   else if (SPEL === 'quiz' || SPEL === 'challenger') await testset('quiz-set.json');
-  else if (['codekraker', 'detectivezaak', 'territorium', 'puzzel', 'touwtrek'].includes(SPEL)) await testset('codekraker-set.json');
+  else if (['codekraker', 'detectivezaak', 'territorium', 'puzzel', 'touwtrek', 'vierduel'].includes(SPEL)) await testset('codekraker-set.json');
   await page.goto('#/spelen');
   await page.getByRole('button', { name: naam[SPEL], exact: true }).click();
   await zonderKlas();
@@ -259,6 +262,12 @@ async function zetKlaar(page: Page) {
   if (SPEL === 'quiz') await select('Timer per vraag').selectOption('30');
   if (SPEL === 'challenger') await page.getByLabel('Tijd voor de klas').selectOption('15');
   if (SPEL === 'touwtrek') await page.getByLabel('Tijd per ronde').selectOption('120');
+  if (SPEL === 'vierduel') {
+    await page.getByRole('button', { name: '💻 Op de laptops' }).click();
+    await page.locator('#viergroep').selectOption('2');
+    await page.locator('#vierronde').selectOption('300');
+  }
+  if (ZELF) await page.getByRole('button', { name: '🙋 Leerlingen kiezen zelf' }).click();
   await page.getByRole('button', { name: /Start het spel/ }).click();
   await expect(page.getByText('en geef deze code in:')).toBeVisible({ timeout: 30_000 });
   return (await page.locator('.tracking-\\[0\\.2em\\]').textContent())!.trim();
@@ -312,7 +321,14 @@ test(`${SPEL} met ${LEERLINGEN} leerlingen, ${MINUTEN} minuten, chaos ${CHAOS}`,
     await expect(p.getByText(`Hallo Leerling ${i}!`)).toBeVisible({ timeout: 30_000 });
     spelers.push({ ctx, p, naam: `Leerling ${i}`, m });
   }
-  await page.getByRole('button', { name: /^▶ Start/ }).click();
+  await page.getByRole('button', { name: /^▶ Start|Teams kiezen/ }).click();
+  if (ZELF) {
+    // Twintig seconden kiezen (de leerlingen klikken op de teamknoppen), dan de rest aanvullen en starten.
+    const kiezers = spelers.map((s) => leerling(s.ctx, s.p, code, s.naam, Date.now() + 20_000, s.m));
+    await Promise.all(kiezers);
+    await page.getByRole('button', { name: '🎲 Vul de rest random aan' }).click({ timeout: 5000 }).catch(() => {});
+    await page.getByRole('button', { name: /^▶ Start/ }).click();
+  }
 
   const start = Date.now();
   const einde = start + MINUTEN * 60_000;
@@ -351,7 +367,7 @@ test(`${SPEL} met ${LEERLINGEN} leerlingen, ${MINUTEN} minuten, chaos ${CHAOS}`,
       : Promise.resolve();
   // Touwtrekken: na elke ronde meteen de volgende.
   const touwLeiden =
-    SPEL === 'touwtrek'
+    SPEL === 'touwtrek' || SPEL === 'vierduel'
       ? (async () => {
           while (Date.now() < einde) {
             await page.getByRole('button', { name: 'Volgende ronde ▶' }).click({ timeout: 1000 }).catch(() => {});

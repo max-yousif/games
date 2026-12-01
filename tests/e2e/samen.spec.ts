@@ -20,8 +20,8 @@ test('twee vragensets samen in één quizbord, zonder ze samen te voegen', async
   // Het bord heeft de kolommen van beide sets.
   await page.getByRole('button', { name: /Start het spel/ }).click();
   await expect(page).toHaveURL(/#\/sessie\//);
-  await expect(page.getByText('Ontbinden', { exact: true })).toBeVisible();
-  await expect(page.getByText('Lussen', { exact: true })).toBeVisible();
+  await expect(page.getByText('Ontbinden', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Lussen', { exact: true }).first()).toBeVisible();
 
   // Er is geen nieuwe vragenset bijgekomen.
   await page.goto('#/sets');

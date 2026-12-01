@@ -4,6 +4,7 @@ import { Button, inputClass, labelClass, Notice, PageHeader, Section } from '../
 import { backend, supabaseIngesteld } from '../live/config';
 import { AANTAL_NUMMERS } from '../live/codekraker';
 import { RONDE_TIJDEN } from '../live/touwtrek';
+import { VIER_RONDE_TIJDEN } from '../live/vierduel';
 import { koppelVragen, metOpgaven, moderniseer, nodigeVragen, opgaveVragen, publiekThema, STANDAARD_THEMA, themaProblemen, trekOplossing } from '../live/cluedo';
 import { KLEURPLATEN, STANDAARD_SECONDEN, TEKENTIJDEN, type TerritoriumModus } from '../live/territorium';
 import { raster, STUKJES } from '../live/puzzel';
@@ -21,7 +22,7 @@ import { shuffle } from '../lib/random';
 import { maakTeams, nieuweSessie, TEAM_KLEUREN } from '../lib/session';
 import { korteNamen, naamVolgordeVan } from '../lib/students';
 import type { Store } from '../lib/store';
-import type { CluedoThema, Leerling, SpelType, Team, Vraag, Vragenset } from '../lib/types';
+import type { CluedoThema, Leerling, Sessie, SpelType, Team, Vraag, Vragenset } from '../lib/types';
 import { VraagKeuze } from '../components/VraagKeuze';
 import { jarenVanSet, VAK_LABELS } from './SetsPage';
 import { klasJaar } from './KlassenPage';
@@ -31,7 +32,7 @@ import { bewaarInstellingen, leesInstellingen } from '../lib/instellingen';
 /** Speluitleg bij stap 4, standaard ingeklapt. */
 const SPELUITLEG: Record<SpelType, string> = {
   quizbord: 'Een bord met categorieën en punten. De teams kiezen om beurt een vak en beantwoorden de vraag; juist = de punten. Met dubbele punten verdient een leerling die alleen antwoordt (zonder overleggen) het dubbele. Op de laptops kiest één teamlid (om beurt) het vak en antwoordt elk teamlid; de meerderheid beslist.',
-  vieropeenrij: 'Twee teams beantwoorden om beurt een vraag. Juist = een schijf laten vallen. Wie eerst vier op een rij heeft, wint. Op de laptops antwoordt elk teamlid (de meerderheid beslist) en kiest één teamlid (om beurt) de kolom.',
+  vieropeenrij: 'Twee teams beantwoorden om beurt een vraag. Juist = een schijf laten vallen. Wie eerst vier op een rij heeft, wint. Op de laptops antwoordt elk teamlid (de meerderheid beslist) en kiest één teamlid (om beurt) de kolom. In groepjes van 2 of 3 spelen een paar borden tegelijk, in rondes iedereen tegen iedereen; een teamlid dat juist antwoordt, kiest mee de kolom (de eerste klik telt).',
   bom: 'De bom tikt bij het team aan de beurt. Juist = de bom naar het volgende team; fout = een nieuwe vraag terwijl de bom verder tikt. Niemand weet wanneer ze ontploft. Alle vragen komen aan bod; de minste ontploffingen wint. Op de laptops telt het eerste antwoord van het team met de bom. Overslaan kan, maar kost 20 s straftijd terwijl de bom verder tikt; de vraag kan later bij een ander team terugkomen.',
   live: 'Elke leerling beantwoordt dezelfde vraag op de eigen laptop; jij volgt live mee op het bord en kan afwijkende antwoorden nog goedkeuren. Met de snelheidsbonus levert sneller juist meer punten op.',
   escape: 'Elk antwoord geeft een cijfer van de code, juist of niet. Wie denkt de code te hebben, test ze: juist = ontsnapt, fout = straftijd.',
@@ -139,6 +140,9 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   const [opLaptops, setOpLaptops] = useState(false);
   /** Teams op de laptops: de leerlingen kiezen zelf hun team (in plaats van willekeurig). */
   const [zelfKiezen, setZelfKiezen] = useState(false);
+  // Vier op een rij op de laptops: 2 grote teams (0), of groepjes van 2 of 3 op een paar borden tegelijk.
+  const [vierGroep, setVierGroep] = useState(0);
+  const [vierRondeSec, setVierRondeSec] = useState(600);
   // Zonder live server (enkel bij het testen van de website) speelt alles in deze browser.
   const demo = !supabaseIngesteld;
   const [bezig, setBezig] = useState(false);
@@ -156,6 +160,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   const escapeVragen = vragen;
   const [bomTijdKeuze, setBomTijdKeuze] = useState<BomTijd>('normaal');
   const kanOpLaptops = spel === 'quizbord' || spel === 'vieropeenrij' || spel === 'bom';
+  const vierDuels = spel === 'vieropeenrij' && opLaptops && vierGroep > 0;
   const isLive = spel === 'live' || spel === 'escape' || spel === 'whodunit' || spel === 'codekraker' || spel === 'cluedo' || spel === 'territorium' || spel === 'grafiekjacht' || spel === 'puzzel' || spel === 'challenger' || spel === 'touwtrek';
   // Escape room en whodunit: elke leerling werkt in eigen tempo.
   const eigenTempo = spel === 'escape' || spel === 'whodunit' || spel === 'codekraker' || spel === 'cluedo' || spel === 'territorium' || spel === 'grafiekjacht' || spel === 'puzzel';
@@ -198,7 +203,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   /** Samen inkleuren: de gekozen tekening ('' = willekeurig). */
   const [kleurplaatKeuze, setKleurplaatKeuze] = useState('');
   const raadselFouten = spel === 'whodunit' ? raadselProblemen(set?.raadsel) : [];
-  const aantalTeams = spel === 'vieropeenrij' ? 2 : isLive ? 1 : aantal;
+  const aantalTeams = vierDuels || isLive ? 1 : spel === 'vieropeenrij' ? 2 : aantal;
   // Op het scherm enkel voornamen (met initiaal bij dezelfde voornaam).
   const naamVolgorde = klas ? naamVolgordeVan(klas.leerlingen.map((l) => l.naam), klas.naamVolgorde) : undefined;
   const kort = useMemo(() => {
@@ -251,7 +256,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   function start() {
     if (!(set || zonderSet) || !spel) return;
     bewaarInstellingen(spel, klasId ?? '', {
-      aantal, timer, snelheidsbonus, willekeurig, vrijeNaam, dubbel, opLaptops, zelfKiezen, bomTijd: bomTijdKeuze, aantalGrafieken, stukjes, harten, perBeurt, klasTijd, groep, rondeSec, teamGrootte,
+      aantal, timer, snelheidsbonus, willekeurig, vrijeNaam, dubbel, opLaptops, zelfKiezen, bomTijd: bomTijdKeuze, aantalGrafieken, stukjes, harten, perBeurt, klasTijd, groep, rondeSec, teamGrootte, vierGroep, vierRondeSec,
       basissen, transformaties, hacken, tekenSeconden, territoriumModus, kleurplaat: kleurplaatKeuze, escapeMinuten, wachttijd, aantalSloten, strafTijd,
     });
     if (isLive) {
@@ -278,6 +283,37 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
       const leerlingen = teams.flatMap((t) => t.leerlingen);
       const metNamen = klas !== null && leerlingen.length > 0;
       const namen: Record<string, string[]> = metNamen ? Object.fromEntries(leerlingen.map((l) => [kortNaam(l), [l.id]])) : {};
+      if (vierDuels) {
+        // Vier op een rij in groepjes: in eigen tempo per bord (escape-modus), de vragen staan op elke laptop.
+        const server = await backend(soort).maakSessie({
+          titel: set.titel,
+          namen: Object.keys(namen),
+          vrijeNaam: !metNamen || vrijeNaam,
+          aantalVragen: AANTAL_NUMMERS,
+          timer: null,
+          modus: 'escape',
+          vragen: vragen.map(publiekeVraag),
+          wachttijd: 0,
+          vierduel: { versie: 1, rondeSec: vierRondeSec },
+        });
+        const basis = nieuweSessie({ spelType: 'vieropeenrij', set, vragen, klasNaam: klas?.naam ?? 'zonder klas', teams: [{ naam: klas?.naam ?? 'Spelers', kleur: TEAM_KLEUREN[0], leerlingen }], timer: null, naamVolgorde });
+        const sessie: Sessie = {
+          ...basis,
+          vraagVolgorde: vragen.map((v) => v.id),
+          live: {
+            backend: soort,
+            sessieId: server.id,
+            code: server.code,
+            snelheidsbonus: false,
+            afgesloten: false,
+            ...(metNamen ? { namen } : {}),
+            vierduel: { teamVan: {}, groep: vierGroep, ronde: -1, fase: 'wacht' as const, nr: 0, borden: [], uitslagen: [], ...(zelfKiezen ? { zelfKiezen: true } : {}) },
+          },
+        };
+        store.bewaarSessie(sessie);
+        ga({ pagina: 'sessie', id: sessie.id });
+        return;
+      }
       const server = await backend(soort).maakSessie({ titel: set.titel, namen: Object.keys(namen), vrijeNaam: !metNamen || vrijeNaam, aantalVragen: vragen.length, timer: null, modus: 'quiz' });
       const sessie = nieuweSessie({ spelType: spel, set, vragen, klasNaam: klas?.naam ?? 'zonder klas', teams, timer: spel === 'bom' ? null : timer, naamVolgorde });
       if (spel === 'bom') sessie.bom = nieuweBom(teams.length, bomTijdKeuze);
@@ -423,6 +459,8 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
     neem(i.groep, [2, 3], setGroep);
     neem(i.rondeSec, RONDE_TIJDEN, setRondeSec);
     neem(i.teamGrootte, [0, 2, 3], setTeamGrootte);
+    neem(i.vierGroep, [0, 2, 3], setVierGroep);
+    neem(i.vierRondeSec, VIER_RONDE_TIJDEN, setVierRondeSec);
     const b = (i.basissen ?? []).filter((x): x is BasisId => (BASIS_IDS as readonly string[]).includes(x));
     if (b.length) setBasissen(b);
     const tids: string[] = TRANSFORMATIES.map((t) => t.id);
@@ -702,7 +740,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
             </div>
           </div>
 
-          <Section step={4} title={isLive ? 'Instellingen' : 'Instellingen en teams'}>
+          <Section step={4} title={isLive || vierDuels ? 'Instellingen' : 'Instellingen en teams'}>
         <details className="mb-4 text-sm">
           <summary className="cursor-pointer text-slate-500 hover:text-slate-700">📖 Speluitleg</summary>
           <p className="mt-2 max-w-3xl text-slate-600">{SPELUITLEG[spel]}</p>
@@ -728,6 +766,34 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
           </div>
         )}
         <div className="mb-4 flex flex-wrap items-end gap-4">
+          {spel === 'vieropeenrij' && opLaptops && (
+            <>
+              <div className="w-64">
+                <label className={labelClass} htmlFor="viergroep">
+                  Teams
+                </label>
+                <select id="viergroep" className={inputClass} value={vierGroep} onChange={(e) => setVierGroep(Number(e.target.value))}>
+                  <option value={0}>2 grote teams, 1 bord</option>
+                  <option value={2}>groepjes van 2, borden tegelijk</option>
+                  <option value={3}>groepjes van 3, borden tegelijk</option>
+                </select>
+              </div>
+              {vierGroep > 0 && (
+                <div className="w-44">
+                  <label className={labelClass} htmlFor="vierronde">
+                    Tijd per ronde
+                  </label>
+                  <select id="vierronde" className={inputClass} value={vierRondeSec} onChange={(e) => setVierRondeSec(Number(e.target.value))}>
+                    {VIER_RONDE_TIJDEN.map((n) => (
+                      <option key={n} value={n}>
+                        {n / 60} minuten
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </>
+          )}
           {(spel === 'quizbord' || spel === 'bom') && (
             <div className="w-36">
               <label className={labelClass}>Aantal teams</label>
@@ -931,7 +997,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
                 </select>
               </div>
             </>
-          ) : (
+          ) : vierDuels ? null : (
             <div className="w-44">
               <label className={labelClass}>Timer per vraag</label>
               <select className={inputClass} value={timer ?? ''} onChange={(e) => setTimer(e.target.value ? Number(e.target.value) : null)}>
@@ -943,7 +1009,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
               </select>
             </div>
           )}
-          {klas && !isLive && <Button onClick={() => verdeel()}>🔀 Opnieuw verdelen</Button>}
+          {klas && !isLive && !vierDuels && <Button onClick={() => verdeel()}>🔀 Opnieuw verdelen</Button>}
         </div>
 
         {isLive && (

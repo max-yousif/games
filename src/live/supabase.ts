@@ -52,6 +52,7 @@ function sessieUit(r: any): LiveSessie {
     puzzel: Array.isArray(r.vragen) ? null : (r.vragen?.puzzel ?? null),
     challenger: Array.isArray(r.vragen) ? null : (r.vragen?.challenger ?? null),
     touwtrek: Array.isArray(r.vragen) ? null : (r.vragen?.touwtrek ?? null),
+    vierduel: Array.isArray(r.vragen) ? null : (r.vragen?.vierduel ?? null),
     teamspel: Array.isArray(r.vragen) ? null : (r.vragen?.teamspel ?? null),
     wachttijd: r.wachttijd ?? 0,
     vraagStart: r.vraag_start,
@@ -435,7 +436,7 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
           modus: input.modus ?? 'quiz',
           // Whodunit, Codekraker, detectivezaak, Territorium en Grafiekjacht: de vragen samen met wat het spel nodig heeft.
           vragen:
-            input.raadsel || input.codekraker || input.cluedo || input.territorium || input.grafiekjacht || input.puzzel || input.challenger || input.touwtrek || input.teamspel
+            input.raadsel || input.codekraker || input.cluedo || input.territorium || input.grafiekjacht || input.puzzel || input.challenger || input.touwtrek || input.vierduel || input.teamspel
               ? {
                   vragen: input.vragen ?? [],
                   ...(input.raadsel ? { raadsel: input.raadsel } : {}),
@@ -446,6 +447,7 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
                   ...(input.puzzel ? { puzzel: input.puzzel } : {}),
                   ...(input.challenger ? { challenger: input.challenger } : {}),
                   ...(input.touwtrek ? { touwtrek: input.touwtrek } : {}),
+                  ...(input.vierduel ? { vierduel: input.vierduel } : {}),
                   ...(input.teamspel ? { teamspel: input.teamspel } : {}),
                 }
               : (input.vragen ?? null),
@@ -489,7 +491,7 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
         return;
       }
       // Touwtrekken: het touw moet vlot bewegen (kleine toestand, dus weinig verkeer).
-      const tussen = patch.oplossing?.touwtrek ? TOUW_MS : 'oplossing' in patch ? VELD_MS : STAND_MS;
+      const tussen = patch.oplossing?.touwtrek || patch.oplossing?.vierduel ? TOUW_MS : 'oplossing' in patch ? VELD_MS : STAND_MS;
       const wacht = Math.max(0, (standLaatst.get(sessieId) ?? 0) + tussen - Date.now());
       const nieuw = {
         patch,

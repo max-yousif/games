@@ -14,7 +14,7 @@ on:
         description: Spel
         type: choice
         default: codekraker
-        options: [codekraker, escape, detectivezaak, territorium, puzzel, grafiekjacht, whodunit, quiz, challenger, touwtrek]
+        options: [codekraker, escape, detectivezaak, territorium, puzzel, grafiekjacht, whodunit, quiz, challenger, touwtrek, vierduel]
       leerlingen:
         description: Aantal leerlingen
         default: '25'
@@ -27,6 +27,10 @@ on:
       chaos:
         description: 0 = braaf, 1 = onnozel, 2 = heel onnozel
         default: '1'
+      zelf:
+        description: Leerlingen kiezen zelf hun team (touwtrek, vierduel)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -53,6 +57,7 @@ jobs:
           MINUTEN: ${{ inputs.minuten }}
           TEMPO: ${{ inputs.tempo }}
           CHAOS: ${{ inputs.chaos }}
+          ZELF: ${{ inputs.zelf && '1' || '0' }}
       - name: Samenvatting
         if: always()
         run: |

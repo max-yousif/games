@@ -405,7 +405,7 @@ function TouwtrekActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   );
 }
 
-function TeamNaam({ team, namen, winst, rechts = false }: { team: number; namen: string[]; winst: boolean; rechts?: boolean }) {
+export function TeamNaam({ team, namen, winst, rechts = false }: { team: number; namen: string[]; winst: boolean; rechts?: boolean }) {
   return (
     <div className={`min-w-0 ${rechts ? 'text-right' : ''}`}>
       <div className="font-bold" style={{ color: TOUW_TEAMS[team].kleur }}>
@@ -417,7 +417,7 @@ function TeamNaam({ team, namen, winst, rechts = false }: { team: number; namen:
   );
 }
 
-function Stand({ stand, namenIn }: { stand: TeamStand[]; namenIn: (team: number) => string[] }) {
+export function Stand({ stand, namenIn }: { stand: TeamStand[]; namenIn: (team: number) => string[] }) {
   return (
     <table className="w-full overflow-hidden rounded-xl bg-surface text-left text-lg shadow-sm" data-stand>
       <thead className="bg-slate-100 text-sm text-slate-600">
@@ -451,11 +451,11 @@ function Stand({ stand, namenIn }: { stand: TeamStand[]; namenIn: (team: number)
   );
 }
 
-function TouwtrekEinde({ sessie, onAfsluiten, onBewaar, onVerwijder }: { sessie: Sessie; onAfsluiten?: () => Promise<void>; onBewaar: () => void; onVerwijder: () => void }) {
+export function TouwtrekEinde({ sessie, onAfsluiten, onBewaar, onVerwijder, icoon = '🪢🏆' }: { sessie: Sessie; onAfsluiten?: () => Promise<void>; onBewaar: () => void; onVerwijder: () => void; icoon?: string }) {
   const ranking = sessie.live?.eindstand ?? [];
   return (
     <div className="mx-auto w-full max-w-4xl py-6">
-      <div className="text-center text-6xl">🪢🏆</div>
+      <div className="text-center text-6xl">{icoon}</div>
       <h2 className="mt-2 text-center text-4xl font-black">{ranking[0] ? `${ranking[0].naam.split(' (')[0]} wint!` : 'Einde!'}</h2>
       <ol className="mt-6 space-y-2" data-eindstand>
         {ranking.map((r, i) => (

@@ -24,6 +24,7 @@ import { PuzzelHost } from '../live/PuzzelHost';
 import { ChallengerHost } from '../live/ChallengerHost';
 import { TeambordHost } from '../live/TeambordHost';
 import { TouwtrekHost } from '../live/TouwtrekHost';
+import { VierDuelHost } from '../live/VierDuelHost';
 import { TEAMBORD_SPELLEN } from '../live/teambord';
 import { useWakker } from '../lib/useWakker';
 import { bevestig } from '../lib/bevestig';
@@ -88,8 +89,8 @@ export function SessiePage({ id, store }: { id: string; store: Store }) {
 
   const vierWinnaar =
     sessie.spelType === 'vieropeenrij' ? (winnaar(bouwRooster(sessie.zetten))?.team ?? null) : sessie.spelType === 'bom' ? bomWinnaar(sessie) : undefined;
-  const isLive = sessie.spelType === 'live' || sessie.spelType === 'escape' || sessie.spelType === 'whodunit' || sessie.spelType === 'codekraker' || sessie.spelType === 'cluedo' || sessie.spelType === 'territorium' || sessie.spelType === 'grafiekjacht' || sessie.spelType === 'puzzel' || sessie.spelType === 'challenger' || sessie.spelType === 'touwtrek';
-  const opLaptops = !!sessie.live && TEAMBORD_SPELLEN.includes(sessie.spelType);
+  const isLive = sessie.spelType === 'live' || sessie.spelType === 'escape' || sessie.spelType === 'whodunit' || sessie.spelType === 'codekraker' || sessie.spelType === 'cluedo' || sessie.spelType === 'territorium' || sessie.spelType === 'grafiekjacht' || sessie.spelType === 'puzzel' || sessie.spelType === 'challenger' || sessie.spelType === 'touwtrek' || !!sessie.live?.vierduel;
+  const opLaptops = !!sessie.live && TEAMBORD_SPELLEN.includes(sessie.spelType) && !sessie.live.vierduel;
   const liveLoopt = (isLive || opLaptops) && !!sessie.live && !sessie.live.afgesloten;
   // Bij de bom niet: de ontploffingen en de houder zouden niet mee teruggaan.
   const kanOngedaan = sessie.beurten.length > 0 && !isLive && sessie.spelType !== 'bom';
@@ -132,7 +133,9 @@ export function SessiePage({ id, store }: { id: string; store: Store }) {
         </div>
       </header>
 
-      {sessie.live && TEAMBORD_SPELLEN.includes(sessie.spelType) ? (
+      {sessie.live?.vierduel ? (
+        <VierDuelHost sessie={sessie} onUpdate={store.bewaarSessie} onBewaar={() => store.telGespeeld(sessie.id)} onVerwijder={verwijder} />
+      ) : sessie.live && TEAMBORD_SPELLEN.includes(sessie.spelType) ? (
         <TeambordHost sessie={sessie} onUpdate={store.bewaarSessie} onBewaar={() => store.telGespeeld(sessie.id)} onVerwijder={verwijder} />
       ) : sessie.spelType === 'touwtrek' ? (
         <TouwtrekHost sessie={sessie} onUpdate={store.bewaarSessie} onBewaar={() => store.telGespeeld(sessie.id)} onVerwijder={verwijder} />

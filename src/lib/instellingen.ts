@@ -23,6 +23,8 @@ export type SpelInstellingen = Partial<{
   groep: number;
   rondeSec: number;
   teamGrootte: number;
+  vierGroep: number;
+  vierRondeSec: number;
   basissen: string[];
   transformaties: string[];
   hacken: boolean;
@@ -56,6 +58,8 @@ const SOORT: Record<keyof SpelInstellingen, (x: unknown) => boolean> = {
   groep: getal,
   rondeSec: getal,
   teamGrootte: getal,
+  vierGroep: getal,
+  vierRondeSec: getal,
   basissen: (x) => Array.isArray(x) && x.every((y) => typeof y === 'string'),
   transformaties: (x) => Array.isArray(x) && x.every((y) => typeof y === 'string'),
   hacken: (x) => typeof x === 'boolean',
