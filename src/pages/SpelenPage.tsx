@@ -137,6 +137,8 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   const [dubbel, setDubbel] = useState(true);
   /** Quizbord, vier op een rij en bom: op de laptops van de leerlingen in plaats van vooraan op het bord. */
   const [opLaptops, setOpLaptops] = useState(false);
+  /** Teams op de laptops: de leerlingen kiezen zelf hun team (in plaats van willekeurig). */
+  const [zelfKiezen, setZelfKiezen] = useState(false);
   // Zonder live server (enkel bij het testen van de website) speelt alles in deze browser.
   const demo = !supabaseIngesteld;
   const [bezig, setBezig] = useState(false);
@@ -245,7 +247,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   function start() {
     if (!(set || zonderSet) || !spel) return;
     bewaarInstellingen(spel, klasId ?? '', {
-      aantal, timer, snelheidsbonus, willekeurig, vrijeNaam, dubbel, opLaptops, bomTijd: bomTijdKeuze, aantalGrafieken, stukjes, harten, perBeurt, klasTijd, groep, rondeSec,
+      aantal, timer, snelheidsbonus, willekeurig, vrijeNaam, dubbel, opLaptops, zelfKiezen, bomTijd: bomTijdKeuze, aantalGrafieken, stukjes, harten, perBeurt, klasTijd, groep, rondeSec,
       basissen, transformaties, hacken, tekenSeconden, territoriumModus, kleurplaat: kleurplaatKeuze, escapeMinuten, wachttijd, aantalSloten, strafTijd,
     });
     if (isLive) {
@@ -275,7 +277,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
       const server = await backend(soort).maakSessie({ titel: set.titel, namen: Object.keys(namen), vrijeNaam: !metNamen || vrijeNaam, aantalVragen: vragen.length, timer: null, modus: 'quiz' });
       const sessie = nieuweSessie({ spelType: spel, set, vragen, klasNaam: klas?.naam ?? 'zonder klas', teams, timer: spel === 'bom' ? null : timer, naamVolgorde });
       if (spel === 'bom') sessie.bom = nieuweBom(teams.length, bomTijdKeuze);
-      sessie.live = { backend: soort, sessieId: server.id, code: server.code, snelheidsbonus: false, afgesloten: false, ...(metNamen ? { namen } : {}), teambord: beginTeambord() };
+      sessie.live = { backend: soort, sessieId: server.id, code: server.code, snelheidsbonus: false, afgesloten: false, ...(metNamen ? { namen } : {}), teambord: { ...beginTeambord(), ...(zelfKiezen ? { zelfKiezen: true } : {}) } };
       store.bewaarSessie(sessie);
       ga({ pagina: 'sessie', id: sessie.id });
     } catch (e) {
@@ -379,7 +381,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
           ...(territorium ? { tekenSeconden, ...(kleurplaat ? { kleurplaat } : {}) } : {}),
           ...(grafiekjacht ? { doelen } : {}),
           ...(puzzel ? { stukjes } : {}),
-          ...(touwtrek ? { touwtrek: { teamVan: {}, groep, ronde: -1, fase: 'wacht' as const, uitslagen: [] } } : {}),
+          ...(touwtrek ? { touwtrek: { teamVan: {}, groep, ronde: -1, fase: 'wacht' as const, uitslagen: [], ...(zelfKiezen ? { zelfKiezen: true } : {}) } } : {}),
           ...(metNamen ? { namen } : {}),
         },
       } as const;
@@ -405,6 +407,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
     neem(i.vrijeNaam, [true, false], setVrijeNaam);
     neem(i.dubbel, [true, false], setDubbel);
     neem(i.opLaptops, [true, false], setOpLaptops);
+    neem(i.zelfKiezen, [true, false], setZelfKiezen);
     neem(i.bomTijd as BomTijd | undefined, Object.keys(BOM_TIJDEN) as BomTijd[], setBomTijdKeuze);
     neem(i.aantalGrafieken, AANTAL_GRAFIEKEN, setAantalGrafieken);
     neem(i.stukjes, STUKJES, setStukjes);
@@ -1101,6 +1104,26 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
         )}
 
 
+        {((kanOpLaptops && opLaptops) || spel === 'touwtrek') && (
+          <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Teams">
+            {(
+              [
+                [false, '🎲 Willekeurige teams'],
+                [true, '🙋 Leerlingen kiezen zelf'],
+              ] as const
+            ).map(([waarde, naam]) => (
+              <button
+                key={naam}
+                type="button"
+                aria-pressed={zelfKiezen === waarde}
+                onClick={() => setZelfKiezen(waarde)}
+                className={`rounded-xl border-2 px-4 py-2 font-semibold transition ${zelfKiezen === waarde ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-slate-200 bg-surface hover:border-slate-300'}`}
+              >
+                {naam}
+              </button>
+            ))}
+          </div>
+        )}
         {kanOpLaptops && opLaptops && klas && (
           <label className="mb-3 flex items-center gap-2 text-sm">
             <input type="checkbox" checked={vrijeNaam} onChange={(e) => setVrijeNaam(e.target.checked)} />

@@ -13,7 +13,8 @@ import { Wachtruimte } from './LiveHost';
 import { beurtenGelijk, schermNaam, synchroniseer } from './logic';
 import { ReactiesOpBord } from './Reacties';
 import { Touw } from './Touw';
-import { DREMPEL, positie, rustIn, schema, teamStand, touwBeoordelingen, TOUW_TEAMS, winnaarVan, type RondeUitslag, type TeamStand, type TouwLive } from './touwtrek';
+import { aantalTouwTeams, DREMPEL, KEUZE_NR, positie, rustIn, schema, teamStand, touwBeoordelingen, TOUW_TEAMS, winnaarVan, type RondeUitslag, type TeamStand, type TouwLive } from './touwtrek';
+import { maxPerTeam, verwerkKeuzes, vulAan } from './teamkeuze';
 import { LiveFout, type Beoordeling, type LiveAntwoord, type LiveSessie, type LiveSpeler, type StandRij } from './types';
 
 type Props = { sessie: Sessie; onUpdate: (s: Sessie) => void; onBewaar: () => void; onVerwijder: () => void };
@@ -21,11 +22,11 @@ type Toestand = NonNullable<NonNullable<Sessie['live']>['touwtrek']>;
 
 /** Teams maken uit wie verbonden is: groepjes van 2 of 3, willekeurig. */
 export function maakTouwTeams(spelerIds: readonly string[], groep: number): Record<string, number> {
-  const aantal = Math.min(TOUW_TEAMS.length, Math.max(2, groep === 2 ? Math.floor(spelerIds.length / 2) : Math.ceil(spelerIds.length / 3)));
+  const aantal = aantalTouwTeams(spelerIds.length, groep);
   return Object.fromEntries(shuffle(spelerIds).map((id, i) => [id, i % aantal]));
 }
 
-const aantalTeamsVan = (t: Toestand) => Math.max(2, ...Object.values(t.teamVan).map((x) => x + 1));
+const aantalTeamsVan = (t: Toestand) => t.aantalTeams ?? Math.max(2, ...Object.values(t.teamVan).map((x) => x + 1));
 
 export function TouwtrekHost(props: Props) {
   if (props.sessie.live!.afgesloten) return <TouwtrekEinde sessie={props.sessie} onBewaar={props.onBewaar} onVerwijder={props.onVerwijder} />;
@@ -69,8 +70,9 @@ function TouwtrekActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
 
   // Wie later binnenkomt, gaat naar het kleinste team.
   const aantalTeams = aantalTeamsVan(t);
+  const keuzeMax = maxPerTeam(spelers.filter((s) => s.verbonden).length, aantalTeams);
   useEffect(() => {
-    if (t.fase === 'wacht') return;
+    if (t.fase === 'wacht' || t.fase === 'teamkeuze') return;
     const nieuw = spelers.filter((s) => s.verbonden && !(s.id in t.teamVan));
     if (!nieuw.length) return;
     const teamVan = { ...t.teamVan };
@@ -105,7 +107,15 @@ function TouwtrekActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   const [beurt, setBeurt] = useState(0);
   useEffect(() => {
     if (server?.status !== 'bezig' || nakijken.current) return;
-    const items = touwBeoordelingen({ vragen, antwoorden: bekend, teamVan: t.teamVan, grootte: verbondenIn, ronde: t.fase === 'spel' ? t.ronde : null, duels });
+    // Teamkeuze: in volgorde van binnenkomen; een vol team wordt geweigerd (de leerling kiest opnieuw).
+    const keuzes = bekend.filter((a) => a.vraagNr === KEUZE_NR && a.juist === null).sort((a, b) => a.tijdMs - b.tijdMs);
+    let keuzeItems: Beoordeling[] = [];
+    if (keuzes.length) {
+      const { teamVan } = verwerkKeuzes(t.teamVan, t.fase === 'teamkeuze' ? keuzes.map((a) => ({ spelerId: a.spelerId, team: Number(a.antwoord) })) : [], aantalTeams, keuzeMax);
+      keuzeItems = keuzes.map((a) => ({ id: a.id, juist: teamVan[a.spelerId] !== undefined && t.fase === 'teamkeuze', punten: 0 }));
+      if (Object.keys(teamVan).length !== Object.keys(t.teamVan).length) bewaar({ teamVan });
+    }
+    const items = [...keuzeItems, ...touwBeoordelingen({ vragen, antwoorden: bekend, teamVan: t.teamVan, grootte: verbondenIn, ronde: t.fase === 'spel' ? t.ronde : null, duels })];
     if (!items.length) return;
     nakijken.current = true;
     void (async () => {
@@ -158,6 +168,7 @@ function TouwtrekActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
     ronde: t.ronde,
     aantalRondes: rondes.length,
     fase: t.fase,
+    ...(t.fase === 'teamkeuze' ? { keuze: { max: keuzeMax, leden: Array.from({ length: aantalTeams }, (_, i) => spelers.filter((s) => t.teamVan[s.id] === i).map((s) => ({ id: s.id, naam: schermNaam(s) }))) } } : {}),
     ...(t.eindeOm ? { eindeOm: t.eindeOm } : {}),
     duels: duels.map((d, i) => {
       const u = t.uitslagen.find((x) => x.ronde === t.ronde)?.duels[i];
@@ -192,7 +203,7 @@ function TouwtrekActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
     const s = synchroniseer(
       huidig,
       spelers,
-      bekend.filter((a) => a.juist !== null).map((a) => ({ ...a, vraagNr: vraagIndex(a.spelerId, a.vraagNr, n) })),
+      bekend.filter((a) => a.juist !== null && a.vraagNr !== KEUZE_NR).map((a) => ({ ...a, vraagNr: vraagIndex(a.spelerId, a.vraagNr, n) })),
       huidig.vraagVolgorde,
     );
     if (!beurtenGelijk(s.beurten, huidig.beurten) || s.teams[0].leerlingen.length !== huidig.teams[0].leerlingen.length) onUpdate({ ...s, live: { ...s.live!, touwtrek: huidig.live?.touwtrek } });
@@ -203,11 +214,25 @@ function TouwtrekActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   function start() {
     void actie(async () => {
       const ids = spelers.filter((s) => s.verbonden).map((s) => s.id);
+      if (t.zelfKiezen) {
+        // Eerst kiezen de leerlingen hun team (het spel loopt al op de server, de rondes nog niet).
+        await be.startEscape(live.sessieId);
+        bewaar({ teamVan: {}, aantalTeams: aantalTouwTeams(ids.length, t.groep), ronde: -1, fase: 'teamkeuze', uitslagen: [] });
+        return;
+      }
       const teamVan = maakTouwTeams(ids, t.groep);
       await be.startEscape(live.sessieId);
       bewaar({ teamVan, ronde: 0, fase: 'spel', eindeOm: Date.now() + (server?.touwtrek?.rondeSec ?? 180) * 1000, uitslagen: [] });
       speel('start');
     });
+  }
+
+  const vulRestAan = () => bewaar({ teamVan: vulAan(t.teamVan, spelers.filter((s) => s.verbonden).map((s) => s.id), aantalTeams) });
+
+  /** Na het kiezen: wie nog geen team heeft, willekeurig aanvullen, en de eerste ronde. */
+  function startRondes() {
+    bewaar({ teamVan: vulAan(t.teamVan, spelers.filter((s) => s.verbonden).map((s) => s.id), aantalTeams), ronde: 0, fase: 'spel', eindeOm: Date.now() + (server?.touwtrek?.rondeSec ?? 180) * 1000 });
+    speel('start');
   }
 
   function volgendeRonde() {
@@ -224,7 +249,7 @@ function TouwtrekActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
     const eind = teamStand(aantalTeams, uitslagen);
     const live2: TouwLive = { ...touwLive, fase: 'einde', stand: eind, duels: [], rust: [] };
     await be.wijzigSessie(live.sessieId, { status: 'einde', stand: standRijen, oplossing: { juisteOptie: null, antwoord: '', uitleg: '', touwtrek: live2 } });
-    const s = synchroniseer(s0, spelers, bekend.filter((a) => a.juist !== null).map((a) => ({ ...a, vraagNr: vraagIndex(a.spelerId, a.vraagNr, s0.vraagVolgorde.length) })), s0.vraagVolgorde);
+    const s = synchroniseer(s0, spelers, bekend.filter((a) => a.juist !== null && a.vraagNr !== KEUZE_NR).map((a) => ({ ...a, vraagNr: vraagIndex(a.spelerId, a.vraagNr, s0.vraagVolgorde.length) })), s0.vraagVolgorde);
     onUpdate(
       beeindig({
         ...s,
@@ -271,14 +296,53 @@ function TouwtrekActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
           sessie={sessie}
           spelers={spelers}
           bezig={bezig}
-          startTekst="Start Touwtrekken"
+          startTekst={t.zelfKiezen ? '🙋 Teams kiezen' : 'Start Touwtrekken'}
           onStart={start}
           onOntkoppel={(id) => void actie(() => be.ontkoppel(id))}
           onWisBijnaam={(id) => void actie(() => be.wisBijnaam(id))}
         />
       )}
 
-      {server.status === 'bezig' && (
+      {server.status === 'bezig' && t.fase === 'teamkeuze' && (
+        <div className="flex flex-col gap-4">
+          <h2 className="mt-2 text-center text-3xl font-black">🙋 Kies je team op je laptop</h2>
+          <p className="text-center text-lg text-slate-600">
+            Maximaal {keuzeMax} per team · code <span className="font-mono">{live.code}</span>
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {Array.from({ length: aantalTeams }, (_, i) => (
+              <div key={i} className="rounded-2xl border-4 bg-surface p-4" style={{ borderColor: TOUW_TEAMS[i].kleur }} data-keuze-team={i}>
+                <div className="flex items-baseline justify-between text-xl font-bold" style={{ color: TOUW_TEAMS[i].kleur }}>
+                  {TOUW_TEAMS[i].naam}
+                  <span className="font-mono text-base text-slate-500">
+                    {namenIn(i).length}/{keuzeMax}
+                  </span>
+                </div>
+                <div className="mt-2 text-lg">{namenIn(i).join(', ')}</div>
+              </div>
+            ))}
+          </div>
+          {spelers.some((s) => s.verbonden && !(s.id in t.teamVan)) && (
+            <p className="text-center text-lg text-slate-600" data-zonder-team>
+              Nog geen team:{' '}
+              {spelers
+                .filter((s) => s.verbonden && !(s.id in t.teamVan))
+                .map(schermNaam)
+                .join(', ')}
+            </p>
+          )}
+          <div className="flex justify-center gap-3">
+            <Button disabled={!spelers.some((s) => s.verbonden && !(s.id in t.teamVan))} onClick={vulRestAan}>
+              🎲 Vul de rest random aan
+            </Button>
+            <Button variant="primary" className="px-8 py-3 text-lg" onClick={startRondes}>
+              ▶ Start de eerste ronde
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {server.status === 'bezig' && t.fase !== 'teamkeuze' && (
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-4">
             <span className="text-3xl font-black">

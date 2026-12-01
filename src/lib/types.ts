@@ -196,8 +196,11 @@ export interface LiveInfo {
     teamVan: Record<string, number>;
     /** Groepjes van 2 of 3. */
     groep: number;
+    /** De leerlingen kiezen zelf hun team; het aantal teams ligt vast vanaf het kiezen. */
+    zelfKiezen?: boolean;
+    aantalTeams?: number;
     ronde: number;
-    fase: 'wacht' | 'spel' | 'pauze' | 'einde';
+    fase: 'wacht' | 'teamkeuze' | 'spel' | 'pauze' | 'einde';
     eindeOm?: number;
     uitslagen: import('../live/touwtrek').RondeUitslag[];
   };

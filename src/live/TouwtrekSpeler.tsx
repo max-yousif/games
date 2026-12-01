@@ -3,7 +3,7 @@ import { RichText } from '../components/RichText';
 import { vraagIndex } from './codekraker';
 import { Beantwoord, foutTekst } from './Invoer';
 import { Touw } from './Touw';
-import { leesBeloning, TOUW_TEAMS, type TouwLive } from './touwtrek';
+import { KEUZE_NR, leesBeloning, TOUW_TEAMS, type TouwLive } from './touwtrek';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 
 /** Touwtrekken op de laptop: het eigen duel, het touw en vragen in eigen tempo. */
@@ -67,6 +67,55 @@ export function TouwtrekSpeler({
       </div>
     );
   }
+  if (live?.fase === 'teamkeuze' && live.keuze) {
+    const k = live.keuze;
+    const gekozen = k.leden.findIndex((l) => l.some((x) => x.id === spelerId));
+    const keuze = antwoorden.filter((a) => a.spelerId === spelerId && a.vraagNr === KEUZE_NR).sort((a, b) => b.poging - a.poging)[0];
+    if (gekozen >= 0) {
+      return (
+        <Kaart>
+          <div className="text-xl" data-gekozen>
+            ✓ Je zit in{' '}
+            <span className="font-bold" style={{ color: TOUW_TEAMS[gekozen].kleur }}>
+              {TOUW_TEAMS[gekozen].naam}
+            </span>
+            <div className="mt-1 text-base text-slate-600">{k.leden[gekozen].map((x) => x.naam).join(', ')}</div>
+            <div className="mt-3 text-base text-slate-500">Wacht tot de leerkracht start.</div>
+          </div>
+        </Kaart>
+      );
+    }
+    if (keuze && keuze.juist === null) return <Kaart>⏳</Kaart>;
+    return (
+      <div className="space-y-4">
+        <h1 className="text-2xl font-bold">🙋 Kies je team</h1>
+        {keuze?.juist === false && <p className="rounded-lg bg-red-50 px-4 py-2 text-red-700">Dat team was al volzet. Kies een ander team.</p>}
+        {fout && <p className="rounded-lg bg-red-50 px-4 py-2 text-red-700">{fout}</p>}
+        <div className="grid gap-3 sm:grid-cols-2">
+          {k.leden.map((leden, i) => {
+            const vol = leden.length >= k.max;
+            return (
+              <button
+                key={i}
+                type="button"
+                disabled={vol}
+                onClick={() => void be.antwoord(sessie.id, KEUZE_NR, String(i)).catch((e) => setFout(foutTekst(e)))}
+                className="rounded-2xl border-4 bg-surface p-4 text-left shadow-sm transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
+                style={{ borderColor: TOUW_TEAMS[i].kleur }}
+                data-team-knop={i}
+              >
+                <div className="flex items-baseline justify-between text-xl font-bold" style={{ color: TOUW_TEAMS[i].kleur }}>
+                  {TOUW_TEAMS[i].naam}
+                  <span className="font-mono text-base text-slate-500">{vol ? 'volzet' : `${leden.length}/${k.max}`}</span>
+                </div>
+                <div className="mt-1 min-h-6 text-slate-600">{leden.map((x) => x.naam).join(', ')}</div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
   if (!live || live.fase === 'wacht' || mijnTeam === undefined) return <Kaart>Even wachten tot het touwtrekken begint…</Kaart>;
 
   const duel = live.duels.find((d) => d.a === mijnTeam || d.b === mijnTeam);
@@ -112,7 +161,7 @@ export function TouwtrekSpeler({
   }
 
   // Vragen in eigen tempo: het volgende nummer na het laatste eigen antwoord.
-  const eigen = antwoorden.filter((a) => a.spelerId === spelerId).sort((a, b) => a.vraagNr - b.vraagNr);
+  const eigen = antwoorden.filter((a) => a.spelerId === spelerId && a.vraagNr !== KEUZE_NR).sort((a, b) => a.vraagNr - b.vraagNr);
   const laatste = eigen.at(-1);
   const nr = laatste ? laatste.vraagNr + 1 : 0;
   const vragen = sessie.vragen ?? [];

@@ -72,6 +72,57 @@ export function TeambordSpeler({
   }
   if (!v || !tv) return <Kaart>Even wachten…</Kaart>;
 
+  if (sessie.status === 'vraag' && tv.fase === 'teamkeuze' && tv.keuze) {
+    const k = tv.keuze;
+    const gekozen = k.leden.findIndex((l) => l.some((x) => x.id === spelerId));
+    return (
+      <div className="space-y-4">
+        {gekozen >= 0 ? (
+          <Kaart>
+            <div className="text-center text-xl" data-gekozen>
+              ✓ Je zit in{' '}
+              <span className="font-bold" style={{ color: teams[gekozen]?.kleur }}>
+                {teams[gekozen]?.naam}
+              </span>
+              <div className="mt-1 text-base text-slate-600">{k.leden[gekozen].map((x) => x.naam).join(', ')}</div>
+              <div className="mt-3 text-base text-slate-500">Wacht tot de leerkracht start.</div>
+            </div>
+          </Kaart>
+        ) : mijn ? (
+          <Kaart>⏳</Kaart>
+        ) : (
+          <>
+            <h1 className="text-2xl font-bold">🙋 Kies je team</h1>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {teams.map((t, i) => {
+                const vol = k.leden[i].length >= k.max;
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    disabled={vol}
+                    onClick={() => void stuur(String(i)).catch(() => {})}
+                    className="rounded-2xl border-4 bg-surface p-4 text-left shadow-sm transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
+                    style={{ borderColor: t.kleur }}
+                    data-team-knop={i}
+                  >
+                    <div className="flex items-baseline justify-between text-xl font-bold" style={{ color: t.kleur }}>
+                      {t.naam}
+                      <span className="font-mono text-base text-slate-500">
+                        {vol ? 'volzet' : `${k.leden[i].length}/${k.max}`}
+                      </span>
+                    </div>
+                    <div className="mt-1 min-h-6 text-slate-600">{k.leden[i].map((x) => x.naam).join(', ')}</div>
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
+
   const aanDeBeurt = tv.team === mijnTeam;
   const beurtTeam = teams[tv.team];
 

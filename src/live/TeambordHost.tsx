@@ -30,6 +30,7 @@ import {
   type TeambordUitslag,
   type TeambordVraag,
 } from './teambord';
+import { maxPerTeam, verwerkKeuzes, vulAan } from './teamkeuze';
 import { LiveFout, type LiveAntwoord, type LiveSessie, type LiveSpeler, type PubliekeVraag, type StandRij } from './types';
 
 type Props = { sessie: Sessie; onUpdate: (s: Sessie) => void; onBewaar: () => void; onVerwijder: () => void };
@@ -99,6 +100,8 @@ function TeambordActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   // Teams van de spelers (via de klaslijst); wie later binnenkomt, krijgt er ook een.
   useEffect(() => {
     const t0 = huidigeToestand();
+    // Zelf kiezen: pas na de start krijgen laatkomers vanzelf een team.
+    if (t0.zelfKiezen && !t0.gestart) return;
     const teamVan = verdeelSpelers(spelers, sessieRef.current.teams, sessieRef.current.live?.namen, t0.teamVan);
     if (Object.keys(teamVan).length !== Object.keys(t0.teamVan).length) pas(() => ({ t: { teamVan } }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -141,7 +144,7 @@ function TeambordActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   async function stuur(vraag: PubliekeVraag, tv: TeambordVraag, huidig?: Omit<NonNullable<TeambordToestand['huidig']>, 'nr'>) {
     const nr = huidigeToestand().nr;
     await be.startVraag(live.sessieId, nr, { ...vraag, teambord: tv });
-    pas((_, t) => ({ t: { nr: nr + 1, gestart: true, huidig: huidig ? { ...huidig, nr } : t.huidig } }));
+    pas((_, t) => ({ t: { nr: nr + 1, gestart: t.gestart || tv.fase !== 'teamkeuze', huidig: huidig ? { ...huidig, nr } : t.huidig } }));
   }
 
   /** Quizbord: één teamlid kiest een vak. */
@@ -318,8 +321,50 @@ function TeambordActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
     await be.verwijderSessie(live.sessieId);
   };
 
+  // ---------- Teams zelf kiezen ----------
+  const keuzeActief = !toestand.gestart && server?.status === 'vraag' && server.vraag?.teambord?.fase === 'teamkeuze';
+  const verbondenIds = spelers.filter((s) => s.verbonden).map((s) => s.id);
+  const keuzeMax = maxPerTeam(verbondenIds.length, sessie.teams.length);
+  const publiceerKeuze = (teamVan: Record<string, number>) =>
+    stuur(geenVraag(), {
+      ...basis('teamkeuze', 0),
+      keuze: { max: keuzeMax, leden: sessieRef.current.teams.map((_, i) => spelers.filter((s) => teamVan[s.id] === i).map((s) => ({ id: s.id, naam: schermNaam(s) }))) },
+    });
+  const verwerkteKeuzes = useRef(new Set<string>());
+  useEffect(() => {
+    if (!keuzeActief || bezig) return;
+    const nieuw = opDezeVraag.filter((a) => !verwerkteKeuzes.current.has(a.id)).sort((a, b) => a.tijdMs - b.tijdMs);
+    if (!nieuw.length) return;
+    for (const a of nieuw) verwerkteKeuzes.current.add(a.id);
+    const { teamVan } = verwerkKeuzes(huidigeToestand().teamVan, nieuw.map((a) => ({ spelerId: a.spelerId, team: Number(a.antwoord) })), sessie.teams.length, keuzeMax);
+    pas(() => ({ t: { teamVan } }));
+    // Opnieuw publiceren (nieuw nummer): iedereen ziet de teams, wie geweigerd werd, kiest opnieuw.
+    void actie(() => publiceerKeuze(teamVan));
+  });
+  const vulRestAan = () => {
+    const teamVan = vulAan(huidigeToestand().teamVan, verbondenIds, sessie.teams.length);
+    pas(() => ({ t: { teamVan } }));
+    return teamVan;
+  };
+
+  /** De teams op het bord (scorebord) volgen de keuzes: per team de leerlingen van de klaslijst of de vrije naam. */
+  function teamsVolgensKeuze(s: Sessie, teamVan: Record<string, number>): Sessie {
+    const alle = s.teams.flatMap((t) => t.leerlingen);
+    const leerlingVan = (sp: LiveSpeler) => {
+      const ids = s.live?.namen?.[sp.naam] ?? [];
+      return alle.find((l) => ids.includes(l.id)) ?? alle.find((l) => l.naam === sp.naam) ?? { id: sp.id, naam: sp.naam };
+    };
+    return { ...s, teams: s.teams.map((t, i) => ({ ...t, leerlingen: spelers.filter((sp) => teamVan[sp.id] === i).map(leerlingVan) })) };
+  }
+
   function start() {
     void actie(async () => {
+      if (huidigeToestand().zelfKiezen) {
+        const teamVan = vulRestAan();
+        pas((s) => ({ s: teamsVolgensKeuze(s, teamVan) }));
+        // Bom: de lont nog niet aangestoken; de laptops gaan terug naar het wachtscherm.
+        if (spel === 'bom') await be.wijzigSessie(live.sessieId, { status: 'lobby' });
+      }
       const s = sessieRef.current;
       if (spel === 'quizbord') await startKiezen(0);
       else if (spel === 'vieropeenrij') {
@@ -365,12 +410,54 @@ function TeambordActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
     );
   }
 
+  if (!toestand.gestart && keuzeActief) {
+    const zonder = spelers.filter((s) => s.verbonden && !(s.id in toestand.teamVan));
+    return (
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-8 pb-8">
+        {fout && <Notice tone="warn">{fout}</Notice>}
+        <h2 className="mt-2 text-center text-3xl font-black">🙋 Kies je team op je laptop</h2>
+        <p className="mt-1 text-center text-lg text-slate-600">
+          Maximaal {keuzeMax} per team · code <span className="font-mono">{live.code}</span>
+        </p>
+        <Teams sessie={sessie} spelers={spelers} teamVan={toestand.teamVan} max={keuzeMax} />
+        {zonder.length > 0 && (
+          <p className="mt-4 text-center text-lg text-slate-600" data-zonder-team>
+            Nog geen team: {zonder.map(schermNaam).join(', ')}
+          </p>
+        )}
+        <div className="mt-6 flex justify-center gap-3">
+          <Button
+            disabled={bezig || zonder.length === 0}
+            onClick={() =>
+              void actie(async () => {
+                await publiceerKeuze(vulRestAan());
+              })
+            }
+          >
+            🎲 Vul de rest random aan
+          </Button>
+          <Button variant="primary" className="px-8 py-3 text-lg" disabled={bezig} onClick={start}>
+            ▶ Start
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   if (!toestand.gestart) {
     return (
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-8 pb-8">
         {fout && <Notice tone="warn">{fout}</Notice>}
-        <Wachtruimte sessie={sessie} spelers={spelers} bezig={bezig} startTekst="Start" onStart={start} onOntkoppel={(id) => void actie(() => be.ontkoppel(id))} onWisBijnaam={(id) => void actie(() => be.wisBijnaam(id))} />
-        <Teams sessie={sessie} spelers={spelers} teamVan={toestand.teamVan} />
+        <Wachtruimte
+          sessie={sessie}
+          spelers={spelers}
+          bezig={bezig}
+          startTekst={toestand.zelfKiezen ? '🙋 Teams kiezen' : 'Start'}
+          onStart={toestand.zelfKiezen ? () => void actie(() => publiceerKeuze(toestand.teamVan)) : start}
+          onOntkoppel={(id) => void actie(() => be.ontkoppel(id))}
+          onWisBijnaam={(id) => void actie(() => be.wisBijnaam(id))}
+        />
+        {!toestand.zelfKiezen && <Teams sessie={sessie} spelers={spelers} teamVan={toestand.teamVan} />}
       </div>
     );
   }
@@ -447,13 +534,18 @@ function TeambordActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
 }
 
 /** In de wachtruimte: wie in welk team zit (en wie al binnen is). */
-function Teams({ sessie, spelers, teamVan }: { sessie: Sessie; spelers: LiveSpeler[]; teamVan: Record<string, number> }) {
+function Teams({ sessie, spelers, teamVan, max }: { sessie: Sessie; spelers: LiveSpeler[]; teamVan: Record<string, number>; max?: number }) {
   return (
     <div className="mx-auto mt-6 grid w-full max-w-5xl gap-3" style={{ gridTemplateColumns: `repeat(${Math.min(sessie.teams.length, 3)}, minmax(0, 1fr))` }}>
       {sessie.teams.map((t, i) => (
         <div key={i} className="rounded-2xl border-4 bg-surface p-4" style={{ borderColor: t.kleur }}>
-          <div className="text-xl font-bold" style={{ color: t.kleur }}>
+          <div className="flex items-baseline justify-between text-xl font-bold" style={{ color: t.kleur }}>
             {t.naam}
+            {max !== undefined && (
+              <span className="font-mono text-base text-slate-500">
+                {spelers.filter((s) => teamVan[s.id] === i).length}/{max}
+              </span>
+            )}
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {spelers

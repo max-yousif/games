@@ -13,6 +13,7 @@ export type SpelInstellingen = Partial<{
   vrijeNaam: boolean;
   dubbel: boolean;
   opLaptops: boolean;
+  zelfKiezen: boolean;
   bomTijd: string;
   aantalGrafieken: number;
   stukjes: number;
@@ -44,6 +45,7 @@ const SOORT: Record<keyof SpelInstellingen, (x: unknown) => boolean> = {
   vrijeNaam: (x) => typeof x === 'boolean',
   dubbel: (x) => typeof x === 'boolean',
   opLaptops: (x) => typeof x === 'boolean',
+  zelfKiezen: (x) => typeof x === 'boolean',
   bomTijd: (x) => typeof x === 'string',
   aantalGrafieken: getal,
   stukjes: getal,

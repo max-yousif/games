@@ -1,5 +1,6 @@
 import type { Vraag } from '../lib/types';
-import { vraagIndex } from './codekraker';
+import { AANTAL_NUMMERS, vraagIndex } from './codekraker';
+import type { TeamKeuze } from './teamkeuze';
 import { automatischJuist, oplossingVan } from './logic';
 import type { Beoordeling, LiveAntwoord } from './types';
 
@@ -32,6 +33,12 @@ export const TOUW_TEAMS = [
   ['Zalm', '#f97316'],
   ['Mint', '#059669'],
 ].map(([naam, kleur]) => ({ naam: `Team ${naam}`, kleur }));
+
+/** Vraagnummer van de teamkeuze (zelf kiezen): het laatste nummer, buiten de vragen. */
+export const KEUZE_NR = AANTAL_NUMMERS - 1;
+
+/** Aantal teams voor zoveel leerlingen in groepjes van 2 of 3. */
+export const aantalTouwTeams = (leerlingen: number, groep: number) => Math.min(TOUW_TEAMS.length, Math.max(2, groep === 2 ? Math.floor(leerlingen / 2) : Math.ceil(leerlingen / 3)));
 
 export const KRACHT = 6;
 /** Voorsprong om meteen te winnen: 8 juiste antwoorden meer (van een volledig team). */
@@ -117,7 +124,9 @@ export interface TouwLive {
   versie: 1;
   ronde: number;
   aantalRondes: number;
-  fase: 'wacht' | 'spel' | 'pauze' | 'einde';
+  fase: 'wacht' | 'teamkeuze' | 'spel' | 'pauze' | 'einde';
+  /** Teamkeuze: wie al in welk team zit en hoeveel er mogen. */
+  keuze?: TeamKeuze;
   /** Einde van de ronde (ms sinds 1970, klok van het bord). */
   eindeOm?: number;
   duels: (Duel & { pos: number; winnaar: number | null; klaar: boolean })[];
@@ -182,7 +191,7 @@ export function touwBeoordelingen(opts: {
   const items: Beoordeling[] = [];
   // De posities bijhouden terwijl we nakijken: een duel kan halverwege beslist raken.
   const pos = new Map(duels.map((d, i) => [i, ronde === null ? 0 : positie(d, ronde, opts.antwoorden)]));
-  const nieuw = opts.antwoorden.filter((a) => a.juist === null).sort((a, b) => a.tijdMs - b.tijdMs);
+  const nieuw = opts.antwoorden.filter((a) => a.juist === null && a.vraagNr !== KEUZE_NR).sort((a, b) => a.tijdMs - b.tijdMs);
   for (const a of nieuw) {
     const v = vragen[vraagIndex(a.spelerId, a.vraagNr, vragen.length)];
     const juist = !!v && automatischJuist(v, a.antwoord);

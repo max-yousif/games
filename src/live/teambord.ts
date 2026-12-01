@@ -1,4 +1,5 @@
 import type { Team } from '../lib/types';
+import type { TeamKeuze } from './teamkeuze';
 import type { LiveSpeler, PubliekeVraag } from './types';
 
 /**
@@ -17,7 +18,7 @@ export const OVERSLAAN = '⏭';
 
 export const TEAMBORD_SPELLEN: readonly string[] = ['quizbord', 'vieropeenrij', 'bom'];
 
-export type TeambordFase = 'kiezen' | 'vraag' | 'zet';
+export type TeambordFase = 'teamkeuze' | 'kiezen' | 'vraag' | 'zet';
 
 /** Wat bij een stap op de server staat, naast de vraag zelf. */
 export interface TeambordVraag {
@@ -36,6 +37,8 @@ export interface TeambordVraag {
   kolommen?: boolean[];
   /** Fase vraag: seconden om te antwoorden (geen = geen limiet). */
   tijd?: number;
+  /** Fase teamkeuze: wie al in welk team zit en hoeveel er mogen. */
+  keuze?: TeamKeuze;
 }
 
 /** Een lege vraag voor de stappen kiezen en zet. */
@@ -64,6 +67,8 @@ export interface TeambordToestand {
   gekozen: Record<string, number>;
   /** Het spel is gestart (na de wachtruimte). */
   gestart?: boolean;
+  /** De leerlingen kiezen zelf hun team (voor de start). */
+  zelfKiezen?: boolean;
   /** De vraag die nu loopt: nummer op de server, vraag, team en (bom) het aantal beurten ervoor. */
   huidig?: { nr: number; vraagId: string; team: number; sleutel: number };
 }
