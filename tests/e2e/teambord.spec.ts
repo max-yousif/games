@@ -21,7 +21,10 @@ async function openSet(page: Page, spel: string) {
   await openVragenset(page, 'teambord-set.json');
   await expect(page.getByText('Teams op de laptops')).toBeVisible();
   await kiesSpel(page, 'Teams op de laptops (test)', spel);
-  await page.getByRole('button', { name: '💻 Op de laptops' }).click();
+  // Enkel het quizbord kan ook vooraan op het bord; de andere spellen altijd op de laptops.
+  if (spel === 'Quizbord') await page.getByRole('button', { name: '💻 Op de laptops' }).click();
+  else await expect(page.getByRole('button', { name: '💻 Op de laptops' })).toHaveCount(0);
+  if (spel === 'Vier op een rij') await page.locator('#viergroep').selectOption('0');
 }
 
 test('quizbord op de laptops: vak kiezen, meerderheid van het team, andere teams oefenen mee', async ({ page }) => {

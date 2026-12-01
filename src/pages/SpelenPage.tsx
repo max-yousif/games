@@ -32,8 +32,8 @@ import { bewaarInstellingen, leesInstellingen } from '../lib/instellingen';
 /** Speluitleg bij stap 4, standaard ingeklapt. */
 const SPELUITLEG: Record<SpelType, string> = {
   quizbord: 'Een bord met categorieën en punten. De teams kiezen om beurt een vak en beantwoorden de vraag; juist = de punten. Met dubbele punten verdient een leerling die alleen antwoordt (zonder overleggen) het dubbele. Op de laptops kiest één teamlid (om beurt) het vak en antwoordt elk teamlid; de meerderheid beslist.',
-  vieropeenrij: 'Twee teams beantwoorden om beurt een vraag. Juist = een schijf laten vallen. Wie eerst vier op een rij heeft, wint. Op de laptops antwoordt elk teamlid (de meerderheid beslist) en kiest één teamlid (om beurt) de kolom. In groepjes van 2 of 3 spelen een paar borden tegelijk, in rondes iedereen tegen iedereen; een teamlid dat juist antwoordt, kiest mee de kolom (de eerste klik telt).',
-  bom: 'De bom tikt bij het team aan de beurt. Juist = de bom naar het volgende team; fout = een nieuwe vraag terwijl de bom verder tikt. Niemand weet wanneer ze ontploft. Alle vragen komen aan bod; de minste ontploffingen wint. Op de laptops telt het eerste antwoord van het team met de bom. Overslaan kan, maar kost 20 s straftijd terwijl de bom verder tikt; de vraag kan later bij een ander team terugkomen.',
+  vieropeenrij: 'Twee teams beantwoorden om beurt een vraag op hun laptops; de meerderheid van het team beslist. Juist = een teamlid kiest de kolom voor de schijf (de eerste klik telt). Wie eerst vier op een rij heeft, wint. In groepjes van 2 of 3 spelen een paar borden tegelijk, in rondes iedereen tegen iedereen; met 2 grote teams speelt de klas op één bord.',
+  bom: 'De bom tikt bij het team aan de beurt. Juist = de bom naar het volgende team; fout = een nieuwe vraag terwijl de bom verder tikt. Niemand weet wanneer ze ontploft. Alle vragen komen aan bod; de minste ontploffingen wint. Het eerste antwoord van het team met de bom telt. Overslaan kan, maar kost 20 s straftijd terwijl de bom verder tikt; de vraag kan later bij een ander team terugkomen.',
   live: 'Elke leerling beantwoordt dezelfde vraag op de eigen laptop; jij volgt live mee op het bord en kan afwijkende antwoorden nog goedkeuren. Met de snelheidsbonus levert sneller juist meer punten op.',
   escape: 'Elk antwoord geeft een cijfer van de code, juist of niet. Wie denkt de code te hebben, test ze: juist = ontsnapt, fout = straftijd.',
   codekraker:
@@ -54,8 +54,8 @@ const SPELUITLEG: Record<SpelType, string> = {
 
 const SPELLEN: { type: SpelType; icoon: string; naam: string; tekst: string }[] = [
   { type: 'quizbord', icoon: '🟦', naam: 'Quizbord', tekst: 'Teams kiezen om beurt een vak. 2 tot 6 teams.' },
-  { type: 'vieropeenrij', icoon: '🔴', naam: 'Vier op een rij', tekst: 'Juist = een schijf laten vallen. 2 teams.' },
-  { type: 'bom', icoon: '💣', naam: 'Bom doorgeven', tekst: 'Juist = bom naar het volgende team.' },
+  { type: 'vieropeenrij', icoon: '🔴', naam: 'Vier op een rij', tekst: 'Juist = een schijf. Groepjes, borden tegelijk.' },
+  { type: 'bom', icoon: '💣', naam: 'Bom doorgeven', tekst: 'Juist = bom naar het volgende team. In teams.' },
   { type: 'live', icoon: '💻', naam: 'Live quiz', tekst: 'Klassieke quiz, elk op de eigen laptop.' },
   { type: 'escape', icoon: '🗝️', naam: 'Escape room', tekst: 'Elk antwoord geeft een cijfer van de code.' },
   { type: 'codekraker', icoon: '🔐', naam: 'Codekraker', tekst: 'Munten verdienen en elkaars wachtwoord hacken.' },
@@ -137,11 +137,12 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   const [vrijeNaam, setVrijeNaam] = useState(false);
   const [dubbel, setDubbel] = useState(true);
   /** Quizbord, vier op een rij en bom: op de laptops van de leerlingen in plaats van vooraan op het bord. */
-  const [opLaptops, setOpLaptops] = useState(false);
+  // Enkel het quizbord kan ook vooraan op het bord (zonder laptops); bom en vier op een rij altijd op de laptops.
+  const [opLaptopsKeuze, setOpLaptops] = useState(false);
   /** Teams op de laptops: de leerlingen kiezen zelf hun team (in plaats van willekeurig). */
   const [zelfKiezen, setZelfKiezen] = useState(false);
   // Vier op een rij op de laptops: 2 grote teams (0), of groepjes van 2 of 3 op een paar borden tegelijk.
-  const [vierGroep, setVierGroep] = useState(0);
+  const [vierGroep, setVierGroep] = useState(2);
   const [vierRondeSec, setVierRondeSec] = useState(600);
   // Zonder live server (enkel bij het testen van de website) speelt alles in deze browser.
   const demo = !supabaseIngesteld;
@@ -160,7 +161,8 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   const escapeVragen = vragen;
   const [bomTijdKeuze, setBomTijdKeuze] = useState<BomTijd>('normaal');
   const kanOpLaptops = spel === 'quizbord' || spel === 'vieropeenrij' || spel === 'bom';
-  const vierDuels = spel === 'vieropeenrij' && opLaptops && vierGroep > 0;
+  const opLaptops = spel === 'quizbord' ? opLaptopsKeuze : kanOpLaptops;
+  const vierDuels = spel === 'vieropeenrij' && vierGroep > 0;
   const isLive = spel === 'live' || spel === 'escape' || spel === 'whodunit' || spel === 'codekraker' || spel === 'cluedo' || spel === 'territorium' || spel === 'grafiekjacht' || spel === 'puzzel' || spel === 'challenger' || spel === 'touwtrek';
   // Escape room en whodunit: elke leerling werkt in eigen tempo.
   const eigenTempo = spel === 'escape' || spel === 'whodunit' || spel === 'codekraker' || spel === 'cluedo' || spel === 'territorium' || spel === 'grafiekjacht' || spel === 'puzzel';
@@ -448,7 +450,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
     neem(i.willekeurig, [true, false], setWillekeurig);
     neem(i.vrijeNaam, [true, false], setVrijeNaam);
     neem(i.dubbel, [true, false], setDubbel);
-    neem(i.opLaptops, [true, false], setOpLaptops);
+    if (type === 'quizbord') neem(i.opLaptops, [true, false], setOpLaptops);
     neem(i.zelfKiezen, [true, false], setZelfKiezen);
     neem(i.bomTijd as BomTijd | undefined, Object.keys(BOM_TIJDEN) as BomTijd[], setBomTijdKeuze);
     neem(i.aantalGrafieken, AANTAL_GRAFIEKEN, setAantalGrafieken);
@@ -570,9 +572,8 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
       {stap === 1 && (
         <Section step={1} title="Welk spel?">
           {[
-            { titel: 'Op het bord, in teams', types: BORD_SPELLEN },
-            { titel: 'Elke leerling op de eigen laptop', types: LIVE_SPELLEN.filter((t) => !VERHAAL_SPELLEN.includes(t)) },
-            { titel: 'Op de eigen laptop, met een verhaal', types: VERHAAL_SPELLEN },
+            { titel: 'Op de laptops', types: [...BORD_SPELLEN, ...LIVE_SPELLEN.filter((t) => !VERHAAL_SPELLEN.includes(t))] },
+            { titel: 'Op de laptops, met een verhaal', types: VERHAAL_SPELLEN },
           ].map((groep) => (
             <div key={groep.titel} className="mb-5 last:mb-0">
               <h3 className="mb-2 text-sm font-semibold tracking-wide text-slate-500 uppercase">{groep.titel}</h3>
@@ -745,7 +746,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
           <summary className="cursor-pointer text-slate-500 hover:text-slate-700">📖 Speluitleg</summary>
           <p className="mt-2 max-w-3xl text-slate-600">{SPELUITLEG[spel]}</p>
         </details>
-        {kanOpLaptops && (
+        {spel === 'quizbord' && (
           <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Spelen op">
             {(
               [
@@ -756,9 +757,9 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
               <button
                 key={naam}
                 type="button"
-                aria-pressed={opLaptops === waarde}
+                aria-pressed={opLaptopsKeuze === waarde}
                 onClick={() => setOpLaptops(waarde)}
-                className={`rounded-xl border-2 px-4 py-2 font-semibold transition ${opLaptops === waarde ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-slate-200 bg-surface hover:border-slate-300'}`}
+                className={`rounded-xl border-2 px-4 py-2 font-semibold transition ${opLaptopsKeuze === waarde ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-slate-200 bg-surface hover:border-slate-300'}`}
               >
                 {naam}
               </button>
@@ -766,7 +767,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
           </div>
         )}
         <div className="mb-4 flex flex-wrap items-end gap-4">
-          {spel === 'vieropeenrij' && opLaptops && (
+          {spel === 'vieropeenrij' && (
             <>
               <div className="w-64">
                 <label className={labelClass} htmlFor="viergroep">

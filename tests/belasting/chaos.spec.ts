@@ -263,7 +263,6 @@ async function zetKlaar(page: Page) {
   if (SPEL === 'challenger') await page.getByLabel('Tijd voor de klas').selectOption('15');
   if (SPEL === 'touwtrek') await page.getByLabel('Tijd per ronde').selectOption('120');
   if (SPEL === 'vierduel') {
-    await page.getByRole('button', { name: '💻 Op de laptops' }).click();
     await page.locator('#viergroep').selectOption('2');
     await page.locator('#vierronde').selectOption('300');
   }

@@ -85,7 +85,6 @@ test('bom op de laptops: zelf gekozen teams, dan de lont aansteken', async ({ pa
   const controleer = geenFouten(page);
   await klasVan4(page);
   await kiesSpel(page, 'Teams op de laptops (test)', 'Bom doorgeven');
-  await page.getByRole('button', { name: '💻 Op de laptops' }).click();
   await page.getByRole('button', { name: '🙋 Leerlingen kiezen zelf' }).click();
   const code = await startLive(page);
   const [anna, bert, cas, chloe] = [await leerling(page, code, 'Anna'), await leerling(page, code, 'Bert'), await leerling(page, code, 'Cas'), await leerling(page, code, 'Chloé')];

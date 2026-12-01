@@ -22,7 +22,6 @@ test('vier op een rij in groepjes: de meerderheid beslist, een teamlid kiest de 
   const controleer = geenFouten(page);
   await klasVan4(page);
   await kiesSpel(page, 'Teams op de laptops (test)', 'Vier op een rij');
-  await page.getByRole('button', { name: '💻 Op de laptops' }).click();
   await page.locator('#viergroep').selectOption('2');
   const code = await startLive(page);
   const spelers = [await leerling(page, code, 'Anna'), await leerling(page, code, 'Bert'), await leerling(page, code, 'Cas'), await leerling(page, code, 'Chloé')];
