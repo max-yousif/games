@@ -12,6 +12,7 @@ import { TeambordSpeler } from './TeambordSpeler';
 import { TouwtrekSpeler } from './TouwtrekSpeler';
 import { TeamspelSpeler } from './TeamspelSpeler';
 import { VierDuelSpeler } from './VierDuelSpeler';
+import { KwadratentorenSpeler } from './KwadratentorenSpeler';
 import { CodekrakerSpeler } from './CodekrakerSpeler';
 import { AntwoordTekst, Beantwoord, foutTekst } from './Invoer';
 import { plaatsVan, schermNaam } from './logic';
@@ -347,6 +348,7 @@ function Spel({ be, deelname, onWeg }: { be: LiveBackend; deelname: Deelname; on
   if (sessie.modus === 'escape' && sessie.grafiekjacht) return metMelding(bordStil, <GrafiekjachtSpeler be={be} sessie={sessie} antwoorden={antwoorden} spelerId={ik?.id ?? null} nieuwSpel={nieuwSpel} />);
   if (sessie.modus === 'escape' && sessie.territorium) return metMelding(bordStil, <TerritoriumSpeler be={be} sessie={sessie} antwoorden={antwoorden} spelerId={ik?.id ?? null} nieuwSpel={nieuwSpel} />);
   if (sessie.modus === 'escape' && sessie.cluedo) return metMelding(bordStil, (sessie.teamspel ? <TeamspelSpeler be={be} sessie={sessie} antwoorden={antwoorden} spelerId={ik?.id ?? null} spel={(a, id) => <CluedoSpeler be={be} sessie={sessie} antwoorden={a} spelerId={id} nieuwSpel={nieuwSpel} />} /> : <CluedoSpeler be={be} sessie={sessie} antwoorden={antwoorden} spelerId={ik?.id ?? null} nieuwSpel={nieuwSpel} />));
+  if (sessie.modus === 'escape' && sessie.kwadratentoren) return metMelding(bordStil, <KwadratentorenSpeler be={be} sessie={sessie} antwoorden={antwoorden} spelerId={ik?.id ?? null} nieuwSpel={nieuwSpel} />);
   if (sessie.modus === 'escape' && sessie.codekraker) return metMelding(bordStil, <CodekrakerSpeler be={be} sessie={sessie} antwoorden={antwoorden} spelerId={ik?.id ?? null} nieuwSpel={nieuwSpel} />);
   if (sessie.modus === 'escape' && sessie.raadsel) return metMelding(bordStil, (sessie.teamspel ? <TeamspelSpeler be={be} sessie={sessie} antwoorden={antwoorden} spelerId={ik?.id ?? null} spel={(a, id) => <WhodunitSpeler be={be} sessie={sessie} antwoorden={a} spelerId={id} nieuwSpel={nieuwSpel} />} /> : <WhodunitSpeler be={be} sessie={sessie} antwoorden={antwoorden} spelerId={ik?.id ?? null} nieuwSpel={nieuwSpel} />));
   if (sessie.modus === 'escape') return metMelding(bordStil, (sessie.teamspel ? <TeamspelSpeler be={be} sessie={sessie} antwoorden={antwoorden} spelerId={ik?.id ?? null} spel={(a, id) => <EscapeSpeler be={be} sessie={sessie} antwoorden={a} spelerId={id} nieuwSpel={nieuwSpel} />} /> : <EscapeSpeler be={be} sessie={sessie} antwoorden={antwoorden} spelerId={ik?.id ?? null} nieuwSpel={nieuwSpel} />));

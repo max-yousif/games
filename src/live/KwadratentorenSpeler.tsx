@@ -1,0 +1,198 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { RichText } from '../components/RichText';
+import { tijdTekst } from '../lib/exportResults';
+import { speel } from '../lib/geluid';
+import { Blokje } from './Blokje';
+import { ACTIE_BASIS, vraagIndex } from './codekraker';
+import { Beantwoord, foutTekst } from './Invoer';
+import { basisUiterlijk, checkpointOnder, isCheckpoint, juistBij, klimmerUit, volgendCheckpoint, WINKEL, type Plek } from './kwadratentoren';
+import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
+
+const PLEKKEN: { plek: Plek; naam: string }[] = [
+  { plek: 'hoed', naam: '🎩 Hoeden' },
+  { plek: 'gezicht', naam: '😎 Gezichten' },
+  { plek: 'shirt', naam: '👕 Shirts' },
+  { plek: 'broek', naam: '👖 Broeken' },
+  { plek: 'huisdier', naam: '🐤 Huisdieren' },
+  { plek: 'spoor', naam: '✨ Sporen' },
+];
+
+/** Kwadratentoren op de laptop: het eigen poppetje, de vraag en de winkel. */
+export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSpel }: { be: LiveBackend; sessie: LiveSessie; antwoorden: LiveAntwoord[]; spelerId: string | null; nieuwSpel: ReactNode }) {
+  const [fout, setFout] = useState<string | null>(null);
+  const [nu, setNu] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNu(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const eigen = useMemo(() => antwoorden.filter((a) => a.spelerId === spelerId), [antwoorden, spelerId]);
+  const k = useMemo(() => klimmerUit(eigen), [eigen]);
+  const uiterlijk = basisUiterlijk(spelerId ?? '');
+  const plaats = sessie.stand.findIndex((r) => r.id === spelerId) + 1;
+
+  // Geluid bij een sprong, een val, een checkpoint of een aankoop.
+  const sleutel = k.laatste ? `${k.laatste.soort}:${k.laatste.nr}` : '';
+  const vorige = useRef(sleutel);
+  useEffect(() => {
+    if (sleutel && sleutel !== vorige.current && k.laatste) speel(k.laatste.soort === 'checkpoint' ? 'fanfare' : k.laatste.soort === 'val' ? 'fout' : 'juist');
+    vorige.current = sleutel;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sleutel]);
+  const aantalBezit = k.bezit.length;
+  const vorigBezit = useRef(aantalBezit);
+  useEffect(() => {
+    if (aantalBezit > vorigBezit.current) speel('kassa');
+    vorigBezit.current = aantalBezit;
+  }, [aantalBezit]);
+
+  if (sessie.status === 'einde') {
+    return (
+      <div className="mx-auto max-w-xl rounded-2xl bg-surface p-8 text-center shadow-sm">
+        <Blokje {...uiterlijk} draagt={k.draagt} hoogte={160} />
+        <h1 className="mt-3 text-3xl font-bold">{plaats === 1 ? '🏆 Je staat bovenaan!' : 'Einde!'}</h1>
+        <p className="mt-2 text-xl">
+          Platform {k.hoogte}
+          {plaats > 0 && ` · plaats ${plaats}`} · {k.juist} juist
+        </p>
+        {nieuwSpel}
+      </div>
+    );
+  }
+  if (sessie.status !== 'bezig') return <div className="rounded-2xl bg-surface p-6 text-center text-lg shadow-sm">Even wachten tot de toren opengaat…</div>;
+
+  const vragenLijst = eigen.filter((a) => a.vraagNr < ACTIE_BASIS).sort((a, b) => a.vraagNr - b.vraagNr);
+  const laatste = vragenLijst.at(-1);
+  const nr = laatste ? laatste.vraagNr + 1 : 0;
+  const wacht = laatste?.juist === null;
+  const vragen = sessie.vragen ?? [];
+  const v = vragen.length ? vragen[vraagIndex(spelerId ?? '', nr, vragen.length)] : null;
+  const acties = eigen.filter((a) => a.vraagNr >= ACTIE_BASIS);
+  const koopBezig = acties.some((a) => a.juist === null);
+  const verstreken = sessie.vraagStart ? Math.max(0, nu - new Date(sessie.vraagStart).getTime()) : 0;
+  const resterend = sessie.timer ? Math.max(0, sessie.timer * 1000 - verstreken) : null;
+  const juistWas = laatste && laatste.juist === false ? juistBij(laatste) : null;
+  const beweging = k.laatste?.soort === 'val' ? 'val' : k.laatste ? 'spring' : null;
+
+  async function stuur(nummer: number, antwoord: string) {
+    setFout(null);
+    try {
+      await be.antwoord(sessie.id, nummer, antwoord);
+    } catch (e) {
+      setFout(foutTekst(e));
+    }
+  }
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[17rem_1fr_17rem]">
+      {/* Het eigen poppetje in de toren */}
+      <div className="flex flex-col items-center gap-2 rounded-2xl bg-gradient-to-b from-sky-300 to-orange-200 p-4 shadow-sm" data-klimmer>
+        <div className="flex w-full justify-between text-lg font-bold">
+          <span data-munten>🪙 {k.munten}</span>
+          {plaats > 0 && <span>#{plaats}</span>}
+        </div>
+        <Ladder hoogte={k.hoogte} />
+        <span key={sleutel} className="inline-block">
+          <Blokje {...uiterlijk} draagt={k.draagt} hoogte={140} beweging={beweging} />
+        </span>
+        <div className="w-full rounded-lg border-b-8 border-slate-500 bg-white/80 py-1 text-center text-xl font-black" data-platform-nu>
+          Platform {k.hoogte}
+        </div>
+        <div className="text-center text-sm text-slate-700">
+          🚩 checkpoint {checkpointOnder(k.hoogste)} · volgende {volgendCheckpoint(k.hoogste)}
+        </div>
+        {resterend !== null && <div className={`font-mono text-xl font-bold ${resterend < 60000 ? 'text-red-700' : ''}`}>⏱ {tijdTekst(resterend)}</div>}
+      </div>
+
+      {/* De vraag */}
+      <div className="space-y-3">
+        {laatste && laatste.juist !== null && k.laatste && (
+          <div className={`rounded-xl px-4 py-2 text-lg font-semibold ${laatste.juist ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-900'}`} data-feedback>
+            {laatste.juist
+              ? k.laatste.soort === 'checkpoint'
+                ? `🚩 Checkpoint ${k.laatste.naar} = ${Math.sqrt(k.laatste.naar)}²! +${1 + Math.sqrt(k.laatste.naar)} munten`
+                : '✓ Juist! Een platform hoger. +1 munt'
+              : k.laatste.naar === k.laatste.van
+                ? `✗ Fout, maar je checkpoint houdt je op platform ${k.laatste.naar}.`
+                : `✗ Fout: je valt naar platform ${k.laatste.naar}.`}
+            {juistWas && (
+              <span className="font-normal">
+                {' '}
+                Juist was: <RichText text={juistWas} className="inline font-semibold" />
+              </span>
+            )}
+          </div>
+        )}
+        {fout && <p className="rounded-lg bg-red-50 px-4 py-2 text-red-700">{fout}</p>}
+        {wacht || !v ? (
+          <div className="rounded-2xl bg-surface p-6 text-center text-lg shadow-sm">⏳</div>
+        ) : (
+          <>
+            <div className="rounded-2xl bg-surface p-6 shadow-sm">
+              {v.categorie && <div className="mb-1 text-sm font-semibold text-slate-500">{v.categorie}</div>}
+              <RichText text={v.tekst} className="text-2xl leading-snug font-medium" />
+            </div>
+            <Beantwoord key={nr} vraag={v} zaad={`${spelerId}:${nr}`} onVerstuur={(a) => stuur(nr, a)} />
+          </>
+        )}
+      </div>
+
+      {/* De winkel */}
+      <div className="rounded-2xl bg-surface p-3 shadow-sm" data-winkel>
+        <div className="mb-2 flex items-baseline justify-between">
+          <h2 className="text-lg font-bold">🛒 Winkel</h2>
+          <span className="font-bold">🪙 {k.munten}</span>
+        </div>
+        <div className="max-h-[32rem] space-y-2 overflow-y-auto pr-1">
+          {PLEKKEN.map(({ plek, naam }) => (
+            <div key={plek}>
+              <div className="text-xs font-semibold tracking-wide text-slate-500 uppercase">{naam}</div>
+              <div className="mt-1 grid grid-cols-2 gap-1">
+                {WINKEL.filter((i) => i.plek === plek).map((i) => {
+                  const heb = k.bezit.includes(i.id);
+                  const aan = k.draagt[plek] === i.id;
+                  const kan = heb || k.munten >= i.prijs;
+                  return (
+                    <button
+                      key={i.id}
+                      type="button"
+                      disabled={!kan || koopBezig}
+                      onClick={() => void stuur(ACTIE_BASIS + acties.length, JSON.stringify({ soort: 'koop', item: i.id }))}
+                      className={`flex items-center gap-1 rounded-lg border-2 px-1.5 py-1 text-left text-xs transition disabled:cursor-not-allowed disabled:opacity-40 ${aan ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 hover:border-slate-400'}`}
+                      data-item={i.id}
+                      aria-pressed={aan}
+                    >
+                      <Blokje {...uiterlijk} draagt={{ ...k.draagt, [plek]: i.id }} hoogte={30} />
+                      <span className="min-w-0 flex-1 leading-tight">
+                        <span className="block truncate font-semibold">{i.naam}</span>
+                        <span className="text-slate-500">{aan ? '✓ aan' : heb ? 'aandoen' : `🪙 ${i.prijs}`}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** De platformen rond het eigen platform, met de checkpoints (kwadraten). */
+function Ladder({ hoogte }: { hoogte: number }) {
+  const van = Math.max(0, hoogte - 2);
+  const rij = Array.from({ length: 6 }, (_, i) => van + i);
+  return (
+    <div className="flex w-full justify-between gap-1">
+      {rij.map((h) => (
+        <span
+          key={h}
+          className={`flex-1 rounded-md py-0.5 text-center font-mono text-xs font-bold ${h === hoogte ? 'bg-slate-900 text-white' : isCheckpoint(h) ? 'bg-amber-300 text-amber-900' : 'bg-white/70 text-slate-600'}`}
+        >
+          {isCheckpoint(h) ? `🚩${h}` : h}
+        </span>
+      ))}
+    </div>
+  );
+}

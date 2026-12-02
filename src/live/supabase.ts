@@ -46,6 +46,7 @@ function sessieUit(r: any): LiveSessie {
     vragen: (Array.isArray(r.vragen) ? r.vragen : r.vragen?.vragen) ?? null,
     raadsel: Array.isArray(r.vragen) ? null : (r.vragen?.raadsel ?? null),
     codekraker: Array.isArray(r.vragen) ? null : (r.vragen?.codekraker ?? null),
+    kwadratentoren: Array.isArray(r.vragen) ? null : (r.vragen?.kwadratentoren ?? null),
     cluedo: Array.isArray(r.vragen) ? null : (r.vragen?.cluedo ?? null),
     territorium: Array.isArray(r.vragen) ? null : (r.vragen?.territorium ?? null),
     grafiekjacht: Array.isArray(r.vragen) ? null : (r.vragen?.grafiekjacht ?? null),
@@ -436,11 +437,12 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
           modus: input.modus ?? 'quiz',
           // Whodunit, Codekraker, detectivezaak, Territorium en Grafiekjacht: de vragen samen met wat het spel nodig heeft.
           vragen:
-            input.raadsel || input.codekraker || input.cluedo || input.territorium || input.grafiekjacht || input.puzzel || input.challenger || input.touwtrek || input.vierduel || input.teamspel
+            input.raadsel || input.codekraker || input.kwadratentoren || input.cluedo || input.territorium || input.grafiekjacht || input.puzzel || input.challenger || input.touwtrek || input.vierduel || input.teamspel
               ? {
                   vragen: input.vragen ?? [],
                   ...(input.raadsel ? { raadsel: input.raadsel } : {}),
                   ...(input.codekraker ? { codekraker: input.codekraker } : {}),
+                  ...(input.kwadratentoren ? { kwadratentoren: input.kwadratentoren } : {}),
                   ...(input.cluedo ? { cluedo: input.cluedo } : {}),
                   ...(input.territorium ? { territorium: input.territorium } : {}),
                   ...(input.grafiekjacht ? { grafiekjacht: input.grafiekjacht } : {}),

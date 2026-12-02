@@ -31,6 +31,8 @@ import { bewaarInstellingen, leesInstellingen } from '../lib/instellingen';
 
 /** Speluitleg bij stap 4, standaard ingeklapt. */
 const SPELUITLEG: Record<SpelType, string> = {
+  kwadratentoren:
+    'Elke leerling klimt met een eigen blokpoppetje in een toren, in eigen tempo. Juist = één platform hoger en een munt. Fout = twee platformen terug (je ziet het juiste antwoord), maar nooit onder je laatste checkpoint. De checkpoints liggen op de kwadraten 1, 4, 9, 16 …; wie er voor het eerst komt, krijgt k munten bij k². Met de munten kopen leerlingen kleren voor hun poppetje. Wie het hoogst staat, wint; bij gelijkstand wie minder fouten maakte.',
   quizbord: 'Een bord met categorieën en punten. De teams kiezen om beurt een vak en beantwoorden de vraag; juist = de punten. Met dubbele punten verdient een leerling die alleen antwoordt (zonder overleggen) het dubbele. Op de laptops kiest één teamlid (om beurt) het vak en antwoordt elk teamlid; de meerderheid beslist.',
   vieropeenrij: 'Twee teams beantwoorden om beurt een vraag op hun laptops; de meerderheid van het team beslist. Juist = een teamlid kiest de kolom voor de schijf (de eerste klik telt). Wie eerst vier op een rij heeft, wint. In groepjes van 2 of 3 spelen een paar borden tegelijk, in rondes iedereen tegen iedereen; met 2 grote teams speelt de klas op één bord.',
   bom: 'De bom tikt bij het team aan de beurt. Juist = de bom naar het volgende team; fout = een nieuwe vraag terwijl de bom verder tikt. Niemand weet wanneer ze ontploft. Alle vragen komen aan bod; de minste ontploffingen wint. Het eerste antwoord van het team met de bom telt. Overslaan kan, maar kost 20 s straftijd terwijl de bom verder tikt; de vraag kan later bij een ander team terugkomen.',
@@ -58,6 +60,7 @@ const SPELLEN: { type: SpelType; icoon: string; naam: string; tekst: string }[] 
   { type: 'bom', icoon: '💣', naam: 'Bom doorgeven', tekst: 'Juist = bom naar het volgende team. In teams.' },
   { type: 'live', icoon: '💻', naam: 'Live quiz', tekst: 'Klassieke quiz, elk op de eigen laptop.' },
   { type: 'escape', icoon: '🗝️', naam: 'Escape room', tekst: 'Elk antwoord geeft een cijfer van de code.' },
+  { type: 'kwadratentoren', icoon: '🟧', naam: 'Kwadratentoren', tekst: 'Klim met je blokpoppetje, koop kleren.' },
   { type: 'codekraker', icoon: '🔐', naam: 'Codekraker', tekst: 'Munten verdienen en elkaars wachtwoord hacken.' },
   { type: 'territorium', icoon: '🖌️', naam: 'Territorium', tekst: 'Juist = even tekenen in je eigen kleur.' },
   { type: 'challenger', icoon: '⚔️', naam: 'Challenger', tekst: 'Eén leerling tegen de hele klas.' },
@@ -69,7 +72,7 @@ const SPELLEN: { type: SpelType; icoon: string; naam: string; tekst: string }[] 
 ];
 
 const BORD_SPELLEN: SpelType[] = ['quizbord', 'vieropeenrij', 'bom'];
-const LIVE_SPELLEN: SpelType[] = ['live', 'escape', 'codekraker', 'challenger', 'touwtrek', 'territorium', 'puzzel', 'grafiekjacht', 'cluedo', 'whodunit'];
+const LIVE_SPELLEN: SpelType[] = ['live', 'kwadratentoren', 'escape', 'codekraker', 'challenger', 'touwtrek', 'territorium', 'puzzel', 'grafiekjacht', 'cluedo', 'whodunit'];
 /** Op de eigen laptop, met een verhaal dat niet bij elke set voorbereid is. */
 const VERHAAL_SPELLEN: SpelType[] = ['cluedo', 'whodunit'];
 const VAK_ICONEN: Partial<Record<string, string>> = { wiskunde: '📐', python: '🐍', ict: '💻', andere: '📚' };
@@ -163,9 +166,9 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   const kanOpLaptops = spel === 'quizbord' || spel === 'vieropeenrij' || spel === 'bom';
   const opLaptops = spel === 'quizbord' ? opLaptopsKeuze : kanOpLaptops;
   const vierDuels = spel === 'vieropeenrij' && vierGroep > 0;
-  const isLive = spel === 'live' || spel === 'escape' || spel === 'whodunit' || spel === 'codekraker' || spel === 'cluedo' || spel === 'territorium' || spel === 'grafiekjacht' || spel === 'puzzel' || spel === 'challenger' || spel === 'touwtrek';
+  const isLive = spel === 'live' || spel === 'escape' || spel === 'whodunit' || spel === 'codekraker' || spel === 'cluedo' || spel === 'territorium' || spel === 'grafiekjacht' || spel === 'puzzel' || spel === 'challenger' || spel === 'touwtrek' || spel === 'kwadratentoren';
   // Escape room en whodunit: elke leerling werkt in eigen tempo.
-  const eigenTempo = spel === 'escape' || spel === 'whodunit' || spel === 'codekraker' || spel === 'cluedo' || spel === 'territorium' || spel === 'grafiekjacht' || spel === 'puzzel';
+  const eigenTempo = spel === 'escape' || spel === 'whodunit' || spel === 'codekraker' || spel === 'kwadratentoren' || spel === 'cluedo' || spel === 'territorium' || spel === 'grafiekjacht' || spel === 'puzzel';
   const zonderSet = spel === 'grafiekjacht';
   const [aantalGrafieken, setAantalGrafieken] = useState(8);
   const [stukjes, setStukjes] = useState(12);
@@ -340,6 +343,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
       const escape = eigenTempo;
       const whodunit = spel === 'whodunit';
       const codekraker = spel === 'codekraker';
+      const kwadratentoren = spel === 'kwadratentoren';
       const cluedo = spel === 'cluedo';
       const territorium = spel === 'territorium';
       const grafiekjacht = spel === 'grafiekjacht';
@@ -380,14 +384,15 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
         namen: Object.keys(namen),
         vrijeNaam: !metNamen || vrijeNaam,
         // Codekraker: de vragen komen steeds opnieuw; nummers vanaf ACTIE_BASIS zijn acties.
-        aantalVragen: codekraker || cluedo || territorium || puzzel || touwtrek || spel === 'escape' || inTeams ? AANTAL_NUMMERS : gekozen.length,
+        aantalVragen: codekraker || kwadratentoren || cluedo || territorium || puzzel || touwtrek || spel === 'escape' || inTeams ? AANTAL_NUMMERS : gekozen.length,
         timer: spelTimer,
         modus: escape || touwtrek ? 'escape' : 'quiz',
         // Grafiekjacht: geen vragen, enkel de punten van de grafieken (het voorschrift blijft hier).
         vragen: grafiekjacht ? [] : escape || touwtrek ? gekozen.map(publiekeVraag) : undefined,
-        wachttijd: spel === 'escape' || spel === 'cluedo' ? strafTijd : grafiekjacht ? 0 : escape ? wachttijd : 0,
+        wachttijd: spel === 'escape' || spel === 'cluedo' ? strafTijd : grafiekjacht || kwadratentoren ? 0 : escape ? wachttijd : 0,
         raadsel: whodunit && spelSet.raadsel ? publiekRaadsel(spelSet.raadsel) : undefined,
         codekraker: codekraker ? { hacken } : undefined,
+        kwadratentoren: kwadratentoren ? { versie: 1 } : undefined,
         cluedo: cluedo ? publiekThema(spelThema) : undefined,
         territorium: territorium ? { versie: 1, seconden: tekenSeconden, ...(kleurplaat ? { modus: 'samen' as const, kleurplaat } : {}) } : undefined,
         grafiekjacht: grafiekjacht ? publiek(doelen) : undefined,
@@ -399,7 +404,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
       // De foto apart, zodat ze maar één keer naar elke laptop gaat.
       if (puzzel) await backend(soort).zetBijlage(server.id, puzzelFoto!);
       const basis = nieuweSessie({
-        spelType: whodunit ? 'whodunit' : codekraker ? 'codekraker' : cluedo ? 'cluedo' : territorium ? 'territorium' : grafiekjacht ? 'grafiekjacht' : puzzel ? 'puzzel' : challenger ? 'challenger' : touwtrek ? 'touwtrek' : escape ? 'escape' : 'live',
+        spelType: whodunit ? 'whodunit' : codekraker ? 'codekraker' : kwadratentoren ? 'kwadratentoren' : cluedo ? 'cluedo' : territorium ? 'territorium' : grafiekjacht ? 'grafiekjacht' : puzzel ? 'puzzel' : challenger ? 'challenger' : touwtrek ? 'touwtrek' : escape ? 'escape' : 'live',
         set: spelSet,
         vragen: gekozen,
         klasNaam: klas?.naam ?? 'zonder klas',
@@ -906,7 +911,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
                     ))}
                   </select>
                 </div>
-              ) : spel === 'grafiekjacht' ? null : (
+              ) : spel === 'grafiekjacht' || spel === 'kwadratentoren' ? null : (
                 <div className="w-48">
                   <label className={labelClass}>{spel === 'whodunit' ? 'Straftijd na een fout' : 'Wachten na fout antwoord'}</label>
                   <select className={inputClass} value={wachttijd} onChange={(e) => setWachttijd(Number(e.target.value))}>
@@ -1159,7 +1164,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
                   </Notice>
                 )}
               </>
-            ) : spel === 'escape' || spel === 'challenger' || spel === 'touwtrek' ? null : (
+            ) : spel === 'escape' || spel === 'challenger' || spel === 'touwtrek' || spel === 'kwadratentoren' ? null : (
               <>
                 <label className="flex items-center gap-2">
                   <input type="checkbox" checked={snelheidsbonus && timer !== null} disabled={timer === null} onChange={(e) => setSnelheidsbonus(e.target.checked)} />

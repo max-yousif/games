@@ -138,7 +138,7 @@ export interface CluedoOplossing {
   wapen: string;
 }
 
-export type SpelType = 'quizbord' | 'vieropeenrij' | 'bom' | 'live' | 'escape' | 'whodunit' | 'codekraker' | 'cluedo' | 'territorium' | 'grafiekjacht' | 'puzzel' | 'challenger' | 'touwtrek';
+export type SpelType = 'quizbord' | 'vieropeenrij' | 'bom' | 'live' | 'escape' | 'whodunit' | 'codekraker' | 'cluedo' | 'territorium' | 'grafiekjacht' | 'puzzel' | 'challenger' | 'touwtrek' | 'kwadratentoren';
 
 export interface Team {
   naam: string;

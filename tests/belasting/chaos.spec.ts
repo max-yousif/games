@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs';
 
 /**
  * Belastingstest met "onnozele" leerlingen, voor elk live spel. Instellingen via omgeving:
- *   SPEL        codekraker | escape | detectivezaak | territorium | puzzel | grafiekjacht | whodunit | quiz | challenger | touwtrek | vierduel
+ *   SPEL        codekraker | escape | detectivezaak | territorium | puzzel | grafiekjacht | whodunit | quiz | challenger | touwtrek | vierduel | kwadratentoren
  *   ZELF        1 = de leerlingen kiezen zelf hun team (touwtrek, vierduel), na 20 s vult het bord de rest aan
  *   LEERLINGEN  aantal leerlingen (standaard 5)
  *   MINUTEN     duur (standaard 1)
@@ -237,6 +237,7 @@ async function zetKlaar(page: Page) {
     challenger: 'Challenger',
     touwtrek: 'Touwtrekken',
     vierduel: 'Vier op een rij',
+    kwadratentoren: 'Kwadratentoren',
   };
   if (!naam[SPEL]) throw new Error(`Onbekend spel: ${SPEL}`);
   // Vaste testsets, onafhankelijk van wat er in het account staat.
@@ -244,7 +245,7 @@ async function zetKlaar(page: Page) {
   else if (SPEL === 'whodunit') await testset('whodunit-set.json');
   // Quiz en challenger: alle soorten vragen (meerkeuze, open, invullen, koppelen ...).
   else if (SPEL === 'quiz' || SPEL === 'challenger') await testset('quiz-set.json');
-  else if (['codekraker', 'detectivezaak', 'territorium', 'puzzel', 'touwtrek', 'vierduel'].includes(SPEL)) await testset('codekraker-set.json');
+  else if (['codekraker', 'detectivezaak', 'territorium', 'puzzel', 'touwtrek', 'vierduel', 'kwadratentoren'].includes(SPEL)) await testset('codekraker-set.json');
   await page.goto('#/spelen');
   await page.getByRole('button', { name: naam[SPEL], exact: true }).click();
   await zonderKlas();

@@ -98,6 +98,8 @@ export interface LiveSessie {
   raadsel?: PubliekRaadsel | null;
   /** Codekraker (escape-modus): de instellingen. */
   codekraker?: CodekrakerInstellingen | null;
+  /** Kwadratentoren (escape-modus). */
+  kwadratentoren?: { versie: 1 } | null;
   /** Cluedo (escape-modus): het thema, zonder oplossing. */
   cluedo?: CluedoThema | null;
   /** Territorium (escape-modus): ingesteld = dit spel. */
@@ -245,6 +247,7 @@ export interface LiveBackend {
     wachttijd?: number;
     raadsel?: PubliekRaadsel;
     codekraker?: CodekrakerInstellingen;
+    kwadratentoren?: { versie: 1 };
     cluedo?: CluedoThema;
     territorium?: { versie: 1; seconden?: number; modus?: TerritoriumModus; kleurplaat?: string };
     grafiekjacht?: GrafiekjachtPubliek;

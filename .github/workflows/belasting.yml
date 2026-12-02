@@ -14,7 +14,7 @@ on:
         description: Spel
         type: choice
         default: codekraker
-        options: [codekraker, escape, detectivezaak, territorium, puzzel, grafiekjacht, whodunit, quiz, challenger, touwtrek, vierduel]
+        options: [codekraker, escape, detectivezaak, territorium, puzzel, grafiekjacht, whodunit, quiz, challenger, touwtrek, vierduel, kwadratentoren]
       leerlingen:
         description: Aantal leerlingen
         default: '25'

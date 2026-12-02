@@ -20,6 +20,7 @@ const SPEL_ICONEN: Record<Sessie['spelType'], string> = {
   escape: '🗝️',
   whodunit: '🕵️',
   codekraker: '🔐',
+  kwadratentoren: '🟧',
   cluedo: '🔎',
   territorium: '🖌️',
   grafiekjacht: '📈',
