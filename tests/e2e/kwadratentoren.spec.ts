@@ -23,7 +23,7 @@ test('kwadratentoren: klimmen, checkpoints op de kwadraten, vallen, kleren kopen
   // Vier keer juist: platform 4 = 2², een checkpoint. Munten: 4 + 1 (checkpoint 1) + 2 (checkpoint 4).
   for (const h of [1, 2, 3, 4]) await antwoord(anna, '4', h);
   await expect(anna.locator('[data-feedback]')).toContainText('Checkpoint 4 = 2²');
-  await expect(anna.locator('[data-munten]')).toHaveText('🪙 7');
+  await expect(anna.locator('[data-munten]')).toHaveText('🥕 7');
 
   // Fout op een checkpoint: niet lager dan het checkpoint; het juiste antwoord staat erbij.
   await antwoord(anna, '5', 4);
@@ -33,11 +33,16 @@ test('kwadratentoren: klimmen, checkpoints op de kwadraten, vallen, kleren kopen
   await antwoord(anna, '4', 6);
   await antwoord(anna, '5', 4);
 
-  // Een pet kopen (3 munten) en meteen dragen; te dure dingen kan je niet kopen.
-  await expect(anna.locator('[data-item="hoed-kroon"]')).toBeDisabled();
-  await anna.locator('[data-item="hoed-pet"]').click();
-  await expect(anna.locator('[data-item="hoed-pet"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(anna.locator('[data-munten]')).toHaveText('🪙 6');
+  // Een π-hoed kopen (3 wortels) en meteen dragen; sommige dingen pas vanaf een checkpoint.
+  await expect(anna.locator('[data-item="hoed-laurier"]')).toBeDisabled();
+  await expect(anna.locator('[data-item="hoed-laurier"]')).toContainText('🔒 vanaf 25');
+  await anna.locator('[data-item="hoed-pi"]').click();
+  await expect(anna.locator('[data-item="hoed-pi"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(anna.locator('[data-munten]')).toHaveText('🥕 6');
+
+  // Een titel onder de naam, ook op het bord.
+  await anna.locator('[data-item="titel-strijdig"]').click();
+  await expect(anna.locator('[data-munten]')).toHaveText('🥕 4');
 
   // Bert één keer fout op de grond: blijft op de grond.
   await antwoord(bert, '5', 0);
@@ -46,6 +51,7 @@ test('kwadratentoren: klimmen, checkpoints op de kwadraten, vallen, kleren kopen
   await expect(page.locator('[data-platform="4"] svg[aria-label="Anna"]')).toBeVisible();
   await expect(page.locator('[data-platform="0"] svg[aria-label="Bert"]')).toBeVisible();
   await expect(page.locator('[data-top] li').first()).toContainText('Anna');
+  await expect(page.locator('[data-top] li').first()).toContainText('↯');
   if (process.env.SCHERMAFDRUK) {
     await page.screenshot({ path: process.env.SCHERMAFDRUK.replace('.png', '-bord.png') });
     await anna.screenshot({ path: process.env.SCHERMAFDRUK.replace('.png', '-leerling.png') });

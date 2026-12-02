@@ -6,8 +6,8 @@ import type { Beoordeling, LiveAntwoord } from './types';
 /**
  * Kwadratentoren: elke leerling klimt in eigen tempo met een eigen blokpoppetje. Juist = één platform
  * hoger en een munt; fout = twee platformen terug, maar nooit onder het laatste checkpoint. De
- * checkpoints liggen op de kwadraten (1, 4, 9, 16 ...): wie er voor het eerst komt, krijgt k munten
- * bij k². Met munten koop je kleren voor je poppetje.
+ * checkpoints liggen op de kwadraten (1, 4, 9, 16 ...): wie er voor het eerst komt, krijgt k wortels
+ * bij k² (de munten heten wortels). Met wortels koop je kleren en titels voor je poppetje.
  *
  * Vragen hebben nummers 0, 1, 2 ... (per leerling een eigen volgorde), aankopen nummers vanaf
  * ACTIE_BASIS. Alles is opnieuw te berekenen uit de nagekeken antwoorden, op het bord en op de laptop.
@@ -21,41 +21,48 @@ export const checkpointOnder = (h: number) => (h < 1 ? 0 : Math.floor(Math.sqrt(
 export const volgendCheckpoint = (h: number) => (Math.floor(Math.sqrt(Math.max(0, h))) + 1) ** 2;
 export const isCheckpoint = (h: number) => h > 0 && Number.isInteger(Math.sqrt(h));
 
-export type Plek = 'hoed' | 'gezicht' | 'shirt' | 'broek' | 'huisdier' | 'spoor';
+export type Plek = 'hoed' | 'gezicht' | 'shirt' | 'huisdier' | 'spoor' | 'titel';
 export interface Item {
   id: string;
   plek: Plek;
   naam: string;
+  /** Prijs in wortels. */
   prijs: number;
+  /** Pas te koop vanaf dit checkpoint. */
+  vanaf?: number;
+  /** Titels: de tekst onder je naam. */
+  tekst?: string;
 }
 
-/** De winkel (eigen ontwerpen). */
+/** De winkel (eigen ontwerpen, met grapjes uit de wiskunde- en informaticales). */
 export const WINKEL: Item[] = [
-  { id: 'shirt-rood', plek: 'shirt', naam: 'Rood shirt', prijs: 1 },
-  { id: 'shirt-groen', plek: 'shirt', naam: 'Groen shirt', prijs: 1 },
-  { id: 'shirt-paars', plek: 'shirt', naam: 'Paars shirt', prijs: 1 },
-  { id: 'shirt-goud', plek: 'shirt', naam: 'Gouden shirt', prijs: 8 },
-  { id: 'broek-zwart', plek: 'broek', naam: 'Zwarte broek', prijs: 1 },
-  { id: 'broek-jeans', plek: 'broek', naam: 'Jeans', prijs: 2 },
-  { id: 'broek-camo', plek: 'broek', naam: 'Camouflage', prijs: 4 },
-  { id: 'gezicht-cool', plek: 'gezicht', naam: 'Zonnebril', prijs: 3 },
-  { id: 'gezicht-wow', plek: 'gezicht', naam: 'Verbaasd', prijs: 2 },
-  { id: 'gezicht-boos', plek: 'gezicht', naam: 'Vastberaden', prijs: 2 },
-  { id: 'gezicht-oog', plek: 'gezicht', naam: 'Cycloop', prijs: 5 },
-  { id: 'hoed-pet', plek: 'hoed', naam: 'Pet', prijs: 3 },
-  { id: 'hoed-koptelefoon', plek: 'hoed', naam: 'Koptelefoon', prijs: 5 },
-  { id: 'hoed-kegel', plek: 'hoed', naam: 'Verkeerskegel', prijs: 4 },
-  { id: 'hoed-tovenaar', plek: 'hoed', naam: 'Tovenaarshoed', prijs: 7 },
-  { id: 'hoed-pi', plek: 'hoed', naam: 'π-hoed', prijs: 9 },
-  { id: 'hoed-kroon', plek: 'hoed', naam: 'Kroon', prijs: 12 },
-  { id: 'huisdier-kubus', plek: 'huisdier', naam: 'Kubusje', prijs: 4 },
-  { id: 'huisdier-eend', plek: 'huisdier', naam: 'Eendje', prijs: 6 },
-  { id: 'huisdier-robot', plek: 'huisdier', naam: 'Robotje', prijs: 8 },
-  { id: 'spoor-sterren', plek: 'spoor', naam: 'Sterren', prijs: 5 },
-  { id: 'spoor-vuur', plek: 'spoor', naam: 'Vuur', prijs: 8 },
-  { id: 'spoor-regenboog', plek: 'spoor', naam: 'Regenboog', prijs: 10 },
+  { id: 'hoed-pi', plek: 'hoed', naam: 'π-hoed', prijs: 3 },
+  { id: 'hoed-laurier', plek: 'hoed', naam: 'Laurierkrans van Pythagoras', prijs: 5, vanaf: 25 },
+  { id: 'hoed-kroon', plek: 'hoed', naam: 'Maximaal-kroon', prijs: 16, vanaf: 16 },
+  { id: 'gezicht-sinus', plek: 'gezicht', naam: 'Sinusglimlach', prijs: 2 },
+  { id: 'gezicht-sigma', plek: 'gezicht', naam: 'Σ-blik', prijs: 4 },
+  { id: 'gezicht-oneindig', plek: 'gezicht', naam: '∞-bril', prijs: 8 },
+  { id: 'shirt-print', plek: 'shirt', naam: 'print("Hello, World!")', prijs: 1 },
+  { id: 'shirt-pythagoras', plek: 'shirt', naam: 'a² + b² = c²', prijs: 5 },
+  { id: 'shirt-sinus', plek: 'shirt', naam: 'Sinusgolf', prijs: 2 },
+  { id: 'shirt-67', plek: 'shirt', naam: '√4489', prijs: 6 },
+  { id: 'shirt-absolute', plek: 'shirt', naam: 'ABSOLUTE YOUSIF', prijs: 10, vanaf: 16 },
+  { id: 'huisdier-python', plek: 'huisdier', naam: 'Python', prijs: 4 },
+  { id: 'huisdier-bug', plek: 'huisdier', naam: 'Bugje', prijs: 2 },
+  { id: 'spoor-sinus', plek: 'spoor', naam: 'Sinusgolf', prijs: 5 },
+  { id: 'spoor-fibonacci', plek: 'spoor', naam: 'Fibonacci-spiraal', prijs: 8 },
+  { id: 'spoor-pi', plek: 'spoor', naam: 'π-cijfers', prijs: 3 },
+  { id: 'spoor-matrix', plek: 'spoor', naam: 'Matrix-regen', prijs: 13 },
+  { id: 'titel-strijdig', plek: 'titel', naam: 'Strijdig!', prijs: 2, tekst: '↯' },
+  { id: 'titel-sigma', plek: 'titel', naam: 'Sigma', prijs: 3, tekst: 'Σ Sigma' },
+  { id: 'titel-qed', plek: 'titel', naam: 'QED', prijs: 4, tekst: '∎ QED' },
+  { id: 'titel-aura', plek: 'titel', naam: 'Aura', prijs: 7, tekst: '✨ Aura +√1000' },
+  { id: 'titel-demax', plek: 'titel', naam: 'De max', prijs: 9, vanaf: 9, tekst: '😎 De max' },
+  { id: 'titel-maximaal', plek: 'titel', naam: 'Maximaal', prijs: 16, vanaf: 36, tekst: '👑 Maximaal' },
 ];
 export const itemVan = (id: string) => WINKEL.find((i) => i.id === id);
+/** De titel onder de naam (of niets). */
+export const titelVan = (d: Uitrusting) => (d.titel ? itemVan(d.titel)?.tekst : undefined);
 
 export type Uitrusting = Partial<Record<Plek, string>>;
 
@@ -110,7 +117,7 @@ export function koop(k: Klimmer, id: string): Klimmer | null {
   const item = itemVan(id);
   if (!item) return null;
   if (k.bezit.includes(id)) return { ...k, draagt: { ...k.draagt, [item.plek]: k.draagt[item.plek] === id ? undefined : id } };
-  if (k.munten < item.prijs) return null;
+  if (k.munten < item.prijs || (item.vanaf && k.hoogste < item.vanaf)) return null;
   return { ...k, munten: k.munten - item.prijs, bezit: [...k.bezit, id], draagt: { ...k.draagt, [item.plek]: id } };
 }
 

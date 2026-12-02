@@ -21,7 +21,7 @@ Stack: React 19 + TypeScript + Vite + Tailwind 4, Vitest (unit, `tests/`), Playw
 
 ## Privacy en veiligheid
 
-- Nooit namen van leerlingen of echte leerkrachten in de repo (ook niet in tests of fixtures).
+- Nooit namen van leerlingen of echte leerkrachten in de repo (ook niet in tests of fixtures). Uitzondering (op vraag van de leerkracht): de woordspelingen met "Max" en "Yousif" in de Kwadratentoren (Maximaal, De max, ABSOLUTE YOUSIF).
 - Nooit de Supabase service_role/secret key; enkel de publieke anon key.
 - Nooit wachtwoorden in code of chat (het gastwachtwoord staat enkel in het GitHub-secret).
 - Lokale gegevens horen bij één account (`games.v1.eigenaar`): niets mag van het ene account naar het andere lekken.

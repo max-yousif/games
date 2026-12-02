@@ -5,16 +5,16 @@ import { speel } from '../lib/geluid';
 import { Blokje } from './Blokje';
 import { ACTIE_BASIS, vraagIndex } from './codekraker';
 import { Beantwoord, foutTekst } from './Invoer';
-import { basisUiterlijk, checkpointOnder, isCheckpoint, juistBij, klimmerUit, volgendCheckpoint, WINKEL, type Plek } from './kwadratentoren';
+import { basisUiterlijk, checkpointOnder, isCheckpoint, juistBij, klimmerUit, titelVan, volgendCheckpoint, WINKEL, type Plek } from './kwadratentoren';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 
 const PLEKKEN: { plek: Plek; naam: string }[] = [
   { plek: 'hoed', naam: '🎩 Hoeden' },
   { plek: 'gezicht', naam: '😎 Gezichten' },
   { plek: 'shirt', naam: '👕 Shirts' },
-  { plek: 'broek', naam: '👖 Broeken' },
-  { plek: 'huisdier', naam: '🐤 Huisdieren' },
+  { plek: 'huisdier', naam: '🐍 Huisdieren' },
   { plek: 'spoor', naam: '✨ Sporen' },
+  { plek: 'titel', naam: '🏷️ Titels' },
 ];
 
 /** Kwadratentoren op de laptop: het eigen poppetje, de vraag en de winkel. */
@@ -88,13 +88,14 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
       {/* Het eigen poppetje in de toren */}
       <div className="flex flex-col items-center gap-2 rounded-2xl bg-gradient-to-b from-sky-300 to-orange-200 p-4 shadow-sm" data-klimmer>
         <div className="flex w-full justify-between text-lg font-bold">
-          <span data-munten>🪙 {k.munten}</span>
+          <span data-munten>🥕 {k.munten}</span>
           {plaats > 0 && <span>#{plaats}</span>}
         </div>
         <Ladder hoogte={k.hoogte} />
         <span key={sleutel} className="inline-block">
           <Blokje {...uiterlijk} draagt={k.draagt} hoogte={140} beweging={beweging} />
         </span>
+        {titelVan(k.draagt) && <span className="rounded-full bg-slate-900 px-3 py-0.5 text-sm font-bold text-white">{titelVan(k.draagt)}</span>}
         <div className="w-full rounded-lg border-b-8 border-slate-500 bg-white/80 py-1 text-center text-xl font-black" data-platform-nu>
           Platform {k.hoogte}
         </div>
@@ -110,8 +111,8 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
           <div className={`rounded-xl px-4 py-2 text-lg font-semibold ${laatste.juist ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-900'}`} data-feedback>
             {laatste.juist
               ? k.laatste.soort === 'checkpoint'
-                ? `🚩 Checkpoint ${k.laatste.naar} = ${Math.sqrt(k.laatste.naar)}²! +${1 + Math.sqrt(k.laatste.naar)} munten`
-                : '✓ Juist! Een platform hoger. +1 munt'
+                ? `🚩 Checkpoint ${k.laatste.naar} = ${Math.sqrt(k.laatste.naar)}²! +1 en √${k.laatste.naar} = ${Math.sqrt(k.laatste.naar)} wortels extra`
+                : '✓ Juist! Een platform hoger. +1 wortel'
               : k.laatste.naar === k.laatste.van
                 ? `✗ Fout, maar je checkpoint houdt je op platform ${k.laatste.naar}.`
                 : `✗ Fout: je valt naar platform ${k.laatste.naar}.`}
@@ -141,7 +142,7 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
       <div className="rounded-2xl bg-surface p-3 shadow-sm" data-winkel>
         <div className="mb-2 flex items-baseline justify-between">
           <h2 className="text-lg font-bold">🛒 Winkel</h2>
-          <span className="font-bold">🪙 {k.munten}</span>
+          <span className="font-bold">🥕 {k.munten}</span>
         </div>
         <div className="max-h-[32rem] space-y-2 overflow-y-auto pr-1">
           {PLEKKEN.map(({ plek, naam }) => (
@@ -151,7 +152,8 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
                 {WINKEL.filter((i) => i.plek === plek).map((i) => {
                   const heb = k.bezit.includes(i.id);
                   const aan = k.draagt[plek] === i.id;
-                  const kan = heb || k.munten >= i.prijs;
+                  const slot = !heb && i.vanaf !== undefined && k.hoogste < i.vanaf;
+                  const kan = heb || (k.munten >= i.prijs && !slot);
                   return (
                     <button
                       key={i.id}
@@ -162,10 +164,10 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
                       data-item={i.id}
                       aria-pressed={aan}
                     >
-                      <Blokje {...uiterlijk} draagt={{ ...k.draagt, [plek]: i.id }} hoogte={30} />
+                      {i.tekst ? <span className="shrink-0 text-base">{i.tekst.split(' ')[0]}</span> : <Blokje {...uiterlijk} draagt={{ ...k.draagt, [plek]: i.id }} hoogte={30} />}
                       <span className="min-w-0 flex-1 leading-tight">
                         <span className="block truncate font-semibold">{i.naam}</span>
-                        <span className="text-slate-500">{aan ? '✓ aan' : heb ? 'aandoen' : `🪙 ${i.prijs}`}</span>
+                        <span className="text-slate-500">{aan ? '✓ aan' : heb ? 'aandoen' : slot ? `🔒 vanaf ${i.vanaf}` : `🥕 ${i.prijs}`}</span>
                       </span>
                     </button>
                   );

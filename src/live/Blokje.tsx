@@ -1,36 +1,37 @@
 import type { Uitrusting } from './kwadratentoren';
 
-const SHIRTS: Record<string, string> = { 'shirt-rood': '#ef4444', 'shirt-groen': '#22c55e', 'shirt-paars': '#8b5cf6', 'shirt-goud': '#f5b301' };
-const BROEKEN: Record<string, string> = { 'broek-zwart': '#111827', 'broek-jeans': '#2f5fb3', 'broek-camo': '#4d6b2f' };
+const SHIRTS: Record<string, string> = { 'shirt-absolute': '#0a0a0a', 'shirt-print': '#1e293b', 'shirt-pythagoras': '#f8fafc', 'shirt-sinus': '#0ea5e9', 'shirt-67': '#7c3aed' };
 
-/** Een blokpoppetje (eigen ontwerp): huid, shirt, broek en wat je in de winkel kocht. */
+/** Een blokpoppetje (eigen ontwerp): huid, shirt en wat je in de winkel kocht. */
 export function Blokje({ huid, shirt, draagt = {}, hoogte = 64, beweging, titel }: { huid: string; shirt: string; draagt?: Uitrusting; hoogte?: number; beweging?: 'spring' | 'val' | null; titel?: string }) {
   const s = (draagt.shirt && SHIRTS[draagt.shirt]) || shirt;
-  const b = (draagt.broek && BROEKEN[draagt.broek]) || '#334155';
   const breedte = (hoogte * 72) / 84;
   return (
     <svg width={breedte} height={hoogte} viewBox="-12 -16 72 84" className={beweging === 'spring' ? 'blok-spring' : beweging === 'val' ? 'blok-val' : undefined} role="img" aria-label={titel}>
       {titel && <title>{titel}</title>}
       <Spoor id={draagt.spoor} />
       {/* Benen */}
-      <rect x="11" y="44" width="8.5" height="20" rx="1.5" fill={b} />
-      <rect x="20.5" y="44" width="8.5" height="20" rx="1.5" fill={b} />
-      {draagt.broek === 'broek-camo' && (
-        <g fill="#2f4a1c">
-          <rect x="12" y="48" width="4" height="3" />
-          <rect x="22" y="53" width="5" height="3" />
-          <rect x="14" y="57" width="3" height="4" />
+      <rect x="11" y="44" width="8.5" height="20" rx="1.5" fill="#334155" />
+      <rect x="20.5" y="44" width="8.5" height="20" rx="1.5" fill="#334155" />
+      {/* Armen en handen (met het ABSOLUTE-shirt: de armen in de lucht) */}
+      {draagt.shirt === 'shirt-absolute' ? (
+        <g>
+          <rect x="2" y="24" width="8" height="15" rx="1.5" fill={s} transform="rotate(150 6 26)" />
+          <rect x="30" y="24" width="8" height="15" rx="1.5" fill={s} transform="rotate(-150 34 26)" />
+          <rect x="2" y="38" width="8" height="6" rx="1.5" fill={huid} transform="rotate(150 6 26)" />
+          <rect x="30" y="38" width="8" height="6" rx="1.5" fill={huid} transform="rotate(-150 34 26)" />
+        </g>
+      ) : (
+        <g>
+          <rect x="2" y="24" width="8" height="15" rx="1.5" fill={s} />
+          <rect x="30" y="24" width="8" height="15" rx="1.5" fill={s} />
+          <rect x="2" y="38" width="8" height="6" rx="1.5" fill={huid} />
+          <rect x="30" y="38" width="8" height="6" rx="1.5" fill={huid} />
         </g>
       )}
-      {draagt.broek === 'broek-jeans' && <line x1="20" y1="44" x2="20" y2="50" stroke="#a5c4f3" strokeWidth="1" />}
-      {/* Armen en handen */}
-      <rect x="2" y="24" width="8" height="15" rx="1.5" fill={s} />
-      <rect x="30" y="24" width="8" height="15" rx="1.5" fill={s} />
-      <rect x="2" y="38" width="8" height="6" rx="1.5" fill={huid} />
-      <rect x="30" y="38" width="8" height="6" rx="1.5" fill={huid} />
       {/* Romp */}
-      <rect x="10" y="24" width="20" height="21" rx="1.5" fill={s} />
-      {draagt.shirt === 'shirt-goud' && <path d="M14 30 l3 3 3-3 3 3 3-3" stroke="#fff6c8" strokeWidth="1.5" fill="none" />}
+      <rect x="10" y="24" width="20" height="21" rx="1.5" fill={s} stroke={draagt.shirt === 'shirt-pythagoras' ? '#cbd5e1' : 'none'} strokeWidth="0.6" />
+      <ShirtPrint id={draagt.shirt} />
       {/* Hoofd */}
       <rect x="9" y="2" width="22" height="21" rx="2.5" fill={huid} stroke="#00000022" />
       <Gezicht id={draagt.gezicht} />
@@ -40,38 +41,85 @@ export function Blokje({ huid, shirt, draagt = {}, hoogte = 64, beweging, titel 
   );
 }
 
+function ShirtPrint({ id }: { id?: string }) {
+  switch (id) {
+    case 'shirt-print':
+      return (
+        <text x="20" y="37" textAnchor="middle" fontSize="8" fontWeight="bold" fontFamily="monospace" fill="#4ade80">
+          &gt;_
+        </text>
+      );
+    case 'shirt-pythagoras':
+      // Een rechthoekige driehoek met de vierkanten op de zijden; de schuine zijde in het rood.
+      return (
+        <g strokeWidth="0.8">
+          <path d="M15 40 h7 v-5 z" fill="none" stroke="#0f172a" />
+          <path d="M15 40 L22 35" stroke="#dc2626" strokeWidth="1.2" />
+          <rect x="15" y="40" width="7" height="3" fill="#93c5fd" />
+          <rect x="22" y="35" width="3" height="5" fill="#fca5a5" />
+          <text x="20" y="31" textAnchor="middle" fontSize="4.2" fontWeight="bold" fill="#0f172a">
+            a²+b²=c²
+          </text>
+        </g>
+      );
+    case 'shirt-sinus':
+      return <path d="M10 33 q2.5 -4 5 0 t5 0 t5 0 t5 0" stroke="#fff" strokeWidth="1.6" fill="none" />;
+    case 'shirt-absolute':
+      // Zwart-wit, met een figuurtje dat de armen juichend in de lucht steekt.
+      return (
+        <g fill="#fff" fontWeight="900" textAnchor="middle" fontFamily="Impact, Arial Black, sans-serif">
+          <text x="20" y="28.6" fontSize="3" textLength="18" lengthAdjust="spacingAndGlyphs">
+            ABSOLUTE
+          </text>
+          <text x="20" y="32.6" fontSize="3.4" textLength="14" lengthAdjust="spacingAndGlyphs">
+            YOUSIF
+          </text>
+          <g stroke="#fff" strokeWidth="0.8" strokeLinecap="round" fill="none">
+            <circle cx="20" cy="36.2" r="1.3" fill="#fff" />
+            <path d="M20 37.5 v3.8 M20 41.3 l-1.5 2.4 M20 41.3 l1.5 2.4 M20 38.4 l-2.6 -3 M20 38.4 l2.6 -3" />
+          </g>
+        </g>
+      );
+    case 'shirt-67':
+      return (
+        <text x="20" y="37" textAnchor="middle" fontSize="5.6" fontWeight="bold" fill="#fde047">
+          √4489
+        </text>
+      );
+    default:
+      return null;
+  }
+}
+
 function Gezicht({ id }: { id?: string }) {
-  if (id === 'gezicht-cool')
+  if (id === 'gezicht-sinus')
     return (
       <g>
-        <rect x="11.5" y="9" width="17" height="5" rx="1.5" fill="#111827" />
-        <rect x="13" y="10" width="4" height="1.5" fill="#64748b" />
+        <rect x="14" y="9.5" width="3" height="3.5" rx="0.5" fill="#111827" />
+        <rect x="23" y="9.5" width="3" height="3.5" rx="0.5" fill="#111827" />
+        <path d="M13 17 q1.75 -2.5 3.5 0 t3.5 0 t3.5 0 t3.5 0" stroke="#111827" strokeWidth="1.4" fill="none" />
+      </g>
+    );
+  if (id === 'gezicht-sigma')
+    return (
+      <g>
+        <text x="15.5" y="14.5" textAnchor="middle" fontSize="7" fontWeight="bold" fill="#111827">
+          Σ
+        </text>
+        <text x="24.5" y="14.5" textAnchor="middle" fontSize="7" fontWeight="bold" fill="#111827">
+          Σ
+        </text>
+        <path d="M16 18.5 h8" stroke="#111827" strokeWidth="1.5" />
+      </g>
+    );
+  if (id === 'gezicht-oneindig')
+    return (
+      <g>
+        <circle cx="15.5" cy="11.5" r="3.8" fill="#bae6fd" stroke="#0f172a" strokeWidth="1.4" />
+        <circle cx="24.5" cy="11.5" r="3.8" fill="#bae6fd" stroke="#0f172a" strokeWidth="1.4" />
+        <circle cx="15.5" cy="11.5" r="1" fill="#0f172a" />
+        <circle cx="24.5" cy="11.5" r="1" fill="#0f172a" />
         <path d="M15 18 q5 3 10 0" stroke="#111827" strokeWidth="1.5" fill="none" />
-      </g>
-    );
-  if (id === 'gezicht-wow')
-    return (
-      <g fill="#111827">
-        <circle cx="15" cy="11" r="2" />
-        <circle cx="25" cy="11" r="2" />
-        <ellipse cx="20" cy="18" rx="2.2" ry="2.6" />
-      </g>
-    );
-  if (id === 'gezicht-boos')
-    return (
-      <g>
-        <path d="M12.5 8 l5 2 M27.5 8 l-5 2" stroke="#111827" strokeWidth="1.6" />
-        <rect x="14" y="11" width="3" height="3" fill="#111827" />
-        <rect x="23" y="11" width="3" height="3" fill="#111827" />
-        <path d="M15.5 18.5 h9" stroke="#111827" strokeWidth="1.6" />
-      </g>
-    );
-  if (id === 'gezicht-oog')
-    return (
-      <g>
-        <circle cx="20" cy="11.5" r="4.5" fill="#fff" stroke="#111827" />
-        <circle cx="20" cy="11.5" r="2" fill="#16a34a" />
-        <path d="M16 18.5 q4 2.5 8 0" stroke="#111827" strokeWidth="1.5" fill="none" />
       </g>
     );
   return (
@@ -85,37 +133,6 @@ function Gezicht({ id }: { id?: string }) {
 
 function Hoed({ id }: { id?: string }) {
   switch (id) {
-    case 'hoed-pet':
-      return (
-        <g>
-          <rect x="8.5" y="-1" width="23" height="6" rx="2" fill="#dc2626" />
-          <rect x="22" y="3" width="15" height="3" rx="1.5" fill="#991b1b" />
-        </g>
-      );
-    case 'hoed-koptelefoon':
-      return (
-        <g>
-          <path d="M7 12 V6 a13 10 0 0 1 26 0 V12" stroke="#1f2937" strokeWidth="3" fill="none" />
-          <rect x="4" y="8" width="6" height="9" rx="2" fill="#0ea5e9" />
-          <rect x="30" y="8" width="6" height="9" rx="2" fill="#0ea5e9" />
-        </g>
-      );
-    case 'hoed-kegel':
-      return (
-        <g>
-          <path d="M20 -15 L29 3 H11 Z" fill="#f97316" />
-          <path d="M16.2 -5 h7.6 l1.6 3.2 h-10.8 Z" fill="#fff" />
-          <rect x="8" y="2" width="24" height="3" rx="1" fill="#ea580c" />
-        </g>
-      );
-    case 'hoed-tovenaar':
-      return (
-        <g>
-          <path d="M20 -16 L30 3 H10 Z" fill="#4338ca" />
-          <rect x="6" y="2" width="28" height="3.5" rx="1.5" fill="#312e81" />
-          <path d="M18 -6 l1 2 2 0.3 -1.5 1.4 0.4 2 -1.9-1 -1.9 1 0.4-2 -1.5-1.4 2-0.3z" fill="#fde047" />
-        </g>
-      );
     case 'hoed-pi':
       return (
         <g>
@@ -126,13 +143,30 @@ function Hoed({ id }: { id?: string }) {
           </text>
         </g>
       );
+    case 'hoed-laurier':
+      // Een Griekse lauwerkrans: blaadjes langs beide kanten van het hoofd, tot boven.
+      return (
+        <g fill="#65a30d" stroke="#3f6212" strokeWidth="0.4">
+          {[0, 1, 2, 3, 4, 5].map((i) => {
+            const y = 12 - i * 2.6;
+            const dx = [0, 0.6, 1.6, 3, 4.8, 7][i];
+            return (
+              <g key={i}>
+                <ellipse cx={8 + dx} cy={y} rx="3" ry="1.4" transform={`rotate(${-70 + i * 14} ${8 + dx} ${y})`} />
+                <ellipse cx={32 - dx} cy={y} rx="3" ry="1.4" transform={`rotate(${70 - i * 14} ${32 - dx} ${y})`} />
+              </g>
+            );
+          })}
+        </g>
+      );
     case 'hoed-kroon':
       return (
         <g>
-          <path d="M9 4 V-6 l5 5 6-8 6 8 5-5 V4 Z" fill="#fbbf24" stroke="#b45309" strokeWidth="0.8" />
-          <circle cx="20" cy="0" r="1.6" fill="#dc2626" />
-          <circle cx="13.5" cy="1.5" r="1.1" fill="#2563eb" />
-          <circle cx="26.5" cy="1.5" r="1.1" fill="#16a34a" />
+          <path d="M8 4 V-8 l5 5 7-9 7 9 5-5 V4 Z" fill="#fbbf24" stroke="#b45309" strokeWidth="0.8" />
+          <text x="20" y="2.5" textAnchor="middle" fontSize="5.5" fontWeight="900" fill="#92400e">
+            MAX
+          </text>
+          <circle cx="20" cy="-6" r="1.4" fill="#dc2626" />
         </g>
       );
     default:
@@ -142,33 +176,27 @@ function Hoed({ id }: { id?: string }) {
 
 function Huisdier({ id }: { id?: string }) {
   switch (id) {
-    case 'huisdier-kubus':
+    case 'huisdier-python':
       return (
         <g>
-          <path d="M44 54 l6 -3 6 3 v8 l-6 3 -6 -3z" fill="#22d3ee" stroke="#0e7490" strokeWidth="0.8" />
-          <path d="M44 54 l6 3 6 -3 M50 57 v8" stroke="#0e7490" strokeWidth="0.8" fill="none" />
-          <circle cx="47.5" cy="59" r="0.9" fill="#0f172a" />
-          <circle cx="52.5" cy="59" r="0.9" fill="#0f172a" />
+          <path d="M42 63 q6 0 6 -4 t6 -4 t4 -5" stroke="#16a34a" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+          <path d="M42 63 q6 0 6 -4 t6 -4 t4 -5" stroke="#facc15" strokeWidth="1" strokeDasharray="1.5 2.5" fill="none" />
+          <circle cx="58" cy="49.5" r="2.6" fill="#16a34a" />
+          <circle cx="58.8" cy="48.8" r="0.7" fill="#0f172a" />
+          <path d="M60.5 50 l2 0.4 M60.5 50 l1.8 1.2" stroke="#dc2626" strokeWidth="0.5" />
         </g>
       );
-    case 'huisdier-eend':
+    case 'huisdier-bug':
       return (
         <g>
-          <ellipse cx="50" cy="60" rx="7" ry="4.5" fill="#facc15" />
-          <circle cx="53" cy="53" r="3.5" fill="#facc15" />
-          <path d="M56 53 l3.5 1 -3.5 1z" fill="#f97316" />
-          <circle cx="54" cy="52.2" r="0.8" fill="#0f172a" />
-        </g>
-      );
-    case 'huisdier-robot':
-      return (
-        <g>
-          <rect x="44" y="50" width="12" height="9" rx="1.5" fill="#94a3b8" />
-          <rect x="46" y="59" width="8" height="5" rx="1" fill="#64748b" />
-          <circle cx="47.5" cy="54" r="1.4" fill="#22d3ee" />
-          <circle cx="52.5" cy="54" r="1.4" fill="#22d3ee" />
-          <line x1="50" y1="50" x2="50" y2="46.5" stroke="#64748b" strokeWidth="1" />
-          <circle cx="50" cy="46" r="1.2" fill="#ef4444" />
+          <ellipse cx="50" cy="59" rx="6" ry="5" fill="#dc2626" />
+          <path d="M50 54 v10" stroke="#111827" strokeWidth="0.8" />
+          <circle cx="50" cy="53.5" r="2.4" fill="#111827" />
+          <circle cx="47.5" cy="57.5" r="1" fill="#111827" />
+          <circle cx="52.5" cy="57.5" r="1" fill="#111827" />
+          <circle cx="47.8" cy="61" r="0.9" fill="#111827" />
+          <circle cx="52.2" cy="61" r="0.9" fill="#111827" />
+          <path d="M48.8 51.5 l-1.5 -2.5 M51.2 51.5 l1.5 -2.5" stroke="#111827" strokeWidth="0.6" />
         </g>
       );
     default:
@@ -178,33 +206,45 @@ function Huisdier({ id }: { id?: string }) {
 
 function Spoor({ id }: { id?: string }) {
   switch (id) {
-    case 'spoor-sterren':
+    case 'spoor-sinus':
       return (
-        <g fill="#fde047">
+        <g fill="none" strokeWidth="2" strokeLinecap="round" opacity="0.9">
+          <path d="M-10 52 q5 -8 10 0 t10 0 t10 0 t10 0 t10 0 t10 0" stroke="#22d3ee" />
+          <path d="M-10 58 q5 -8 10 0 t10 0 t10 0 t10 0 t10 0 t10 0" stroke="#a78bfa" />
+        </g>
+      );
+    case 'spoor-fibonacci':
+      // Een gulden spiraal (zoals de Fibonacci-spiraal): elke kwartdraai φ keer groter.
+      return <path d="M48.4 14.0 L48.4 14.0 L48.4 13.9 L48.4 13.9 L48.4 13.8 L48.3 13.8 L48.3 13.7 L48.3 13.7 L48.3 13.6 L48.2 13.6 L48.2 13.5 L48.1 13.5 L48.1 13.5 L48.0 13.4 L47.9 13.4 L47.9 13.4 L47.8 13.4 L47.7 13.4 L47.6 13.4 L47.5 13.5 L47.5 13.5 L47.4 13.6 L47.3 13.6 L47.2 13.7 L47.2 13.8 L47.1 13.9 L47.1 14.0 L47.1 14.1 L47.0 14.2 L47.0 14.3 L47.1 14.5 L47.1 14.6 L47.1 14.7 L47.2 14.9 L47.3 15.0 L47.4 15.1 L47.5 15.2 L47.6 15.3 L47.8 15.4 L48.0 15.5 L48.1 15.5 L48.3 15.5 L48.5 15.6 L48.7 15.5 L48.9 15.5 L49.2 15.4 L49.4 15.3 L49.6 15.2 L49.8 15.0 L50.0 14.8 L50.1 14.6 L50.3 14.4 L50.4 14.1 L50.4 13.8 L50.5 13.5 L50.5 13.2 L50.5 12.8 L50.4 12.5 L50.3 12.2 L50.1 11.8 L49.9 11.5 L49.7 11.2 L49.4 10.9 L49.0 10.6 L48.6 10.4 L48.2 10.2 L47.7 10.0 L47.2 10.0 L46.7 9.9 L46.2 10.0 L45.6 10.1 L45.1 10.3 L44.5 10.5 L44.0 10.8 L43.5 11.2 L43.0 11.7 L42.5 12.3 L42.2 12.9 L41.9 13.6 L41.6 14.4 L41.5 15.2 L41.4 16.0 L41.5 16.9 L41.6 17.8 L41.9 18.7 L42.3 19.6 L42.8 20.4 L43.5 21.3 L44.2 22.1 L45.1 22.8 L46.1 23.4 L47.3 23.9 L48.5 24.3 L49.7 24.5 L51.1 24.6 L52.5 24.6 L54.0 24.3 L55.4 23.9 L56.9 23.3" fill="none" stroke="#f59e0b" strokeWidth="1.8" opacity="0.85" />;
+    case 'spoor-pi':
+      return (
+        <g fontSize="6" fontWeight="bold" fill="#f59e0b" fontFamily="monospace" opacity="0.9">
           {[
-            [-6, 20],
-            [44, 12],
-            [-2, 50],
-            [42, 36],
-            [-8, 36],
-          ].map(([x, y], i) => (
-            <path key={i} transform={`translate(${x} ${y})`} d="M0 -3 l0.9 2 2.1 0.2 -1.6 1.4 0.5 2.1 -1.9 -1.1 -1.9 1.1 0.5-2.1 -1.6-1.4 2.1-0.2z" />
+            ['3', -9, 8],
+            ['1', 44, 4],
+            ['4', -7, 24],
+            ['1', 46, 22],
+            ['5', -10, 40],
+            ['9', 45, 40],
+            ['2', -6, 56],
+            ['6', 47, 58],
+          ].map(([c, x, y], i) => (
+            <text key={i} x={x} y={y}>
+              {c}
+            </text>
           ))}
         </g>
       );
-    case 'spoor-vuur':
+    case 'spoor-matrix':
       return (
-        <g>
-          <path d="M6 66 q-4 -10 3 -16 q-1 6 4 8 q0 -8 6 -12 q-1 8 5 10 q2 -6 6 -7 q-2 8 4 17z" fill="#f97316" opacity="0.85" />
-          <path d="M11 66 q-1 -6 4 -9 q0 5 4 6 q1 -4 4 -5 q-1 5 3 8z" fill="#fde047" />
-        </g>
-      );
-    case 'spoor-regenboog':
-      return (
-        <g fill="none" strokeWidth="2.4" opacity="0.9">
-          {['#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#8b5cf6'].map((k, i) => (
-            <path key={k} d={`M${-8 + i * 2.4} 66 A ${28 - i * 2.4} ${34 - i * 2.4} 0 0 1 ${48 - i * 2.4} 66`} stroke={k} />
-          ))}
+        <g fontSize="5" fontFamily="monospace" fill="#22c55e" opacity="0.85">
+          {[-8, -2, 42, 48].map((x, k) =>
+            [0, 1, 2, 3, 4, 5, 6, 7].map((r) => (
+              <text key={`${k}-${r}`} x={x} y={-8 + r * 9 + k * 3} opacity={1 - r * 0.1}>
+                {(r + k) % 3 ? '1' : '0'}
+              </text>
+            )),
+          )}
         </g>
       );
     default:

@@ -9,7 +9,7 @@ import type { Sessie, Vraag } from '../lib/types';
 import { Blokje } from './Blokje';
 import { ACTIE_BASIS, vraagIndex } from './codekraker';
 import { backend } from './config';
-import { basisUiterlijk, isCheckpoint, klimmerUit, kwadraatBeoordelingen, rangschik, volgendCheckpoint, type Klimmer } from './kwadratentoren';
+import { basisUiterlijk, isCheckpoint, titelVan, klimmerUit, kwadraatBeoordelingen, rangschik, volgendCheckpoint, type Klimmer } from './kwadratentoren';
 import { Wachtruimte } from './LiveHost';
 import { beurtenGelijk, schermNaam, synchroniseer } from './logic';
 import { ReactiesOpBord } from './Reacties';
@@ -282,7 +282,10 @@ function Top({ lijst }: { lijst: Speler[] }) {
         <li key={p.id} className="flex items-center gap-2 rounded-xl bg-surface px-3 py-1 shadow-sm">
           <span className="w-7 text-center font-bold text-slate-500">{['🥇', '🥈', '🥉'][i] ?? i + 1}</span>
           <Blokje huid={p.huid} shirt={p.shirt} draagt={p.k.draagt} hoogte={34} />
-          <span className="min-w-0 flex-1 truncate text-lg font-semibold">{p.naam}</span>
+          <span className="min-w-0 flex-1 truncate text-lg font-semibold">
+            {p.naam}
+            {titelVan(p.k.draagt) && <span className="ml-2 rounded-full bg-slate-900 px-2 py-0.5 text-xs font-bold text-white">{titelVan(p.k.draagt)}</span>}
+          </span>
           <span className="font-mono text-lg font-bold">{p.k.hoogte}</span>
         </li>
       ))}
@@ -304,6 +307,7 @@ function Einde({ sessie, lijst, onAfsluiten, onBewaar, onVerwijder }: { sessie: 
                 <div key={i} className="pop flex w-52 flex-col items-center" style={{ animationDelay: `${(2 - i) * 0.15}s` }}>
                   <Blokje huid={lijst[i].huid} shirt={lijst[i].shirt} draagt={lijst[i].k.draagt} hoogte={i === 0 ? 150 : 115} />
                   <div className="mt-1 text-center text-xl font-bold">{lijst[i].naam}</div>
+                  {titelVan(lijst[i].k.draagt) && <div className="rounded-full bg-slate-900 px-3 text-sm font-bold text-white">{titelVan(lijst[i].k.draagt)}</div>}
                   <div className="font-mono text-lg">platform {lijst[i].k.hoogte}</div>
                   <div className={`mt-2 w-full rounded-t-xl bg-amber-400 text-center text-3xl ${['h-28', 'h-20', 'h-12'][i]}`}>{['🥇', '🥈', '🥉'][i]}</div>
                 </div>
