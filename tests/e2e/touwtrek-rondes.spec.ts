@@ -61,7 +61,10 @@ test('touwtrekken: drie teams, drie rondes met telkens een ander duel en een rus
     const uitslag = p.locator('[data-duel-uitslag]');
     await expect(p.getByLabel('Je antwoord').or(uitslag)).toBeVisible();
     if (await uitslag.isVisible()) break;
-    await antwoord(p, '4');
+    // Het duel kan net beslist zijn (de uitslag komt iets later dan het laatste juiste antwoord).
+    const veld = p.getByLabel('Je antwoord');
+    const gelukt = await veld.fill('4', { timeout: 2000 }).then(() => veld.press('Enter', { timeout: 2000 })).then(() => true, () => false);
+    if (!gelukt) continue;
     await expect(p.locator('[data-feedback]', { hasText: 'Juist!' }).or(uitslag)).toBeVisible();
   }
   await expect(r1.teams[v1][0].locator('[data-duel-uitslag]')).toContainText('Verloren');

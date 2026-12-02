@@ -96,6 +96,19 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   }, [standJson, server?.status]);
 
   // Geluid: iemand haalt een nieuw checkpoint.
+  // Wie een nieuw checkpoint haalt, doet zijn dansje (als hij er een kocht).
+  const [dansers, setDansers] = useState<Record<string, number>>({});
+  const vorigeCp = useRef<Record<string, number>>({});
+  useEffect(() => {
+    const nieuw: Record<string, number> = {};
+    for (const p of lijst) {
+      const cp = Math.floor(Math.sqrt(p.k.hoogste));
+      if (vorigeCp.current[p.id] !== undefined && cp > vorigeCp.current[p.id] && p.k.draagt.dans) nieuw[p.id] = Date.now() + 2600;
+      vorigeCp.current[p.id] = cp;
+    }
+    if (Object.keys(nieuw).length) setDansers((d) => ({ ...d, ...nieuw }));
+  }, [lijst]);
+  const dansVan = (p: Speler) => ((dansers[p.id] ?? 0) > nu ? p.k.draagt.dans : null);
   const checkpoints = lijst.reduce((n, p) => n + Math.floor(Math.sqrt(p.k.hoogste)), 0);
   const vorig = useRef(checkpoints);
   useEffect(() => {
@@ -210,7 +223,7 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
             </Button>
           </div>
           <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[1fr_20rem]">
-            <Toren spelers={lijst} />
+            <Toren spelers={lijst} dansVan={dansVan} />
             <Top lijst={lijst} />
           </div>
         </div>
@@ -224,7 +237,7 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
 const PER_VERDIEP = 10;
 
 /** De toren: verdiepingen van 10 platformen (zigzag naar boven), de checkpoints op de kwadraten. */
-function Toren({ spelers }: { spelers: Speler[] }) {
+function Toren({ spelers, dansVan }: { spelers: Speler[]; dansVan: (p: Speler) => string | null | undefined }) {
   const max = Math.max(0, ...spelers.map((p) => p.k.hoogte));
   const top = Math.max(20, Math.ceil(volgendCheckpoint(max + 1) / PER_VERDIEP) * PER_VERDIEP);
   const verdiepen = Array.from({ length: top / PER_VERDIEP }, (_, i) => top / PER_VERDIEP - 1 - i);
@@ -238,7 +251,7 @@ function Toren({ spelers }: { spelers: Speler[] }) {
         return (
           <div key={v} className="grid flex-1 gap-2" style={{ gridTemplateColumns: `repeat(${PER_VERDIEP}, minmax(0, 1fr))` }}>
             {platformen.map((h) => (
-              <Platform key={h} h={h} spelers={op(h)} grootte={grootte} />
+              <Platform key={h} h={h} spelers={op(h)} grootte={grootte} dansVan={dansVan} />
             ))}
           </div>
         );
@@ -253,7 +266,7 @@ function Toren({ spelers }: { spelers: Speler[] }) {
   );
 }
 
-function Platform({ h, spelers, grootte }: { h: number; spelers: Speler[]; grootte: number }) {
+function Platform({ h, spelers, grootte, dansVan }: { h: number; spelers: Speler[]; grootte: number; dansVan: (p: Speler) => string | null | undefined }) {
   const cp = isCheckpoint(h);
   const toon = spelers.slice(0, 4);
   return (
@@ -261,7 +274,7 @@ function Platform({ h, spelers, grootte }: { h: number; spelers: Speler[]; groot
       <div className="flex flex-wrap items-end justify-center">
         {toon.map((p) => (
           <span key={p.id} className="pop -mx-1">
-            <Blokje huid={p.huid} shirt={p.shirt} draagt={p.k.draagt} hoogte={grootte} titel={p.naam} />
+            <Blokje huid={p.huid} shirt={p.shirt} draagt={p.k.draagt} hoogte={grootte} titel={p.naam} dans={dansVan(p)} />
           </span>
         ))}
         {spelers.length > toon.length && <span className="self-center text-sm font-bold text-white drop-shadow">+{spelers.length - toon.length}</span>}

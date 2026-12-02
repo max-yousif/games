@@ -57,6 +57,13 @@ test('kwadratentoren: klimmen, checkpoints op de kwadraten, vallen, kleren kopen
     await anna.screenshot({ path: process.env.SCHERMAFDRUK.replace('.png', '-leerling.png') });
   }
 
+  // Een dansje kopen: bij het volgende checkpoint (9 = 3²) danst het poppetje, ook op het bord.
+  await anna.locator('[data-item="dans-sinus"]').click();
+  await expect(anna.locator('[data-munten]')).toHaveText('🥕 1');
+  for (const h of [5, 6, 7, 8, 9]) await antwoord(anna, '4', h);
+  await expect(page.locator('[data-platform="9"] svg.dans-sinus')).toBeVisible();
+  await expect(anna.locator('[data-klimmer] svg.dans-sinus')).toBeVisible();
+
   await page.getByRole('button', { name: /Beëindigen/ }).click();
   await bevestig(page);
   await expect(page.locator('[data-eindstand] tr').nth(1)).toContainText('Anna');

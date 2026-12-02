@@ -12,10 +12,14 @@ const PLEKKEN: { plek: Plek; naam: string }[] = [
   { plek: 'hoed', naam: '🎩 Hoeden' },
   { plek: 'gezicht', naam: '😎 Gezichten' },
   { plek: 'shirt', naam: '👕 Shirts' },
+  { plek: 'voorwerp', naam: '🍀 Voorwerpen' },
   { plek: 'huisdier', naam: '🐍 Huisdieren' },
   { plek: 'spoor', naam: '✨ Sporen' },
+  { plek: 'dans', naam: '💃 Dansjes (bij een checkpoint)' },
   { plek: 'titel', naam: '🏷️ Titels' },
 ];
+
+const DANS_ICOON: Record<string, string> = { 'dans-sinus': '🌊', 'dans-dab': '💪', 'dans-rondje': '🔄', 'dans-absolute': '🙌' };
 
 /** Kwadratentoren op de laptop: het eigen poppetje, de vraag en de winkel. */
 export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSpel }: { be: LiveBackend; sessie: LiveSessie; antwoorden: LiveAntwoord[]; spelerId: string | null; nieuwSpel: ReactNode }) {
@@ -34,8 +38,13 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
   // Geluid bij een sprong, een val, een checkpoint of een aankoop.
   const sleutel = k.laatste ? `${k.laatste.soort}:${k.laatste.nr}` : '';
   const vorige = useRef(sleutel);
+  // Een nieuw checkpoint: het dansje (als je er een kocht), een paar seconden.
+  const [dansTot, setDansTot] = useState(0);
   useEffect(() => {
-    if (sleutel && sleutel !== vorige.current && k.laatste) speel(k.laatste.soort === 'checkpoint' ? 'fanfare' : k.laatste.soort === 'val' ? 'fout' : 'juist');
+    if (sleutel && sleutel !== vorige.current && k.laatste) {
+      speel(k.laatste.soort === 'checkpoint' ? 'fanfare' : k.laatste.soort === 'val' ? 'fout' : 'juist');
+      if (k.laatste.soort === 'checkpoint') setDansTot(Date.now() + 2600);
+    }
     vorige.current = sleutel;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sleutel]);
@@ -93,7 +102,7 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
         </div>
         <Ladder hoogte={k.hoogte} />
         <span key={sleutel} className="inline-block">
-          <Blokje {...uiterlijk} draagt={k.draagt} hoogte={140} beweging={beweging} />
+          <Blokje {...uiterlijk} draagt={k.draagt} hoogte={140} beweging={beweging} dans={nu < dansTot ? k.draagt.dans : null} />
         </span>
         {titelVan(k.draagt) && <span className="rounded-full bg-slate-900 px-3 py-0.5 text-sm font-bold text-white">{titelVan(k.draagt)}</span>}
         <div className="w-full rounded-lg border-b-8 border-slate-500 bg-white/80 py-1 text-center text-xl font-black" data-platform-nu>
@@ -164,7 +173,13 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
                       data-item={i.id}
                       aria-pressed={aan}
                     >
-                      {i.tekst ? <span className="shrink-0 text-base">{i.tekst.split(' ')[0]}</span> : <Blokje {...uiterlijk} draagt={{ ...k.draagt, [plek]: i.id }} hoogte={30} />}
+                      {i.tekst ? (
+                        <span className="shrink-0 text-base">{i.tekst.split(' ')[0]}</span>
+                      ) : plek === 'dans' ? (
+                        <span className="shrink-0 text-base">{DANS_ICOON[i.id]}</span>
+                      ) : (
+                        <Blokje {...uiterlijk} draagt={{ ...k.draagt, [plek]: i.id }} hoogte={30} />
+                      )}
                       <span className="min-w-0 flex-1 leading-tight">
                         <span className="block truncate font-semibold">{i.naam}</span>
                         <span className="text-slate-500">{aan ? '✓ aan' : heb ? 'aandoen' : slot ? `🔒 vanaf ${i.vanaf}` : `🥕 ${i.prijs}`}</span>

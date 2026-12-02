@@ -21,7 +21,7 @@ export const checkpointOnder = (h: number) => (h < 1 ? 0 : Math.floor(Math.sqrt(
 export const volgendCheckpoint = (h: number) => (Math.floor(Math.sqrt(Math.max(0, h))) + 1) ** 2;
 export const isCheckpoint = (h: number) => h > 0 && Number.isInteger(Math.sqrt(h));
 
-export type Plek = 'hoed' | 'gezicht' | 'shirt' | 'huisdier' | 'spoor' | 'titel';
+export type Plek = 'hoed' | 'gezicht' | 'shirt' | 'voorwerp' | 'huisdier' | 'spoor' | 'dans' | 'titel';
 export interface Item {
   id: string;
   plek: Plek;
@@ -46,13 +46,26 @@ export const WINKEL: Item[] = [
   { id: 'shirt-pythagoras', plek: 'shirt', naam: 'a² + b² = c²', prijs: 5 },
   { id: 'shirt-sinus', plek: 'shirt', naam: 'Sinusgolf', prijs: 2 },
   { id: 'shirt-67', plek: 'shirt', naam: '√4489', prijs: 6 },
+  { id: 'shirt-gonio', plek: 'shirt', naam: 'sin²x + cos²x = 1', prijs: 4 },
+  { id: 'shirt-euler', plek: 'shirt', naam: 'e^(iπ) + 1 = 0', prijs: 9, vanaf: 16 },
   { id: 'shirt-absolute', plek: 'shirt', naam: 'ABSOLUTE YOUSIF', prijs: 10, vanaf: 16 },
+  { id: 'voorwerp-rekenmachine', plek: 'voorwerp', naam: 'Rekenmachine (brengt geluk)', prijs: 7 },
+  { id: 'huisdier-muis', plek: 'huisdier', naam: 'Computermuisje', prijs: 3 },
+  { id: 'huisdier-rubik', plek: 'huisdier', naam: 'Rubikskubus', prijs: 6 },
+  { id: 'huisdier-boom', plek: 'huisdier', naam: 'Pythagorasboompje', prijs: 9, vanaf: 25 },
   { id: 'huisdier-python', plek: 'huisdier', naam: 'Python', prijs: 4 },
   { id: 'huisdier-bug', plek: 'huisdier', naam: 'Bugje', prijs: 2 },
   { id: 'spoor-sinus', plek: 'spoor', naam: 'Sinusgolf', prijs: 5 },
   { id: 'spoor-fibonacci', plek: 'spoor', naam: 'Fibonacci-spiraal', prijs: 8 },
   { id: 'spoor-pi', plek: 'spoor', naam: 'π-cijfers', prijs: 3 },
   { id: 'spoor-matrix', plek: 'spoor', naam: 'Matrix-regen', prijs: 13 },
+  { id: 'dans-sinus', plek: 'dans', naam: 'Sinusdans', prijs: 3 },
+  { id: 'dans-dab', plek: 'dans', naam: 'Dab', prijs: 4 },
+  { id: 'dans-rondje', plek: 'dans', naam: 'Rondje van 360°', prijs: 5 },
+  { id: 'dans-absolute', plek: 'dans', naam: 'ABSOLUTE', prijs: 8, vanaf: 16 },
+  { id: 'titel-snap', plek: 'titel', naam: 'Ik snap het niet', prijs: 2, tekst: '🤔 Ik snap het niet' },
+  { id: 'titel-kennen', plek: 'titel', naam: 'Moeten we dat kennen?', prijs: 2, tekst: '📝 Moeten we dat kennen?' },
+  { id: 'titel-nul', plek: 'titel', naam: 'Bro deelt door 0', prijs: 3, tekst: 'Bro deelt door 0 💀' },
   { id: 'titel-strijdig', plek: 'titel', naam: 'Strijdig!', prijs: 2, tekst: '↯' },
   { id: 'titel-sigma', plek: 'titel', naam: 'Sigma', prijs: 3, tekst: 'Σ Sigma' },
   { id: 'titel-qed', plek: 'titel', naam: 'QED', prijs: 4, tekst: '∎ QED' },

@@ -287,3 +287,99 @@ body {
     animation: none;
   }
 }
+
+/* Kwadratentoren: dansjes bij een checkpoint. */
+@keyframes dans-sinus {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  12.5% {
+    transform: translateY(-10px) rotate(-6deg);
+  }
+  37.5% {
+    transform: translateY(10px) rotate(6deg);
+  }
+  62.5% {
+    transform: translateY(-10px) rotate(-6deg);
+  }
+  87.5% {
+    transform: translateY(10px) rotate(6deg);
+  }
+}
+.dans-sinus {
+  animation: dans-sinus 1.2s ease-in-out 2;
+}
+@keyframes dans-dab {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  20%,
+  80% {
+    transform: translateY(-6px) rotate(-4deg);
+  }
+}
+.dans-dab {
+  animation: dans-dab 1.2s ease-in-out 2;
+  transform-origin: bottom center;
+}
+@keyframes dans-rondje {
+  0% {
+    transform: scaleX(1);
+  }
+  25% {
+    transform: scaleX(0.05);
+  }
+  50% {
+    transform: scaleX(-1);
+  }
+  75% {
+    transform: scaleX(0.05);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+.dans-rondje {
+  animation: dans-rondje 0.8s linear 3;
+}
+@keyframes dans-absolute {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  30%,
+  70% {
+    transform: translateY(-8px) scale(1.06);
+  }
+}
+.dans-absolute {
+  animation: dans-absolute 1.2s ease-in-out 2;
+  transform-origin: bottom center;
+}
+@keyframes dans-flits {
+  0%,
+  20%,
+  40%,
+  100% {
+    opacity: 0;
+  }
+  10%,
+  30% {
+    opacity: 0.85;
+  }
+}
+.dans-flits {
+  animation: dans-flits 1.2s linear 2;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dans-sinus,
+  .dans-dab,
+  .dans-rondje,
+  .dans-absolute,
+  .dans-flits {
+    animation: none;
+  }
+}

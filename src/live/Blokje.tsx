@@ -1,43 +1,63 @@
 import type { Uitrusting } from './kwadratentoren';
 
-const SHIRTS: Record<string, string> = { 'shirt-absolute': '#0a0a0a', 'shirt-print': '#1e293b', 'shirt-pythagoras': '#f8fafc', 'shirt-sinus': '#0ea5e9', 'shirt-67': '#7c3aed' };
+const SHIRTS: Record<string, string> = { 'shirt-gonio': '#fef3c7', 'shirt-euler': '#0f172a', 'shirt-absolute': '#0a0a0a', 'shirt-print': '#1e293b', 'shirt-pythagoras': '#f8fafc', 'shirt-sinus': '#0ea5e9', 'shirt-67': '#7c3aed' };
 
-/** Een blokpoppetje (eigen ontwerp): huid, shirt en wat je in de winkel kocht. */
-export function Blokje({ huid, shirt, draagt = {}, hoogte = 64, beweging, titel }: { huid: string; shirt: string; draagt?: Uitrusting; hoogte?: number; beweging?: 'spring' | 'val' | null; titel?: string }) {
+/** Een blokpoppetje (eigen ontwerp): huid, shirt en wat je in de winkel kocht. Met dans: het dansje van het poppetje. */
+export function Blokje({ huid, shirt, draagt = {}, hoogte = 64, beweging, titel, dans }: { huid: string; shirt: string; draagt?: Uitrusting; hoogte?: number; beweging?: 'spring' | 'val' | null; titel?: string; dans?: string | null }) {
   const s = (draagt.shirt && SHIRTS[draagt.shirt]) || shirt;
   const breedte = (hoogte * 72) / 84;
+  // Armen: hangend, in de lucht (ABSOLUTE) of een dab (allebei schuin naar links omhoog).
+  const [links, rechts] = dans === 'dans-dab' ? [135, 140] : draagt.shirt === 'shirt-absolute' || dans === 'dans-absolute' ? [150, -150] : [0, 0];
+  const dab = dans === 'dans-dab';
+  const rechterArm = (
+    <g transform={`rotate(${rechts} 34 26)`}>
+      <rect x="30" y="24" width="8" height="15" rx="1.5" fill={s} />
+      <rect x="30" y="38" width="8" height="6" rx="1.5" fill={huid} />
+      <Voorwerp id={draagt.voorwerp} />
+    </g>
+  );
+  const klasse = dans ? dans : beweging === 'spring' ? 'blok-spring' : beweging === 'val' ? 'blok-val' : undefined;
   return (
-    <svg width={breedte} height={hoogte} viewBox="-12 -16 72 84" className={beweging === 'spring' ? 'blok-spring' : beweging === 'val' ? 'blok-val' : undefined} role="img" aria-label={titel}>
+    <svg width={breedte} height={hoogte} viewBox="-12 -16 72 84" className={klasse} role="img" aria-label={titel} overflow="visible">
       {titel && <title>{titel}</title>}
+      {dans === 'dans-absolute' && <circle cx="20" cy="24" r="34" fill="#fff" className="dans-flits" />}
       <Spoor id={draagt.spoor} />
       {/* Benen */}
       <rect x="11" y="44" width="8.5" height="20" rx="1.5" fill="#334155" />
       <rect x="20.5" y="44" width="8.5" height="20" rx="1.5" fill="#334155" />
-      {/* Armen en handen (met het ABSOLUTE-shirt: de armen in de lucht) */}
-      {draagt.shirt === 'shirt-absolute' ? (
-        <g>
-          <rect x="2" y="24" width="8" height="15" rx="1.5" fill={s} transform="rotate(150 6 26)" />
-          <rect x="30" y="24" width="8" height="15" rx="1.5" fill={s} transform="rotate(-150 34 26)" />
-          <rect x="2" y="38" width="8" height="6" rx="1.5" fill={huid} transform="rotate(150 6 26)" />
-          <rect x="30" y="38" width="8" height="6" rx="1.5" fill={huid} transform="rotate(-150 34 26)" />
-        </g>
-      ) : (
-        <g>
-          <rect x="2" y="24" width="8" height="15" rx="1.5" fill={s} />
-          <rect x="30" y="24" width="8" height="15" rx="1.5" fill={s} />
-          <rect x="2" y="38" width="8" height="6" rx="1.5" fill={huid} />
-          <rect x="30" y="38" width="8" height="6" rx="1.5" fill={huid} />
-        </g>
-      )}
+      {/* Armen en handen; het voorwerp in de rechterhand */}
+      <g transform={`rotate(${links} 6 26)`}>
+        <rect x="2" y="24" width="8" height="15" rx="1.5" fill={s} />
+        <rect x="2" y="38" width="8" height="6" rx="1.5" fill={huid} />
+      </g>
+      {!dab && rechterArm}
       {/* Romp */}
-      <rect x="10" y="24" width="20" height="21" rx="1.5" fill={s} stroke={draagt.shirt === 'shirt-pythagoras' ? '#cbd5e1' : 'none'} strokeWidth="0.6" />
+      <rect x="10" y="24" width="20" height="21" rx="1.5" fill={s} stroke={draagt.shirt === 'shirt-pythagoras' || draagt.shirt === 'shirt-gonio' ? '#cbd5e1' : 'none'} strokeWidth="0.6" />
       <ShirtPrint id={draagt.shirt} />
-      {/* Hoofd */}
-      <rect x="9" y="2" width="22" height="21" rx="2.5" fill={huid} stroke="#00000022" />
-      <Gezicht id={draagt.gezicht} />
-      <Hoed id={draagt.hoed} />
+      {/* Hoofd (bij een dab schuin, in de elleboog) */}
+      <g transform={dans === 'dans-dab' ? 'rotate(-18 20 22)' : undefined}>
+        <rect x="9" y="2" width="22" height="21" rx="2.5" fill={huid} stroke="#00000022" />
+        <Gezicht id={draagt.gezicht} />
+        <Hoed id={draagt.hoed} />
+      </g>
+      {dab && rechterArm}
       <Huisdier id={draagt.huisdier} />
     </svg>
+  );
+}
+
+function Voorwerp({ id }: { id?: string }) {
+  if (id !== 'voorwerp-rekenmachine') return null;
+  // Een grafische rekenmachine met een parabool op het schermpje (brengt geluk, doet niets).
+  return (
+    <g>
+      <rect x="31" y="37" width="10" height="14" rx="1.2" fill="#334155" stroke="#0f172a" strokeWidth="0.5" />
+      <rect x="32.2" y="38.3" width="7.6" height="4.6" rx="0.4" fill="#bbf7d0" />
+      <path d="M32.8 39 q3.2 6 6.4 0" stroke="#166534" strokeWidth="0.6" fill="none" />
+      <g fill="#cbd5e1">
+        {[0, 1, 2].map((r) => [0, 1, 2].map((c) => <rect key={`${r}${c}`} x={32.4 + c * 2.6} y={44 + r * 2.2} width="1.8" height="1.4" rx="0.3" />))}
+      </g>
+    </g>
   );
 }
 
@@ -79,6 +99,28 @@ function ShirtPrint({ id }: { id?: string }) {
             <path d="M20 37.5 v3.8 M20 41.3 l-1.5 2.4 M20 41.3 l1.5 2.4 M20 38.4 l-2.6 -3 M20 38.4 l2.6 -3" />
           </g>
         </g>
+      );
+    case 'shirt-gonio':
+      return (
+        <g textAnchor="middle" fontWeight="bold" fill="#92400e">
+          <text x="20" y="32" fontSize="3.6" textLength="17" lengthAdjust="spacingAndGlyphs">
+            sin²x+cos²x
+          </text>
+          <text x="20" y="38" fontSize="5">
+            = 1
+          </text>
+        </g>
+      );
+    case 'shirt-euler':
+      // Op één lijn, met iπ echt in de exponent.
+      return (
+        <text x="20.5" y="36" textAnchor="middle" fontFamily="serif" fontWeight="bold" fill="#fbbf24" fontSize="5.2">
+          <tspan fontStyle="italic">e</tspan>
+          <tspan dy="-2.6" fontSize="3.4" fontStyle="italic">
+            iπ
+          </tspan>
+          <tspan dy="2.6"> + 1 = 0</tspan>
+        </text>
       );
     case 'shirt-67':
       return (
@@ -186,6 +228,35 @@ function Huisdier({ id }: { id?: string }) {
           <path d="M60.5 50 l2 0.4 M60.5 50 l1.8 1.2" stroke="#dc2626" strokeWidth="0.5" />
         </g>
       );
+    case 'huisdier-muis':
+      return (
+        <g>
+          <path d="M44 50 q-6 -8 2 -14 q4 -3 2 -8" stroke="#475569" strokeWidth="0.9" fill="none" />
+          <rect x="43" y="50" width="11" height="14" rx="5.5" fill="#e2e8f0" stroke="#475569" strokeWidth="0.8" />
+          <path d="M48.5 50 v5.5 M43 55.5 h11" stroke="#475569" strokeWidth="0.7" />
+        </g>
+      );
+    case 'huisdier-rubik': {
+      // Een kubus in perspectief met gekleurde vakjes op drie zijden.
+      const boven = ['#fde047', '#ef4444', '#22c55e', '#3b82f6', '#fde047', '#f97316', '#fff', '#22c55e', '#ef4444'];
+      const voor = ['#3b82f6', '#fff', '#f97316', '#22c55e', '#3b82f6', '#fde047', '#ef4444', '#3b82f6', '#fff'];
+      const zij = ['#f97316', '#22c55e', '#fff', '#ef4444', '#f97316', '#3b82f6', '#fde047', '#fff', '#22c55e'];
+      return (
+        <g stroke="#111827" strokeWidth="0.35">
+          {[0, 1, 2].map((r) =>
+            [0, 1, 2].map((c) => (
+              <g key={`${r}${c}`}>
+                <path d={`M${44 + c * 2.6 + r * 1.6} ${52 - r * 1.2} l2.6 0 l1.6 -1.2 l-2.6 0z`} fill={boven[r * 3 + c]} />
+                <rect x={44 + c * 2.6} y={52 + r * 3.6} width="2.6" height="3.6" fill={voor[r * 3 + c]} />
+                <path d={`M${51.8 + c * 1.6} ${52 - c * 1.2 + r * 3.6} l1.6 -1.2 v3.6 l-1.6 1.2z`} fill={zij[r * 3 + c]} />
+              </g>
+            )),
+          )}
+        </g>
+      );
+    }
+    case 'huisdier-boom':
+      return <PythagorasBoom x={46} y={64} zijde={4.5} diepte={4} />;
     case 'huisdier-bug':
       return (
         <g>
@@ -250,4 +321,33 @@ function Spoor({ id }: { id?: string }) {
     default:
       return null;
   }
+}
+
+/** Een Pythagorasboom: op elk vierkant twee kleinere, met een rechthoekige driehoek ertussen. */
+function PythagorasBoom({ x, y, zijde, diepte }: { x: number; y: number; zijde: number; diepte: number }) {
+  const vierkanten: string[] = [];
+  const groei = (ax: number, ay: number, bx: number, by: number, n: number) => {
+    // Vierkant op het lijnstuk a-b (naar boven).
+    const dx = bx - ax;
+    const dy = by - ay;
+    const cx = bx + dy;
+    const cy = by - dx;
+    const ex = ax + dy;
+    const ey = ay - dx;
+    vierkanten.push(`M${ax.toFixed(2)} ${ay.toFixed(2)} L${bx.toFixed(2)} ${by.toFixed(2)} L${cx.toFixed(2)} ${cy.toFixed(2)} L${ex.toFixed(2)} ${ey.toFixed(2)}Z`);
+    if (n <= 0) return;
+    // Top van de gelijkbenige rechthoekige driehoek op de bovenzijde.
+    const tx = ex + (cx - ex) / 2 + dy / 2;
+    const ty = ey + (cy - ey) / 2 - dx / 2;
+    groei(ex, ey, tx, ty, n - 1);
+    groei(tx, ty, cx, cy, n - 1);
+  };
+  groei(x, y, x + zijde, y, diepte);
+  return (
+    <g>
+      {vierkanten.map((d, i) => (
+        <path key={i} d={d} fill={i < 3 ? '#92400e' : '#16a34a'} stroke="#14532d" strokeWidth="0.2" />
+      ))}
+    </g>
+  );
 }
