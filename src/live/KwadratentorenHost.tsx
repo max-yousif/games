@@ -80,10 +80,27 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   }, [bekend, server?.status, ronde]);
 
   // Iedereen met de eigen toestand, gerangschikt.
+  // Per leerling enkel opnieuw rekenen als er bij die leerling iets veranderde (een lange les: veel antwoorden).
+  const klimCache = useRef(new Map<string, { sleutel: string; k: Klimmer }>());
   const lijst: Speler[] = useMemo(() => {
     const per = new Map<string, LiveAntwoord[]>();
-    for (const a of bekend) per.set(a.spelerId, [...(per.get(a.spelerId) ?? []), a]);
-    return rangschik(spelers.map((s) => ({ id: s.id, naam: schermNaam(s), k: klimmerUit(per.get(s.id) ?? []), ...basisUiterlijk(s.id) })));
+    for (const a of bekend) {
+      const l = per.get(a.spelerId);
+      if (l) l.push(a);
+      else per.set(a.spelerId, [a]);
+    }
+    const klimmer = (id: string) => {
+      const l = per.get(id) ?? [];
+      let nagekeken = 0;
+      for (const a of l) if (a.juist !== null) nagekeken++;
+      const sleutel = `${l.length}:${nagekeken}`;
+      const oud = klimCache.current.get(id);
+      if (oud?.sleutel === sleutel) return oud.k;
+      const k = klimmerUit(l);
+      klimCache.current.set(id, { sleutel, k });
+      return k;
+    };
+    return rangschik(spelers.map((s) => ({ id: s.id, naam: schermNaam(s), k: klimmer(s.id), ...basisUiterlijk(s.id) })));
   }, [bekend, spelers]);
 
   // De stand naar de laptops (enkel als ze verandert): hoogte, juist en fouten.

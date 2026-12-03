@@ -154,7 +154,11 @@ export function klimmerUit(antwoorden: readonly LiveAntwoord[]): Klimmer {
 export function kwadraatBeoordelingen(vragen: readonly Vraag[], antwoorden: readonly LiveAntwoord[]): Beoordeling[] {
   const items: Beoordeling[] = [];
   const perSpeler = new Map<string, LiveAntwoord[]>();
-  for (const a of antwoorden) perSpeler.set(a.spelerId, [...(perSpeler.get(a.spelerId) ?? []), a]);
+  for (const a of antwoorden) {
+    const lijst = perSpeler.get(a.spelerId);
+    if (lijst) lijst.push(a);
+    else perSpeler.set(a.spelerId, [a]);
+  }
   for (const [spelerId, lijst] of perSpeler) {
     if (!lijst.some((a) => a.juist === null)) continue;
     let k = nieuweKlimmer();
