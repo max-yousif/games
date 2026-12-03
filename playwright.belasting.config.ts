@@ -19,7 +19,8 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 768 } } }],
   webServer: {
-    command: 'npx vite build --outDir dist-belasting --emptyOutDir && npx vite preview --outDir dist-belasting --port 4175 --strictPort',
+    // Met een profiel: niet verkleinen, zodat de namen van de functies leesbaar blijven.
+    command: `npx vite build --outDir dist-belasting --emptyOutDir ${process.env.PROFIEL ? '--minify false ' : ''}&& npx vite preview --outDir dist-belasting --port 4175 --strictPort`,
     url: 'http://localhost:4175/',
     reuseExistingServer: false,
     timeout: 120_000,
