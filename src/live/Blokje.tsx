@@ -1,9 +1,12 @@
+import { memo } from 'react';
 import type { Uitrusting } from './kwadratentoren';
 
 const SHIRTS: Record<string, string> = { 'shirt-gonio': '#fef3c7', 'shirt-euler': '#0f172a', 'shirt-absolute': '#0a0a0a', 'shirt-print': '#1e293b', 'shirt-pythagoras': '#f8fafc', 'shirt-sinus': '#0ea5e9', 'shirt-67': '#7c3aed' };
 
 /** Een blokpoppetje (eigen ontwerp): huid, shirt en wat je in de winkel kocht. Met dans: het dansje van het poppetje. */
-export function Blokje({ huid, shirt, draagt = {}, hoogte = 64, beweging, titel, dans }: { huid: string; shirt: string; draagt?: Uitrusting; hoogte?: number; beweging?: 'spring' | 'val' | null; titel?: string; dans?: string | null }) {
+export const Blokje = memo(BlokjeTekening);
+
+function BlokjeTekening({ huid, shirt, draagt = {}, hoogte = 64, beweging, titel, dans }: { huid: string; shirt: string; draagt?: Uitrusting; hoogte?: number; beweging?: 'spring' | 'val' | null; titel?: string; dans?: string | null }) {
   const s = (draagt.shirt && SHIRTS[draagt.shirt]) || shirt;
   const breedte = (hoogte * 72) / 84;
   // Armen: hangend, in de lucht (ABSOLUTE) of een dab (allebei schuin naar links omhoog).
