@@ -188,7 +188,7 @@ export interface LiveInfo {
   /** Codekraker: hacken toegestaan. */
   hacken?: boolean;
   /** Grafiekjacht: de doelgrafieken (het voorschrift blijft op deze laptop). */
-  doelen?: { basis: string; a: number; b: number; c: number; d: number }[];
+  doelen?: { basis: string; a: number; b: number; c: number; d: number; schaal?: 3 | 4 }[];
   /** Challenger: de toestand van het spel en per gespeelde vraag de uitslag (null = overgeslagen). */
   challenger?: { toestand: ChallengerToestand; log: { q: number; vraagId: string; uitslag: ChallengerUitslag | null }[] };
   /** Escape room, whodunit, Murder Mystery in teams: wie in welk team zit en de fase. */

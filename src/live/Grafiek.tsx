@@ -36,7 +36,6 @@ export function padVan(f: (x: number) => number): string {
   );
 }
 
-const ROOSTER_X = Array.from({ length: VENSTER.xMax - VENSTER.xMin + 1 }, (_, i) => VENSTER.xMin + i);
 const ROOSTER_Y = Array.from({ length: VENSTER.yMax - VENSTER.yMin + 1 }, (_, i) => VENSTER.yMin + i);
 
 /** Punten van de doelgrafiek met gehele coördinaten: makkelijk af te lezen. */
@@ -47,20 +46,53 @@ export function roosterpunten(ys: readonly (number | null)[]): { x: number; y: n
   });
 }
 
-/** Assenstelsel met de doelgrafiek (dik) en eventueel de eigen grafiek (gestreept). */
-export function Grafiek({ doel, eigen, juist, klein = false }: { doel: readonly (number | null)[]; eigen?: string | null; juist?: boolean; klein?: boolean }) {
+/** Een veelvoud van π als tekst op de as, bv. 3π/4 of −π/2. */
+export function piLabel(k: number, n: number): string {
+  const ggd = (a: number, b: number): number => (b ? ggd(b, a % b) : a);
+  const g = ggd(Math.abs(k), n);
+  const t = Math.abs(k) / g;
+  const m = n / g;
+  return `${k < 0 ? '−' : ''}${t === 1 ? '' : t}π${m === 1 ? '' : `/${m}`}`;
+}
+
+/**
+ * Assenstelsel met de doelgrafiek (dik) en eventueel de eigen grafiek (gestreept). Met een schaal
+ * (3 of 4) staat de horizontale as in stappen van π/3 of π/4; de afleespunten komen dan mee (punten).
+ */
+export function Grafiek({
+  doel,
+  eigen,
+  juist,
+  klein = false,
+  schaal,
+  punten,
+}: {
+  doel: readonly (number | null)[];
+  eigen?: string | null;
+  juist?: boolean;
+  klein?: boolean;
+  schaal?: number;
+  punten?: readonly { x: number; y: number }[];
+}) {
+  const stap = schaal ? Math.PI / schaal : 1;
+  const ks = Array.from({ length: Math.floor(VENSTER.xMax / stap) * 2 + 1 }, (_, i) => i - Math.floor(VENSTER.xMax / stap));
+  // Labels: bij π/4 enkel de veelvouden van π/2 (anders te dicht op elkaar), bij π/3 elke stap, bij gehele getallen de even.
+  // Bij π/3 enkel tussen −2π en 2π; nooit vlak tegen de rand (dan valt het label half weg).
+  const metLabel = (k: number) =>
+    k !== 0 && (schaal === 4 ? k % 2 === 0 : schaal === 3 ? Math.abs(k) <= 6 : k % 2 === 0) && Math.abs(k * stap) < VENSTER.xMax - (schaal ? 0.5 : 0);
+  const afleespunten = schaal ? (punten ?? []) : roosterpunten(doel);
   return (
     <svg viewBox={`0 0 ${B} ${H}`} className={`w-full rounded-xl bg-white ${klein ? '' : 'shadow-sm'}`} role="img" aria-label="Grafiek" data-grafiek>
-      {ROOSTER_X.map((x) => (
-        <line key={`x${x}`} x1={px(x)} x2={px(x)} y1={0} y2={H} stroke={x === 0 ? '#334155' : '#e2e8f0'} strokeWidth={x === 0 ? 2 : 1} />
+      {ks.map((k) => (
+        <line key={`x${k}`} x1={px(k * stap)} x2={px(k * stap)} y1={0} y2={H} stroke={k === 0 ? '#334155' : '#e2e8f0'} strokeWidth={k === 0 ? 2 : 1} />
       ))}
       {ROOSTER_Y.map((y) => (
         <line key={`y${y}`} y1={py(y)} y2={py(y)} x1={0} x2={B} stroke={y === 0 ? '#334155' : '#e2e8f0'} strokeWidth={y === 0 ? 2 : 1} />
       ))}
       {!klein &&
-        ROOSTER_X.filter((x) => x !== 0 && x % 2 === 0 && x > VENSTER.xMin && x < VENSTER.xMax).map((x) => (
-          <text key={`tx${x}`} x={px(x)} y={py(0) + 16} fontSize={13} textAnchor="middle" fill="#64748b">
-            {x}
+        ks.filter(metLabel).map((k) => (
+          <text key={`tx${k}`} x={px(k * stap)} y={py(0) + 16} fontSize={schaal ? 12 : 13} textAnchor="middle" fill="#64748b" data-x-label>
+            {schaal ? piLabel(k, schaal) : k}
           </text>
         ))}
       {!klein &&
@@ -70,7 +102,7 @@ export function Grafiek({ doel, eigen, juist, klein = false }: { doel: readonly 
           </text>
         ))}
       <path d={pad(doel)} fill="none" stroke={juist ? '#10b981' : '#2563eb'} strokeWidth={klein ? 5 : 6} strokeLinejoin="round" strokeLinecap="round" opacity={0.85} />
-      {!klein && roosterpunten(doel).map((p) => <circle key={`p${p.x}`} cx={px(p.x)} cy={py(p.y)} r={7} fill={juist ? '#059669' : '#1d4ed8'} stroke="#fff" strokeWidth={2} data-roosterpunt />)}
+      {!klein && afleespunten.map((p) => <circle key={`p${p.x}`} cx={px(p.x)} cy={py(p.y)} r={7} fill={juist ? '#059669' : '#1d4ed8'} stroke="#fff" strokeWidth={2} data-roosterpunt />)}
       {eigen && <path d={eigen} fill="none" stroke="#f97316" strokeWidth={3} strokeDasharray="10 6" strokeLinejoin="round" data-eigen-grafiek />}
     </svg>
   );

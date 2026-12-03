@@ -192,6 +192,7 @@ test('challenger uitgebreid: tijd om, copycat, inzet, herladen, comeback, hele k
   await expect(page.locator('[data-weetjes]')).toContainText('Bert');
   await expect(bert.getByText('Plaats 1')).toBeVisible();
   await page.getByRole('button', { name: '💾 Resultaten bewaren' }).click();
+  await expect(page.getByRole('heading', { name: 'Klasspelen' })).toBeVisible();
   await page.goto('#/resultaten');
   await expect(page.getByText('Ontsnap uit het wiskundelokaal').first()).toBeVisible();
   controleer();

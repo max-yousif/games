@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 're
 import { RichText } from '../components/RichText';
 import { tijdTekst } from '../lib/exportResults';
 import { functieVan } from '../lib/wiskunde';
-import { afgewerkt, BASISFUNCTIES, onbekenden, OVERSLAAN, POGINGEN_VOOR_OVERSLAAN, type GrafiekBeloning } from './grafiekjacht';
+import { afgewerkt, BASISFUNCTIES, BLIND_VANAF, onbekenden, OVERSLAAN, POGINGEN_VOOR_OVERSLAAN, type GrafiekBeloning } from './grafiekjacht';
 import { Grafiek, padVan } from './Grafiek';
 import { EditorSchakelaar, foutTekst, invoerKlasse, useWiskundeEditor } from './Invoer';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
@@ -112,6 +112,10 @@ export function GrafiekjachtSpeler({
         doel={doelen[ronde].y}
         basis={BASISFUNCTIES[doelen[ronde].basis]?.naam ?? ''}
         vorm={doelen[ronde].vorm}
+        schaal={doelen[ronde].schaal}
+        punten={doelen[ronde].punten}
+        blind={ronde >= BLIND_VANAF}
+        ingediend={pogingen.filter((a) => a.antwoord !== OVERSLAAN).at(-1)?.antwoord}
         wacht={wacht}
         fouten={fouten}
         onVerstuur={(tekst) => void stuur(ronde, tekst)}
@@ -125,6 +129,10 @@ function Ronde({
   doel,
   basis,
   vorm,
+  schaal,
+  punten,
+  blind,
+  ingediend,
   wacht,
   fouten,
   onVerstuur,
@@ -133,6 +141,11 @@ function Ronde({
   doel: (number | null)[];
   basis: string;
   vorm?: string;
+  schaal?: number;
+  punten?: { x: number; y: number }[];
+  /** Moeilijkere rondes: de eigen grafiek pas na het indienen (de laatst ingediende). */
+  blind: boolean;
+  ingediend?: string;
   wacht: boolean;
   fouten: number;
   onVerstuur: (tekst: string) => void;
@@ -141,14 +154,15 @@ function Ronde({
   const [tekst, setTekst] = useState('');
   const [editor, setEditor] = useWiskundeEditor();
   const f = useMemo(() => functieVan(tekst), [tekst]);
-  const eigen = useMemo(() => (f ? padVan(f) : null), [f]);
+  const getoond = useMemo(() => (blind ? (ingediend ? functieVan(ingediend) : null) : f), [blind, ingediend, f]);
+  const eigen = useMemo(() => (getoond ? padVan(getoond) : null), [getoond]);
   const verstuur = (waarde = tekst) => {
     if (waarde.trim() && functieVan(waarde) && !wacht) onVerstuur(waarde.trim());
   };
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
-      <Grafiek doel={doel} eigen={eigen} />
+      <Grafiek doel={doel} eigen={eigen} schaal={schaal} punten={punten} />
       <div className="space-y-3 rounded-2xl bg-surface p-5 shadow-sm">
         {vorm ? (
           <div className="text-lg" data-vorm>
@@ -200,7 +214,11 @@ function Ronde({
         <p className="text-sm text-slate-500">
           {tekst.trim() && !f
             ? 'Dit voorschrift kan ik nog niet lezen.'
-            : 'Tip: |x|, sqrt(x) of √x, 2^x.'}
+            : blind
+              ? `Je grafiek verschijnt pas als je indient.${schaal ? ' π typ je als pi.' : ''}`
+              : schaal
+                ? 'Tip: π typ je als pi.'
+                : 'Tip: |x|, sqrt(x) of √x, 2^x.'}
         </p>
         {fouten > 0 && !wacht && (
           <p className="rounded-lg bg-red-50 px-3 py-2 text-red-700" data-nog-niet>
@@ -223,7 +241,7 @@ export function Oplossingen({
   antwoorden,
   voorschriften,
 }: {
-  doelen: { basis: string; y: (number | null)[] }[];
+  doelen: { basis: string; y: (number | null)[]; schaal?: number; punten?: { x: number; y: number }[] }[];
   antwoorden?: Map<number, LiveAntwoord>;
   /** Bij de leerkracht: alle voorschriften. */
   voorschriften?: string[];
@@ -235,7 +253,7 @@ export function Oplossingen({
         const oplossing = voorschriften?.[i] ?? (a?.beloning ? (JSON.parse(a.beloning) as GrafiekBeloning).oplossing : null);
         return (
           <div key={i} className="rounded-xl bg-surface p-2 shadow-sm">
-            <Grafiek doel={d.y} juist={!!a && a.punten > 0} klein />
+            <Grafiek doel={d.y} juist={!!a && a.punten > 0} klein schaal={d.schaal} punten={d.punten} />
             <div className="mt-1 flex items-center gap-2 px-1 text-sm">
               <span className="font-semibold text-slate-500">{i + 1}.</span>
               {oplossing ? <RichText text={`$y = ${oplossing}$`} /> : <span className="text-slate-400">niet gevonden</span>}

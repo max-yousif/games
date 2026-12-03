@@ -41,27 +41,44 @@ export interface Doel {
   basis: BasisId;
   a: number;
   b: number;
+  /** Bij een schaal: c in stappen van π/schaal (c = 1 bij schaal 4 is π/4). */
   c: number;
   d: number;
+  /** Sinus met de horizontale as in stappen van π/4 of π/3 (in plaats van gehele getallen). */
+  schaal?: 3 | 4;
+}
+
+/** De horizontale verschuiving als getal. */
+export const cWaarde = (d: Pick<Doel, 'c' | 'schaal'>) => (d.schaal ? (d.c * Math.PI) / d.schaal : d.c);
+
+const ggd = (a: number, b: number): number => (b ? ggd(b, a % b) : a);
+/** Een veelvoud van π als LaTeX: k·π/n vereenvoudigd, bv. \frac{3\pi}{4} (zonder teken). */
+export function piTekst(k: number, n: number): string {
+  const g = ggd(Math.abs(k), n);
+  const t = Math.abs(k) / g;
+  const m = n / g;
+  const teller = t === 1 ? '\\pi' : `${t}\\pi`;
+  return m === 1 ? teller : `\\frac{${teller}}{${m}}`;
 }
 
 /** Wat de leerlingen krijgen: per ronde de basisfunctie en de punten van de doelgrafiek. */
 export interface GrafiekjachtPubliek {
   versie: 1;
-  doelen: { basis: BasisId; y: (number | null)[]; vorm?: string }[];
+  doelen: { basis: BasisId; y: (number | null)[]; vorm?: string; schaal?: number; punten?: { x: number; y: number }[] }[];
 }
 
 export const OVERSLAAN = '⏭';
 /** Na zoveel foute pogingen mag de leerling de oplossing zien en verdergaan. */
 export const POGINGEN_VOOR_OVERSLAAN = 2;
 
-export const functieVanDoel = (d: Doel) => (x: number) => d.a * BASISFUNCTIES[d.basis].f(d.b * (x - d.c)) + d.d;
+export const functieVanDoel = (d: Doel) => (x: number) => d.a * BASISFUNCTIES[d.basis].f(d.b * (x - cWaarde(d))) + d.d;
 
 const getal = (n: number) => (n === 0.5 ? '\\frac{1}{2}' : n === -0.5 ? '-\\frac{1}{2}' : String(n));
 
 /** Het voorschrift in LaTeX, bv. -2(x-3)^2+1. */
 export function voorschrift(d: Doel): string {
-  const verschil = d.c === 0 ? 'x' : d.c > 0 ? `x-${d.c}` : `x+${-d.c}`;
+  const c = d.schaal ? piTekst(d.c, d.schaal) : String(Math.abs(d.c));
+  const verschil = d.c === 0 ? 'x' : d.c > 0 ? `x-${c}` : `x+${c}`;
   const binnen =
     d.b === 1 ? verschil : d.b === -1 ? (d.c === 0 ? '-x' : `-(${verschil})`) : d.c === 0 ? `${getal(d.b)}x` : `${getal(d.b)}(${verschil})`;
   const f = BASISFUNCTIES[d.basis].latex(binnen);
@@ -82,7 +99,7 @@ const zichtbaar = (ys: (number | null)[]) => ys.filter((y) => y !== null && y >=
 const kies = <T>(lijst: readonly T[], r: RandomInt) => lijst[r(lijst.length)];
 
 /** Eén willekeurige doelgrafiek met de gekozen transformaties (minstens één doet iets). */
-export function maakDoel(basissen: readonly BasisId[], transformaties: readonly Transformatie[], r: RandomInt = standaardRandom): Doel {
+export function maakDoel(basissen: readonly BasisId[], transformaties: readonly Transformatie[], r: RandomInt = standaardRandom, schaal?: 3 | 4): Doel {
   for (let poging = 0; ; poging++) {
     const basis = kies(basissen, r);
     let a = 1;
@@ -90,7 +107,8 @@ export function maakDoel(basissen: readonly BasisId[], transformaties: readonly 
     let c = 0;
     let d = 0;
     if (transformaties.includes('verschuiven')) {
-      c = r(9) - 4;
+      // Met een schaal: c tussen −π en π in stappen van π/schaal.
+      c = schaal ? r(2 * schaal + 1) - schaal : r(9) - 4;
       d = r(7) - 3;
       if (c === 0 && d === 0) continue;
     }
@@ -101,12 +119,12 @@ export function maakDoel(basissen: readonly BasisId[], transformaties: readonly 
       if (BASISFUNCTIES[basis].even || r(2) === 0) a = -a;
       else b = -b;
     }
-    const doel = { basis, a, b, c, d };
+    const doel: Doel = { basis, a, b, c, d, ...(schaal ? { schaal } : {}) };
     const ys = bemonster(functieVanDoel(doel));
     const iets = a !== 1 || b !== 1 || c !== 0 || d !== 0;
     // Genoeg van de grafiek in beeld; na veel pogingen de eerste goede nemen.
     if ((iets || transformaties.length === 0) && zichtbaar(ys) >= (poging < 40 ? 40 : 10)) return doel;
-    if (poging > 200) return { basis, a: 1, b: 1, c: 0, d: 0 };
+    if (poging > 200) return { basis, a: 1, b: 1, c: 0, d: 0, ...(schaal ? { schaal } : {}) };
   }
 }
 
@@ -128,7 +146,9 @@ export function maakDoelen(aantal: number, basissen: readonly BasisId[], transfo
     // Bij de sinus zie je goed wat elke transformatie doet: daar telkens één transformatie meer.
     const basis = kies(basissen, r);
     const k = aantalTransformaties(doelen.length, aantal, transformaties.length) + (basis === 'sin' ? 1 : 0);
-    const d = maakDoel([basis], deelVan(transformaties, k, r), r);
+    // Vanaf de 4e grafiek soms een sinus met de horizontale as in stappen van π/4 of π/3.
+    const schaal = basis === 'sin' && doelen.length >= SCHAAL_VANAF && r(2) === 0 ? kies([4, 3] as const, r) : undefined;
+    const d = maakDoel([basis], deelVan(transformaties, k, r), r, schaal);
     if (voorschrift(d) !== (doelen.at(-1) && voorschrift(doelen.at(-1)!))) doelen.push(d);
   }
   return doelen;
@@ -149,8 +169,28 @@ export function onbekenden(vorm: string): string {
   return l.length <= 1 ? (l[0] ?? 'het voorschrift') : `${l.slice(0, -1).join(', ')} en ${l.at(-1)}`;
 }
 
+/** Vanaf deze grafiek (index) kan een schaal met π voorkomen; vanaf BLIND_VANAF verschijnt de eigen grafiek pas bij het indienen. */
+export const SCHAAL_VANAF = 3;
+export const BLIND_VANAF = 6;
+
+/** Bij een schaal met π: de punten van de doelgrafiek op een veelvoud van π/schaal met een gehele y. */
+export function piPunten(d: Doel): { x: number; y: number }[] {
+  if (!d.schaal) return [];
+  const f = functieVanDoel(d);
+  const stap = Math.PI / d.schaal;
+  const uit: { x: number; y: number }[] = [];
+  for (let k = Math.ceil(VENSTER.xMin / stap); k * stap <= VENSTER.xMax; k++) {
+    const y = f(k * stap);
+    if (Math.abs(y - Math.round(y)) < 1e-9 && y >= VENSTER.yMin && y <= VENSTER.yMax) uit.push({ x: Math.round(k * stap * 1e4) / 1e4, y: Math.round(y) });
+  }
+  return uit;
+}
+
 export function publiek(doelen: readonly Doel[]): GrafiekjachtPubliek {
-  return { versie: 1, doelen: doelen.map((d) => ({ basis: d.basis, y: bemonster(functieVanDoel(d)), vorm: vorm(d) })) };
+  return {
+    versie: 1,
+    doelen: doelen.map((d) => ({ basis: d.basis, y: bemonster(functieVanDoel(d)), vorm: vorm(d), ...(d.schaal ? { schaal: d.schaal, punten: piPunten(d) } : {}) })),
+  };
 }
 
 /** De rondes als vragen (voor de resultaten en de export). */

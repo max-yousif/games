@@ -79,3 +79,34 @@ test('grafiekjacht: voorschrift zoeken, eigen grafiek, fout, overslaan en einde'
   if (process.env.SCHERMAFDRUK) await page.screenshot({ path: process.env.SCHERMAFDRUK.replace('.png', '-einde.png'), fullPage: true });
   controleer();
 });
+
+test('grafiekjacht: vanaf grafiek 7 verschijnt de eigen grafiek pas bij het indienen', async ({ page }) => {
+  test.setTimeout(90_000);
+  const controleer = geenFouten(page);
+  await maakKlas(page, '5B', ['Peeters Anna', 'Claes Bert']);
+  await page.goto('#/spelen');
+  await page.getByRole('button', { name: 'Grafiekjacht', exact: true }).click();
+  await page.locator('[data-klas]').first().click();
+  await page.getByLabel('Aantal grafieken').selectOption('8');
+  const code = await startLive(page);
+  const doelen = await voorschriften(page);
+  const anna = await leerling(page, code, 'Anna');
+  await page.getByRole('button', { name: /Start Grafiekjacht/ }).click();
+
+  // De eerste zes: tijdens het typen meteen de eigen grafiek.
+  for (const [i, v] of doelen.slice(0, 6).entries()) {
+    await expect(anna.getByText(`grafiek ${i + 1} / 8`)).toBeVisible();
+    await anna.getByLabel('Voorschrift').fill(v);
+    await expect(anna.locator('[data-eigen-grafiek]')).toBeVisible();
+    await anna.getByRole('button', { name: 'Indienen' }).click();
+  }
+  // Grafiek 7: typen toont niets; pas na het indienen de (ingediende) grafiek.
+  await expect(anna.getByText('grafiek 7 / 8')).toBeVisible();
+  await anna.getByLabel('Voorschrift').fill('x');
+  await expect(anna.getByText(/Je grafiek verschijnt pas als je indient/)).toBeVisible();
+  await expect(anna.locator('[data-eigen-grafiek]')).toHaveCount(0);
+  await anna.getByRole('button', { name: 'Indienen' }).click();
+  await expect(anna.locator('[data-nog-niet]')).toBeVisible();
+  await expect(anna.locator('[data-eigen-grafiek]')).toBeVisible();
+  controleer();
+});

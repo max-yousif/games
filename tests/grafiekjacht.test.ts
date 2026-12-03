@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   BASIS_IDS,
+  cWaarde,
+  piPunten,
+  piTekst,
+  SCHAAL_VANAF,
   bemonster,
   functieVanDoel,
   grafiekBeoordelingen,
@@ -143,5 +147,44 @@ describe('roosterpunten', () => {
     expect(p).toContainEqual({ x: 4, y: 3 });
     expect(p.every((q) => Number.isInteger(q.x) && Number.isInteger(q.y) && Math.abs(q.y) <= 6)).toBe(true);
     expect(p.find((q) => q.x === 6)).toBeUndefined(); // y = 15 valt buiten beeld
+  });
+});
+
+describe('grafiekjacht: π op de horizontale as', () => {
+  it('veelvouden van π als LaTeX, vereenvoudigd', () => {
+    expect(piTekst(1, 4)).toBe('\\frac{\\pi}{4}');
+    expect(piTekst(2, 4)).toBe('\\frac{\\pi}{2}');
+    expect(piTekst(-3, 4)).toBe('\\frac{3\\pi}{4}');
+    expect(piTekst(3, 3)).toBe('\\pi');
+    expect(piTekst(2, 3)).toBe('\\frac{2\\pi}{3}');
+  });
+
+  it('voorschrift en nakijken met een verschuiving over π/4', () => {
+    const d = { basis: 'sin' as const, a: 2, b: 1, c: 1, d: -1, schaal: 4 as const };
+    expect(voorschrift(d)).toBe('2\\sin(x-\\frac{\\pi}{4})-1');
+    expect(cWaarde(d)).toBeCloseTo(Math.PI / 4);
+    expect(zelfdeGrafiek('2sin(x-pi/4)-1', d)).toBe(true);
+    expect(zelfdeGrafiek('2sin(x-1)-1', d)).toBe(false);
+    // Afleespunten: waar de sinus 0 of ±1 is, op veelvouden van π/4.
+    const p = piPunten(d);
+    expect(p.length).toBeGreaterThan(3);
+    for (const q of p) expect(Number.isInteger(q.y)).toBe(true);
+  });
+
+  it('pas vanaf de 4e grafiek een schaal met π, en enkel bij de sinus', () => {
+    for (let i = 0; i < 20; i++) {
+      const doelen = maakDoelen(10, ['sin', 'kwadraat'], ['verschuiven', 'uitrekken']);
+      doelen.forEach((d, j) => {
+        if (d.schaal) {
+          expect(j).toBeGreaterThanOrEqual(SCHAAL_VANAF);
+          expect(d.basis).toBe('sin');
+          expect(Math.abs(d.c)).toBeLessThanOrEqual(d.schaal);
+        }
+      });
+    }
+    // Over veel spellen komt de schaal wel eens voor.
+    const met = Array.from({ length: 30 }, () => maakDoelen(10, ['sin'], ['verschuiven'])).flat().filter((d) => d.schaal);
+    expect(met.length).toBeGreaterThan(0);
+    expect(publiek(met).doelen[0].schaal).toBe(met[0].schaal);
   });
 });

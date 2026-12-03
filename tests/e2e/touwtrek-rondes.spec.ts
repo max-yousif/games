@@ -112,6 +112,8 @@ test('touwtrekken: drie teams, drie rondes met telkens een ander duel en een rus
   expect(punten.map((p) => parseInt(p, 10)).reduce((x, y) => x + y, 0)).toBe(2 + 2 + 2);
   for (const ps of Object.values(r1.teams)) await expect(ps[0].getByText(/Jouw team: plaats \d/)).toBeVisible();
   await page.getByRole('button', { name: '💾 Resultaten bewaren' }).click();
+  // Na het bewaren gaat de site zelf naar de startpagina; pas daarna naar de resultaten.
+  await expect(page.getByRole('heading', { name: 'Klasspelen' })).toBeVisible();
   await page.goto('#/resultaten');
   await expect(page.getByText('Teams op de laptops').first()).toBeVisible();
   controleer();
