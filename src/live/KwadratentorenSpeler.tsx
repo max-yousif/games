@@ -58,7 +58,9 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
   if (sessie.status === 'einde') {
     return (
       <div className="mx-auto max-w-xl rounded-2xl bg-surface p-8 text-center shadow-sm">
-        <Blokje {...uiterlijk} draagt={k.draagt} hoogte={160} />
+        <div className="flex justify-center">
+          <Blokje {...uiterlijk} draagt={k.draagt} hoogte={160} />
+        </div>
         <h1 className="mt-3 text-3xl font-bold">{plaats === 1 ? '🏆 Je staat bovenaan!' : 'Einde!'}</h1>
         <p className="mt-2 text-xl">
           Platform {k.hoogte}
@@ -104,7 +106,7 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
         <span key={sleutel} className="inline-block">
           <Blokje {...uiterlijk} draagt={k.draagt} hoogte={120} beweging={beweging} dans={nu < dansTot ? k.draagt.dans : null} />
         </span>
-        {titelVan(k.draagt) && <span className="rounded-full bg-black px-3 py-0.5 text-sm font-bold text-white">{titelVan(k.draagt)}</span>}
+        {titelVan(k.draagt) && <span className="rounded-full bg-amber-400 px-3 py-0.5 text-sm font-bold text-black">{titelVan(k.draagt)}</span>}
         <div className="w-full rounded-lg border-b-8 border-slate-500 bg-white/80 py-1 text-center text-xl font-black text-black" data-platform-nu>
           Platform {k.hoogte}
         </div>
@@ -169,12 +171,12 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
                       type="button"
                       disabled={!kan || koopBezig}
                       onClick={() => void stuur(ACTIE_BASIS + acties.length, JSON.stringify({ soort: 'koop', item: i.id }))}
-                      className={`flex items-center gap-1 rounded-lg border-2 px-1.5 py-1 text-left text-xs transition disabled:cursor-not-allowed disabled:opacity-40 ${aan ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 hover:border-slate-400'}`}
+                      className={`flex items-center gap-1 rounded-lg border-2 px-1.5 py-1 text-left text-xs transition disabled:cursor-not-allowed disabled:opacity-60 ${aan ? 'border-emerald-500 bg-emerald-50' : 'border-slate-300 hover:border-slate-500'}`}
                       data-item={i.id}
                       aria-pressed={aan}
                     >
                       {i.tekst ? (
-                        <span className="shrink-0 text-base">{i.tekst.split(' ')[0]}</span>
+                        <span className="shrink-0 text-base">{i.icoon ?? i.tekst.split(' ')[0]}</span>
                       ) : plek === 'dans' ? (
                         <span className="shrink-0 text-base">{DANS_ICOON[i.id]}</span>
                       ) : (
@@ -182,7 +184,7 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
                       )}
                       <span className="min-w-0 flex-1 leading-tight">
                         <span className="line-clamp-2 block font-semibold">{i.naam}</span>
-                        <span className="text-slate-500">{aan ? '✓ aan' : heb ? 'aandoen' : slot ? `🔒 vanaf ${i.vanaf}` : `🥕 ${i.prijs}`}</span>
+                        <span className="font-medium text-slate-700">{aan ? '✓ aan' : heb ? 'aandoen' : slot ? `🔒 vanaf ${i.vanaf}` : `🥕 ${i.prijs}`}</span>
                       </span>
                     </button>
                   );

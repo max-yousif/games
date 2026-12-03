@@ -181,8 +181,8 @@ function Hoed({ id }: { id?: string }) {
     case 'hoed-pi':
       return (
         <g>
-          <rect x="10" y="-11" width="20" height="13" rx="1.5" fill="#0f172a" />
-          <rect x="7" y="1" width="26" height="3.5" rx="1.5" fill="#0f172a" />
+          <rect x="10" y="-11" width="20" height="13" rx="1.5" fill="#0f172a" stroke="#94a3b8" strokeWidth="0.7" />
+          <rect x="7" y="1" width="26" height="3.5" rx="1.5" fill="#0f172a" stroke="#94a3b8" strokeWidth="0.7" />
           <text x="20" y="-1" textAnchor="middle" fontSize="11" fontWeight="bold" fill="#fbbf24" fontFamily="serif">
             π
           </text>

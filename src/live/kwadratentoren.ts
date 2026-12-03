@@ -32,6 +32,8 @@ export interface Item {
   vanaf?: number;
   /** Titels: de tekst onder je naam. */
   tekst?: string;
+  /** Titels: het icoontje in de winkel (anders het eerste woord van de tekst). */
+  icoon?: string;
 }
 
 /** De winkel (eigen ontwerpen, met grapjes uit de wiskunde- en informaticales). */
@@ -65,7 +67,7 @@ export const WINKEL: Item[] = [
   { id: 'dans-absolute', plek: 'dans', naam: 'ABSOLUTE', prijs: 8, vanaf: 16 },
   { id: 'titel-snap', plek: 'titel', naam: 'Ik snap het niet', prijs: 2, tekst: '🤔 Ik snap het niet' },
   { id: 'titel-kennen', plek: 'titel', naam: 'Moeten we dat kennen?', prijs: 2, tekst: '📝 Moeten we dat kennen?' },
-  { id: 'titel-nul', plek: 'titel', naam: 'Bro deelt door 0', prijs: 3, tekst: 'Bro deelt door 0 💀' },
+  { id: 'titel-nul', plek: 'titel', naam: 'Bro deelt door 0', prijs: 3, tekst: 'Bro deelt door 0 💀', icoon: '💀' },
   { id: 'titel-strijdig', plek: 'titel', naam: 'Strijdig!', prijs: 2, tekst: '↯' },
   { id: 'titel-sigma', plek: 'titel', naam: 'Sigma', prijs: 3, tekst: 'Σ Sigma' },
   { id: 'titel-qed', plek: 'titel', naam: 'QED', prijs: 4, tekst: '∎ QED' },

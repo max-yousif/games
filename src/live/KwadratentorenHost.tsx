@@ -356,7 +356,7 @@ function Top({ lijst }: { lijst: Speler[] }) {
           <Blokje huid={p.huid} shirt={p.shirt} draagt={p.k.draagt} hoogte={34} />
           <span className="min-w-0 flex-1 truncate text-lg font-semibold">
             {p.naam}
-            {titelVan(p.k.draagt) && <span className="ml-2 rounded-full bg-black px-2 py-0.5 text-xs font-bold text-white">{titelVan(p.k.draagt)}</span>}
+            {titelVan(p.k.draagt) && <span className="ml-2 rounded-full bg-amber-400 px-2 py-0.5 text-xs font-bold text-black">{titelVan(p.k.draagt)}</span>}
           </span>
           <span className="font-mono text-lg font-bold">{p.k.hoogte}</span>
         </li>
@@ -379,7 +379,7 @@ function Einde({ sessie, lijst, onAfsluiten, onBewaar, onVerwijder }: { sessie: 
                 <div key={i} className="pop flex w-52 flex-col items-center" style={{ animationDelay: `${(2 - i) * 0.15}s` }}>
                   <Blokje huid={lijst[i].huid} shirt={lijst[i].shirt} draagt={lijst[i].k.draagt} hoogte={i === 0 ? 150 : 115} />
                   <div className="mt-1 text-center text-xl font-bold">{lijst[i].naam}</div>
-                  {titelVan(lijst[i].k.draagt) && <div className="rounded-full bg-black px-3 text-sm font-bold text-white">{titelVan(lijst[i].k.draagt)}</div>}
+                  {titelVan(lijst[i].k.draagt) && <div className="rounded-full bg-amber-400 px-3 text-sm font-bold text-black">{titelVan(lijst[i].k.draagt)}</div>}
                   <div className="font-mono text-lg">platform {lijst[i].k.hoogte}</div>
                   <div className={`mt-2 w-full rounded-t-xl bg-amber-400 text-center text-3xl ${['h-28', 'h-20', 'h-12'][i]}`}>{['🥇', '🥈', '🥉'][i]}</div>
                 </div>
