@@ -109,7 +109,7 @@ export function EscapeSpeler({
             <div className="mt-2 flex flex-wrap gap-2" data-code>
               {cijfers.map((c, i) => (
                 <div key={i} className="flex flex-col items-center">
-                  <div className={`flex h-16 w-14 items-center justify-center rounded-xl font-mono text-4xl font-bold ${c !== null ? 'bg-amber-400 text-slate-900' : 'bg-white/10 text-white/40'}`}>
+                  <div className={`flex h-16 w-14 items-center justify-center rounded-xl font-mono text-4xl font-bold ${c !== null ? 'bg-amber-400 text-black' : 'bg-white/10 text-white/40'}`}>
                     {c ?? '?'}
                   </div>
                   <div className="mt-1 text-xs opacity-60">slot {i + 1}</div>
@@ -127,7 +127,7 @@ export function EscapeSpeler({
                 type="button"
                 disabled={ingevuld < vragen.length}
                 onClick={() => void stuur({ soort: 'code', code: cijfers.join('') })}
-                className="rounded-xl bg-amber-400 px-6 py-3 text-xl font-bold text-slate-900 hover:brightness-105 disabled:opacity-40"
+                className="rounded-xl bg-amber-400 px-6 py-3 text-xl font-bold text-black hover:brightness-105 disabled:opacity-40"
               >
                 🔓 Test de code
               </button>
@@ -153,7 +153,7 @@ export function EscapeSpeler({
               >
                 <div className="flex items-center justify-between">
                   <span className="text-lg font-semibold">Slot {nr + 1}</span>
-                  <span className={`rounded-lg px-3 py-1 font-mono text-2xl font-bold ${cijfers[nr] !== null ? 'bg-amber-400 text-slate-900' : 'bg-slate-100 text-slate-400'}`}>{cijfers[nr] ?? '?'}</span>
+                  <span className={`rounded-lg px-3 py-1 font-mono text-2xl font-bold ${cijfers[nr] !== null ? 'bg-amber-400 text-black' : 'bg-slate-100 text-slate-400'}`}>{cijfers[nr] ?? '?'}</span>
                 </div>
                 {v.categorie && <div className="text-sm text-slate-500">{v.categorie}</div>}
               </button>

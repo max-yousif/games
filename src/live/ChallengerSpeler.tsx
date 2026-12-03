@@ -196,7 +196,7 @@ function Hulp({ peiling, copycat }: { peiling?: { tekst: string; procent: number
   return (
     <>
       {peiling && (
-        <div className="rounded-2xl bg-sky-50 p-4">
+        <div className="rounded-2xl bg-sky-50 p-4 text-sky-950">
           <div className="mb-1 font-semibold">📊 Wat denkt de klas?</div>
           {peiling.map((p) => (
             <div key={p.tekst} className="flex items-center gap-3">

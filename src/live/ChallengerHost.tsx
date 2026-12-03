@@ -400,7 +400,7 @@ function ChallengerActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
                 {server.status === 'antwoord' && vraag.uitleg && <RichText text={vraag.uitleg} className="mt-4 text-lg text-slate-600" />}
               </div>
               {cv.peiling && (
-                <div className="rounded-2xl bg-sky-50 p-4" data-peiling>
+                <div className="rounded-2xl bg-sky-50 p-4 text-sky-950" data-peiling>
                   <div className="mb-2 font-semibold">📊 Wat denkt de klas?</div>
                   {cv.peiling.map((p) => (
                     <div key={p.tekst} className="flex items-center gap-3 text-lg">
@@ -559,7 +559,7 @@ function ChallengerKaart(p: {
               type="button"
               disabled={!over || !p.kanKiezen}
               onClick={() => p.onHulp(h.id)}
-              className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-semibold transition ${actief ? 'bg-amber-400 text-slate-900' : over ? 'bg-white/15 hover:bg-white/25 disabled:opacity-60' : 'bg-white/5 text-white/30 line-through'}`}
+              className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-semibold transition ${actief ? 'bg-amber-400 text-black' : over ? 'bg-white/15 hover:bg-white/25 disabled:opacity-60' : 'bg-white/5 text-white/30 line-through'}`}
             >
               <span className="text-xl">{h.icoon}</span>
               {h.naam}
@@ -570,7 +570,7 @@ function ChallengerKaart(p: {
           type="button"
           disabled={!p.inzetOver || !p.kanKiezen}
           onClick={p.onInzet}
-          className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-semibold transition ${p.inzet ? 'bg-amber-400 text-slate-900' : p.inzetOver ? 'bg-white/15 hover:bg-white/25 disabled:opacity-60' : 'bg-white/5 text-white/30 line-through'}`}
+          className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-semibold transition ${p.inzet ? 'bg-amber-400 text-black' : p.inzetOver ? 'bg-white/15 hover:bg-white/25 disabled:opacity-60' : 'bg-white/5 text-white/30 line-through'}`}
         >
           <span className="text-xl">💰</span>
           Inzet ×2
@@ -606,7 +606,7 @@ function StatusLijn(p: {
   }
   if (p.cv.fase === 'klas') {
     return (
-      <div className={`${klasse} bg-sky-100`}>
+      <div className={`${klasse} bg-sky-100 text-sky-950`}>
         <span className="flex-1">
           Klas, antwoord op je laptop · {p.beantwoord}/{p.totaal}
         </span>
