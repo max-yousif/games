@@ -15,6 +15,8 @@ import { beurtenGelijk, schermNaam, synchroniseer } from './logic';
 import { ReactiesOpBord } from './Reacties';
 import { LiveFout, type Beoordeling, type LiveAntwoord, type LiveSessie, type LiveSpeler, type StandRij } from './types';
 
+const SYNC_MS = 10_000;
+
 type Props = { sessie: Sessie; onUpdate: (s: Sessie) => void; onBewaar: () => void; onVerwijder: () => void };
 
 /** Kwadratentoren op het bord: de toren met alle poppetjes, de klok en de top 10. */
@@ -137,10 +139,26 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   const sessieRef = useRef(sessie);
   sessieRef.current = sessie;
   const alsBeurten = (l: readonly LiveAntwoord[]) => l.filter((a) => a.vraagNr < ACTIE_BASIS && a.juist !== null).map((a) => ({ ...a, vraagNr: vraagIndex(a.spelerId, a.vraagNr, vragen.length) }));
+  // Hoogstens om de 10 s: het bewaren van de hele sessie wordt duur als er veel antwoorden zijn (op het einde alles).
+  const recent = useRef({ spelers, bekend });
+  recent.current = { spelers, bekend };
+  const laatsteSync = useRef(0);
+  const syncTimer = useRef<number | null>(null);
+  useEffect(() => () => void (syncTimer.current !== null && window.clearTimeout(syncTimer.current)), []);
   useEffect(() => {
-    const huidig = sessieRef.current;
-    const s = synchroniseer(huidig, spelers, alsBeurten(bekend), huidig.vraagVolgorde);
-    if (!beurtenGelijk(s.beurten, huidig.beurten) || s.teams[0].leerlingen.length !== huidig.teams[0].leerlingen.length) onUpdate(s);
+    const doe = () => {
+      laatsteSync.current = Date.now();
+      const huidig = sessieRef.current;
+      const s = synchroniseer(huidig, recent.current.spelers, alsBeurten(recent.current.bekend), huidig.vraagVolgorde);
+      if (!beurtenGelijk(s.beurten, huidig.beurten) || s.teams[0].leerlingen.length !== huidig.teams[0].leerlingen.length) onUpdate(s);
+    };
+    const wacht = laatsteSync.current + SYNC_MS - Date.now();
+    if (wacht <= 0) doe();
+    else if (syncTimer.current === null)
+      syncTimer.current = window.setTimeout(() => {
+        syncTimer.current = null;
+        doe();
+      }, wacht);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spelers, bekend, onUpdate]);
 
