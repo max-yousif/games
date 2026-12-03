@@ -351,6 +351,15 @@ test(`${SPEL} met ${LEERLINGEN} leerlingen, ${MINUTEN} minuten, chaos ${CHAOS}`,
         await page.waitForTimeout(18_000);
         const { profile } = await cdp.send('Profiler.stop');
         writeFileSync(process.env.PROFIEL!, JSON.stringify(profile));
+        // Samenvatting in het logboek: de functies die het meeste tijd kosten (eigen tijd, ms).
+        const knopen = new Map(profile.nodes.map((n) => [n.id, n]));
+        const eigen = new Map<string, number>();
+        profile.samples!.forEach((id, i) => {
+          const f = knopen.get(id)!.callFrame;
+          const sleutel = `${f.functionName || '(anoniem)'} ${f.url.split('/').pop()}:${f.lineNumber}`;
+          eigen.set(sleutel, (eigen.get(sleutel) ?? 0) + (profile.timeDeltas![i] ?? 0) / 1000);
+        });
+        console.log('PROFIEL', JSON.stringify([...eigen].sort((x, y) => y[1] - x[1]).slice(0, 40).map(([k, v]) => `${Math.round(v)} ${k}`)));
       })()
     : Promise.resolve();
   // Challenger: de leerkracht kiest challengers, gebruikt soms een hulplijn en gaat steeds verder.
