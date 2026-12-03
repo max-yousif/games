@@ -234,55 +234,79 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   );
 }
 
-const PER_VERDIEP = 10;
+/**
+ * Hoe de toren past op het bord: verdiepingen van 10 platformen, maar na een lange les (sterke
+ * leerlingen op platform 60, 80 ...) meer platformen per verdieping, zodat iedereen altijd in beeld
+ * blijft (hoogstens 5 verdiepingen, nooit scrollen).
+ */
+export function torenIndeling(max: number): { top: number; per: number; verdiepen: number } {
+  const top = Math.max(20, Math.ceil(volgendCheckpoint(max + 1) / 10) * 10);
+  const per = top <= 50 ? 10 : Math.ceil(top / 5 / 5) * 5;
+  return { top, per, verdiepen: Math.ceil(top / per) };
+}
 
-/** De toren: verdiepingen van 10 platformen (zigzag naar boven), de checkpoints op de kwadraten. */
+/** De toren: verdiepingen (zigzag naar boven), de checkpoints op de kwadraten, elk poppetje met de naam eronder. */
 function Toren({ spelers, dansVan }: { spelers: Speler[]; dansVan: (p: Speler) => string | null | undefined }) {
   const max = Math.max(0, ...spelers.map((p) => p.k.hoogte));
-  const top = Math.max(20, Math.ceil(volgendCheckpoint(max + 1) / PER_VERDIEP) * PER_VERDIEP);
-  const verdiepen = Array.from({ length: top / PER_VERDIEP }, (_, i) => top / PER_VERDIEP - 1 - i);
+  const { per, verdiepen } = torenIndeling(max);
   const op = (h: number) => spelers.filter((p) => p.k.hoogte === h);
-  const grootte = spelers.length > 16 || verdiepen.length > 3 ? 48 : 64;
+  const grootte = verdiepen <= 2 ? 60 : verdiepen === 3 ? 52 : 44;
+  const perPlatform = per <= 10 ? 3 : per <= 15 ? 2 : 1;
   return (
-    <div className="flex min-h-[28rem] flex-col gap-1.5 overflow-y-auto rounded-3xl bg-gradient-to-b from-indigo-400 via-sky-300 to-orange-300 p-3 shadow-inner" data-toren>
-      {verdiepen.map((v) => {
-        const platformen = Array.from({ length: PER_VERDIEP }, (_, i) => v * PER_VERDIEP + i + 1);
+    <div className="flex h-full min-h-[28rem] flex-col gap-1 rounded-3xl bg-gradient-to-b from-indigo-400 via-sky-300 to-orange-300 p-3 shadow-inner" data-toren>
+      {Array.from({ length: verdiepen }, (_, i) => verdiepen - 1 - i).map((v) => {
+        const platformen = Array.from({ length: per }, (_, i) => v * per + i + 1);
         if (v % 2) platformen.reverse();
         return (
-          <div key={v} className="grid flex-1 gap-2" style={{ gridTemplateColumns: `repeat(${PER_VERDIEP}, minmax(0, 1fr))` }}>
+          <div key={v} className="grid min-h-0 flex-1 gap-1.5" style={{ gridTemplateColumns: `repeat(${per}, minmax(0, 1fr))` }}>
             {platformen.map((h) => (
-              <Platform key={h} h={h} spelers={op(h)} grootte={grootte} dansVan={dansVan} />
+              <Platform key={h} h={h} spelers={op(h)} grootte={grootte} max={perPlatform} kort={per > 10} dansVan={dansVan} />
             ))}
           </div>
         );
       })}
-      <div className="flex min-h-16 flex-wrap items-end gap-1 rounded-xl bg-gradient-to-t from-orange-600 to-amber-400 px-3 pt-1" data-platform={0}>
+      <div className="flex min-h-16 flex-wrap items-end gap-x-1 rounded-xl bg-gradient-to-t from-orange-600 to-amber-400 px-3 pt-1" data-platform={0}>
         <span className="mr-2 self-center font-bold text-white">🌋 Start</span>
         {op(0).map((p) => (
-          <Blokje key={p.id} huid={p.huid} shirt={p.shirt} draagt={p.k.draagt} hoogte={grootte} titel={p.naam} />
+          <Poppetje key={p.id} p={p} grootte={grootte} dans={dansVan(p)} />
         ))}
       </div>
     </div>
   );
 }
 
-function Platform({ h, spelers, grootte, dansVan }: { h: number; spelers: Speler[]; grootte: number; dansVan: (p: Speler) => string | null | undefined }) {
-  const cp = isCheckpoint(h);
-  const toon = spelers.slice(0, 4);
+/** Een poppetje op het bord met de naam eronder (zo vindt elke leerling zichzelf). */
+function Poppetje({ p, grootte, dans }: { p: Speler; grootte: number; dans?: string | null }) {
   return (
-    <div className="flex min-h-20 flex-col justify-end" data-platform={h}>
-      <div className="flex flex-wrap items-end justify-center">
+    <span className="pop flex flex-col items-center" style={{ maxWidth: grootte * 1.15 }}>
+      <Blokje huid={p.huid} shirt={p.shirt} draagt={p.k.draagt} hoogte={grootte} titel={p.naam} dans={dans} />
+      <span className="-mt-1 max-w-full truncate rounded bg-white/85 px-1 text-[11px] leading-4 font-bold text-slate-800">{p.naam}</span>
+    </span>
+  );
+}
+
+function Platform({ h, spelers, grootte, max, kort, dansVan }: { h: number; spelers: Speler[]; grootte: number; max: number; kort: boolean; dansVan: (p: Speler) => string | null | undefined }) {
+  const cp = isCheckpoint(h);
+  // Wie danst, eerst in beeld; de rest met +n (de namen in de tooltip).
+  const gesorteerd = [...spelers].sort((a, b) => Number(!!dansVan(b)) - Number(!!dansVan(a)));
+  const toon = gesorteerd.slice(0, max);
+  const rest = gesorteerd.slice(max);
+  return (
+    <div className="flex min-h-0 flex-col justify-end" data-platform={h}>
+      <div className="flex items-end justify-center">
         {toon.map((p) => (
-          <span key={p.id} className="pop -mx-1">
-            <Blokje huid={p.huid} shirt={p.shirt} draagt={p.k.draagt} hoogte={grootte} titel={p.naam} dans={dansVan(p)} />
-          </span>
+          <Poppetje key={p.id} p={p} grootte={grootte} dans={dansVan(p)} />
         ))}
-        {spelers.length > toon.length && <span className="self-center text-sm font-bold text-white drop-shadow">+{spelers.length - toon.length}</span>}
+        {rest.length > 0 && (
+          <span className="mb-1 self-end rounded-full bg-slate-900/80 px-1.5 text-xs font-bold text-white" title={rest.map((p) => p.naam).join(', ')}>
+            +{rest.length}
+          </span>
+        )}
       </div>
       <div
-        className={`mx-0.5 rounded-md border-b-4 text-center font-mono text-xs leading-5 font-bold shadow-md ${cp ? 'border-amber-700 bg-amber-400 text-amber-950' : 'border-slate-600 bg-slate-300 text-slate-700'}`}
+        className={`mx-0.5 truncate rounded-md border-b-4 text-center font-mono text-xs leading-5 font-bold shadow-md ${cp ? 'border-amber-700 bg-amber-400 text-amber-950' : 'border-slate-600 bg-slate-300 text-slate-700'}`}
       >
-        {cp ? `🚩 ${h} = ${Math.sqrt(h)}²` : h}
+        {cp ? (kort ? `🚩${h}` : `🚩 ${h} = ${Math.sqrt(h)}²`) : h}
       </div>
     </div>
   );

@@ -1164,7 +1164,13 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
                   </Notice>
                 )}
               </>
-            ) : spel === 'escape' || spel === 'challenger' || spel === 'touwtrek' || spel === 'kwadratentoren' ? null : (
+            ) : spel === 'kwadratentoren' ? (
+              vragen.length < 30 ? (
+                <Notice>
+                  Maar {vragen.length} vragen: sterke leerlingen krijgen ze in een lange les een paar keer. Kies er gerust een tweede vragenset bij.
+                </Notice>
+              ) : null
+            ) : spel === 'escape' || spel === 'challenger' || spel === 'touwtrek' ? null : (
               <>
                 <label className="flex items-center gap-2">
                   <input type="checkbox" checked={snelheidsbonus && timer !== null} disabled={timer === null} onChange={(e) => setSnelheidsbonus(e.target.checked)} />

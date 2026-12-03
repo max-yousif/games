@@ -15,6 +15,7 @@ test('kwadratentoren: klimmen, checkpoints op de kwadraten, vallen, kleren kopen
   await openVragenset(page, 'teambord-set.json');
   await kiesSpel(page, 'Teams op de laptops (test)', 'Kwadratentoren');
   await expect(page.locator('label:text-is("Wachten na fout antwoord")')).toHaveCount(0);
+  await expect(page.getByText(/Maar 4 vragen/)).toBeVisible();
   const code = await startLive(page);
   const anna = await leerling(page, code, 'Anna');
   const bert = await leerling(page, code, 'Bert');
@@ -43,6 +44,10 @@ test('kwadratentoren: klimmen, checkpoints op de kwadraten, vallen, kleren kopen
   // Een titel onder de naam, ook op het bord.
   await anna.locator('[data-item="titel-strijdig"]').click();
   await expect(anna.locator('[data-munten]')).toHaveText('🥕 4');
+
+  // Het bord herladen midden in het spel: alles staat er nog, het spel gaat verder.
+  await page.reload();
+  await expect(page.locator('[data-platform="4"] svg[aria-label="Anna"]')).toBeVisible();
 
   // Bert één keer fout op de grond: blijft op de grond.
   await antwoord(bert, '5', 0);
