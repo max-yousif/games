@@ -93,22 +93,22 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[17rem_1fr_17rem]">
+    <div className="breed grid items-start gap-4 lg:grid-cols-[14rem_minmax(0,1fr)_17rem]">
       {/* Het eigen poppetje in de toren */}
-      <div className="flex flex-col items-center gap-2 rounded-2xl bg-gradient-to-b from-sky-300 to-orange-200 p-4 shadow-sm" data-klimmer>
+      <div className="flex flex-col items-center gap-2 rounded-2xl bg-gradient-to-b from-sky-300 to-orange-200 p-4 text-black shadow-sm" data-klimmer>
         <div className="flex w-full justify-between text-lg font-bold">
           <span data-munten>🥕 {k.munten}</span>
           {plaats > 0 && <span>#{plaats}</span>}
         </div>
         <Ladder hoogte={k.hoogte} />
         <span key={sleutel} className="inline-block">
-          <Blokje {...uiterlijk} draagt={k.draagt} hoogte={140} beweging={beweging} dans={nu < dansTot ? k.draagt.dans : null} />
+          <Blokje {...uiterlijk} draagt={k.draagt} hoogte={120} beweging={beweging} dans={nu < dansTot ? k.draagt.dans : null} />
         </span>
-        {titelVan(k.draagt) && <span className="rounded-full bg-slate-900 px-3 py-0.5 text-sm font-bold text-white">{titelVan(k.draagt)}</span>}
-        <div className="w-full rounded-lg border-b-8 border-slate-500 bg-white/80 py-1 text-center text-xl font-black" data-platform-nu>
+        {titelVan(k.draagt) && <span className="rounded-full bg-black px-3 py-0.5 text-sm font-bold text-white">{titelVan(k.draagt)}</span>}
+        <div className="w-full rounded-lg border-b-8 border-slate-500 bg-white/80 py-1 text-center text-xl font-black text-black" data-platform-nu>
           Platform {k.hoogte}
         </div>
-        <div className="text-center text-sm text-slate-700">
+        <div className="text-center text-sm text-black/70">
           🚩 checkpoint {checkpointOnder(k.hoogste)} · volgende {volgendCheckpoint(k.hoogste)}
         </div>
         {resterend !== null && <div className={`font-mono text-xl font-bold ${resterend < 60000 ? 'text-red-700' : ''}`}>⏱ {tijdTekst(resterend)}</div>}
@@ -181,7 +181,7 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
                         <Blokje {...uiterlijk} draagt={{ ...k.draagt, [plek]: i.id }} hoogte={30} />
                       )}
                       <span className="min-w-0 flex-1 leading-tight">
-                        <span className="block truncate font-semibold">{i.naam}</span>
+                        <span className="line-clamp-2 block font-semibold">{i.naam}</span>
                         <span className="text-slate-500">{aan ? '✓ aan' : heb ? 'aandoen' : slot ? `🔒 vanaf ${i.vanaf}` : `🥕 ${i.prijs}`}</span>
                       </span>
                     </button>
@@ -205,7 +205,7 @@ function Ladder({ hoogte }: { hoogte: number }) {
       {rij.map((h) => (
         <span
           key={h}
-          className={`flex-1 rounded-md py-0.5 text-center font-mono text-xs font-bold ${h === hoogte ? 'bg-slate-900 text-white' : isCheckpoint(h) ? 'bg-amber-300 text-amber-900' : 'bg-white/70 text-slate-600'}`}
+          className={`flex-1 rounded-md py-0.5 text-center font-mono text-xs font-bold ${h === hoogte ? 'bg-black text-white' : isCheckpoint(h) ? 'bg-amber-300 text-amber-900' : 'bg-white/70 text-black/70'}`}
         >
           {isCheckpoint(h) ? `🚩${h}` : h}
         </span>

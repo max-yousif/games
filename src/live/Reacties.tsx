@@ -105,7 +105,7 @@ export function ReactieRegen({ be, sessieId }: { be: LiveBackend; sessieId: stri
       {zwevend.map((z) => (
         <div key={z.id} className="reactie-zweef absolute bottom-0 flex flex-col items-center" style={{ left: `${z.links}%`, animationDuration: `${z.duur}s` }}>
           <span className="text-6xl drop-shadow">{z.emoji}</span>
-          <span className="mt-1 max-w-40 truncate rounded-full bg-white/90 px-2 py-0.5 text-sm font-medium text-slate-700 shadow-sm">{z.naam}</span>
+          <span className="mt-1 max-w-40 truncate rounded-full bg-black/80 px-2 py-0.5 text-sm font-semibold text-white shadow-sm">{z.naam}</span>
         </div>
       ))}
     </div>

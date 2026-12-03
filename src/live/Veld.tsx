@@ -238,7 +238,7 @@ export function VeldTekenen({
         />
         {fase === 'wacht' && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div className="rounded-2xl bg-slate-900/80 px-6 py-4 text-center text-white shadow-lg">
+            <div className="rounded-2xl bg-black/80 px-6 py-4 text-center text-white shadow-lg">
               <div className="text-3xl font-bold">{masker ? '🖌️ Kleur mee de tekening in!' : '🖌️ Teken zo snel mogelijk!'}</div>
               <div className="mt-1 text-lg">Klik en sleep (of raak aan): je hebt {seconden} seconden.</div>
             </div>
