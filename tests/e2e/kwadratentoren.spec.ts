@@ -34,9 +34,12 @@ test('kwadratentoren: klimmen, checkpoints op de kwadraten, vallen, kleren kopen
   await antwoord(anna, '4', 6);
   await antwoord(anna, '5', 4);
 
-  // Een π-hoed kopen (3 wortels) en meteen dragen; sommige dingen pas vanaf een checkpoint.
-  await expect(anna.locator('[data-item="hoed-laurier"]')).toBeDisabled();
-  await expect(anna.locator('[data-item="hoed-laurier"]')).toContainText('🔒 vanaf 25');
+  // De winkel groeit mee: na checkpoint 4 de kapsels erbij (nieuw), de laurierkrans nog niet.
+  await expect(anna.locator('[data-item="haar-krullen"]')).toBeVisible();
+  await expect(anna.locator('[data-item="hoed-laurier"]')).toHaveCount(0);
+  await expect(anna.locator('[data-item="dans-sinus"]')).toHaveCount(0);
+  await expect(anna.locator('[data-volgend-niveau]')).toContainText('checkpoint 9');
+  // Een π-hoed kopen (3 wortels) en meteen dragen.
   await anna.locator('[data-item="hoed-pi"]').click();
   await expect(anna.locator('[data-item="hoed-pi"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(anna.locator('[data-munten]')).toHaveText('🥕 6');
@@ -62,12 +65,41 @@ test('kwadratentoren: klimmen, checkpoints op de kwadraten, vallen, kleren kopen
     await anna.screenshot({ path: process.env.SCHERMAFDRUK.replace('.png', '-leerling.png') });
   }
 
-  // Een dansje kopen: bij het volgende checkpoint (9 = 3²) danst het poppetje, ook op het bord.
-  await anna.locator('[data-item="dans-sinus"]').click();
-  await expect(anna.locator('[data-munten]')).toHaveText('🥕 1');
+  // Bert ziet wie er net boven hem staat.
+  await expect(bert.locator('[data-boven]')).toContainText('Nog 4 tot Anna');
+
+  // Naar checkpoint 9: het 5e juiste antwoord op rij geeft een wortel extra (4 + 4 + 1 + 1 + 3 = 13).
   for (const h of [5, 6, 7, 8, 9]) await antwoord(anna, '4', h);
-  await expect(page.locator('[data-platform="9"] svg.dans-sinus')).toBeVisible();
+  await expect(anna.locator('[data-munten]')).toHaveText('🥕 13');
+  await expect(anna.locator('[data-reeks]')).toContainText('5 op rij');
+  // Nieuw niveau in de winkel: dansjes en (dure) checkpoint-geluiden.
+  await expect(anna.locator('[data-nieuw-niveau]')).toBeVisible();
+  await anna.locator('[data-item="dans-sinus"]').click();
+  await expect(anna.locator('[data-munten]')).toHaveText('🥕 10');
+  await anna.locator('[data-item="geluid-kwak"]').click();
+  await expect(anna.locator('[data-munten]')).toHaveText('🥕 0');
+  await expect(page.locator('[data-nieuws]')).toContainText('Anna kocht 🦆 Kwak');
+
+  // Naar checkpoint 16: dansen (ook op het bord), de reeks (🔥) en het nieuws.
+  for (const h of [10, 11, 12, 13, 14, 15, 16]) await antwoord(anna, '4', h);
+  await expect(page.locator('[data-platform="16"] svg.dans-sinus')).toBeVisible();
   await expect(anna.locator('[data-klimmer] svg.dans-sinus')).toBeVisible();
+  await expect(page.locator('[data-nieuws]')).toContainText('Anna haalde checkpoint 16 = 4²!');
+  await expect(page.locator('[data-platform="16"]')).toContainText('🔥');
+  // 6 × 2 (met reeks) + 1 + 1 + 4 (checkpoint 16) = 18.
+  await expect(anna.locator('[data-munten]')).toHaveText('🥕 18');
+
+  // Een gouden minuut (met de knop): alle wortels dubbel, ook op de laptop te zien.
+  await page.locator('[data-goud-knop]').click();
+  await expect(page.locator('[data-goud]')).toBeVisible();
+  await expect(anna.locator('[data-goud]')).toBeVisible();
+  await antwoord(anna, '4', 17);
+  await expect(anna.locator('[data-munten]')).toHaveText('🥕 22');
+  await expect(anna.locator('[data-feedback]')).toContainText('+4 wortels ⭐');
+  if (process.env.SCHERMAFDRUK) {
+    await page.screenshot({ path: process.env.SCHERMAFDRUK.replace('.png', '-goud-bord.png') });
+    await anna.screenshot({ path: process.env.SCHERMAFDRUK.replace('.png', '-goud-leerling.png') });
+  }
 
   await page.getByRole('button', { name: /Beëindigen/ }).click();
   await bevestig(page);

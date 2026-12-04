@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Vraag } from '../src/lib/types';
 import { ACTIE_BASIS } from '../src/live/codekraker';
-import { checkpointOnder, juistBij, klim, klimmerUit, koop, kwadraatBeoordelingen, nieuweKlimmer, rangschik, volgendCheckpoint, type Klimmer } from '../src/live/kwadratentoren';
+import { checkpointOnder, huidigNiveau, isGoud, juistBij, klim, klimmerUit, koop, kwadraatBeoordelingen, nieuweKlimmer, rangschik, volgendCheckpoint, volgendNiveau, WINKEL, zichtbaarVoor, type Klimmer } from '../src/live/kwadratentoren';
 import type { LiveAntwoord } from '../src/live/types';
 
 const vraag = (id: string): Vraag => ({ id, categorie: '', punten: 100, type: 'open', tekst: id, antwoord: 'Vier', opties: [], juisteOptie: 0, uitleg: '' });
@@ -58,14 +58,14 @@ describe('kwadratentoren', () => {
       antw('an', 0, ' vier '),
       antw('an', ACTIE_BASIS, JSON.stringify({ soort: 'koop', item: 'hoed-pi' })),
       antw('an', 1, 'vijf'),
-      antw('an', ACTIE_BASIS + 1, JSON.stringify({ soort: 'koop', item: 'shirt-print' })),
+      antw('an', ACTIE_BASIS + 1, JSON.stringify({ soort: 'koop', item: 'shirt-rood' })),
     ];
     const items = kwadraatBeoordelingen(vragen, lijst);
     expect(items.map((i) => i.juist)).toEqual([true, false, false, true]);
     expect(juistBij({ ...lijst[2], beloning: items[2].beloning ?? null })).toBe('Vier');
     // Dezelfde toestand op de laptop, uit de nagekeken antwoorden.
     const k = klimmerUit(lijst.map((a, i) => ({ ...a, juist: items[i].juist })));
-    expect(k).toMatchObject({ hoogte: 1, munten: 1, juist: 1, fout: 1, draagt: { shirt: 'shirt-print' } });
+    expect(k).toMatchObject({ hoogte: 1, munten: 1, juist: 1, fout: 1, draagt: { shirt: 'shirt-rood' } });
   });
 
   it('rangschikking: hoogte, dan minder fouten', () => {
@@ -76,5 +76,56 @@ describe('kwadratentoren', () => {
       { naam: 'c', k: k(5, 1) },
     ]);
     expect(r.map((x) => x.naam)).toEqual(['b', 'c', 'a']);
+  });
+});
+
+describe('kwadratentoren: reeks, gouden minuten en winkelniveaus', () => {
+  it('reeks: vanaf 5 juist op rij 1 wortel extra per juist antwoord; een fout zet ze op nul', () => {
+    let k = nieuweKlimmer();
+    const wortels: number[] = [];
+    for (let i = 0; i < 7; i++) {
+      k = klim(k, true);
+      wortels.push(k.laatste!.wortels);
+    }
+    // Platform 1 en 4 zijn checkpoints (+1, +2); vanaf het 5e juiste antwoord +1 extra.
+    expect(wortels).toEqual([2, 1, 1, 3, 2, 2, 2]);
+    expect(k.reeks).toBe(7);
+    k = klim(k, false);
+    expect(k.reeks).toBe(0);
+    expect(k.besteReeks).toBe(7);
+  });
+
+  it('gouden minuut: alle verdiende wortels dubbel; automatisch na 15 en 30 minuten', () => {
+    const k = klim(nieuweKlimmer(), true, 0, true);
+    expect(k.munten).toBe(4);
+    expect(k.laatste?.goud).toBe(true);
+    expect(isGoud(15 * 60_000 + 10)).toBe(true);
+    expect(isGoud(16 * 60_000 + 10)).toBe(false);
+    expect(isGoud(5 * 60_000, [[5 * 60_000 - 100, 5 * 60_000 + 60_000]])).toBe(true);
+    // Uit de antwoorden: hetzelfde antwoord in een gouden minuut levert dubbel op.
+    const a = { ...antw('an', 0, '4', true), tijdMs: 15 * 60_000 + 5 };
+    expect(klimmerUit([a]).munten).toBe(4);
+    expect(klimmerUit([{ ...a, tijdMs: 100 }]).munten).toBe(2);
+  });
+
+  it('winkel: bij de start weinig spullen, bij elk checkpoint meer; geluiden pas vanaf checkpoint 9', () => {
+    const start = zichtbaarVoor(0);
+    expect(start.length).toBeLessThanOrEqual(12);
+    expect(zichtbaarVoor(4).length).toBeGreaterThan(start.length);
+    expect(zichtbaarVoor(8).length).toBe(zichtbaarVoor(4).length);
+    expect(zichtbaarVoor(9).some((i) => i.plek === 'geluid')).toBe(true);
+    expect(zichtbaarVoor(8).some((i) => i.plek === 'geluid')).toBe(false);
+    expect(zichtbaarVoor(36).length).toBe(WINKEL.length);
+    expect(volgendNiveau(5)).toBe(9);
+    expect(volgendNiveau(30)).toBeNull();
+    expect(huidigNiveau(12)).toBe(9);
+    // Wat nog niet zichtbaar is, kan je ook niet kopen; de Maximaal-titel pas op 36.
+    expect(koop({ ...nieuweKlimmer(), munten: 50, hoogste: 8 }, 'geluid-kwak')).toBeNull();
+    expect(koop({ ...nieuweKlimmer(), munten: 50, hoogste: 9 }, 'geluid-kwak')?.draagt.geluid).toBe('geluid-kwak');
+    expect(koop({ ...nieuweKlimmer(), munten: 50, hoogste: 30 }, 'titel-maximaal')).toBeNull();
+    // Geluiden zijn duur.
+    for (const g of WINKEL.filter((i) => i.plek === 'geluid')) expect(g.prijs).toBeGreaterThanOrEqual(10);
+    // Elk item heeft een unieke id.
+    expect(new Set(WINKEL.map((i) => i.id)).size).toBe(WINKEL.length);
   });
 });

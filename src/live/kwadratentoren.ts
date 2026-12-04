@@ -1,3 +1,4 @@
+import type { Effect } from '../lib/geluid';
 import type { Vraag } from '../lib/types';
 import { ACTIE_BASIS, vraagIndex } from './codekraker';
 import { automatischJuist, oplossingVan } from './logic';
@@ -14,6 +15,18 @@ import type { Beoordeling, LiveAntwoord } from './types';
  */
 
 export const TERUG_BIJ_FOUT = 2;
+/** Vanaf zoveel juiste antwoorden op rij: per juist antwoord een wortel extra. */
+export const REEKS = 5;
+/** Gouden minuten (ms sinds de start): na 15 en na 30 minuten; de leerkracht kan er zelf bij starten. */
+export const GOUD_MS = 60_000;
+export const AUTO_GOUD: readonly [number, number][] = [
+  [15 * 60_000, 15 * 60_000 + GOUD_MS],
+  [30 * 60_000, 30 * 60_000 + GOUD_MS],
+];
+/** Is het een gouden minuut op dit moment (ms sinds de start)? */
+export const isGoud = (tijdMs: number, extra: readonly [number, number][] = []) => [...AUTO_GOUD, ...extra].some(([van, tot]) => tijdMs >= van && tijdMs < tot);
+/** De gouden minuut die nu loopt (of de volgende die al aangekondigd is), met het einde. */
+export const goudNu = (tijdMs: number, extra: readonly [number, number][] = []) => [...AUTO_GOUD, ...extra].find(([van, tot]) => tijdMs >= van && tijdMs < tot) ?? null;
 
 /** Het hoogste checkpoint (kwadraat) tot en met platform h; 0 = de grond. */
 export const checkpointOnder = (h: number) => (h < 1 ? 0 : Math.floor(Math.sqrt(h)) ** 2);
@@ -21,61 +34,114 @@ export const checkpointOnder = (h: number) => (h < 1 ? 0 : Math.floor(Math.sqrt(
 export const volgendCheckpoint = (h: number) => (Math.floor(Math.sqrt(Math.max(0, h))) + 1) ** 2;
 export const isCheckpoint = (h: number) => h > 0 && Number.isInteger(Math.sqrt(h));
 
-export type Plek = 'hoed' | 'gezicht' | 'shirt' | 'voorwerp' | 'huisdier' | 'spoor' | 'dans' | 'titel';
+export type Plek = 'haar' | 'haarkleur' | 'hoed' | 'gezicht' | 'shirt' | 'voorwerp' | 'huisdier' | 'spoor' | 'dans' | 'geluid' | 'titel';
 export interface Item {
   id: string;
   plek: Plek;
   naam: string;
   /** Prijs in wortels. */
   prijs: number;
-  /** Pas te koop vanaf dit checkpoint. */
+  /** Verschijnt in de winkel vanaf dit checkpoint (0 = meteen): zo niet te veel keuze bij de start. */
+  toon: number;
+  /** Pas te koop vanaf dit checkpoint (anders meteen als het verschijnt). */
   vanaf?: number;
   /** Titels: de tekst onder je naam. */
   tekst?: string;
-  /** Titels: het icoontje in de winkel (anders het eerste woord van de tekst). */
+  /** Titels en geluiden: het icoontje in de winkel. */
   icoon?: string;
 }
 
+/** De niveaus van de winkel: telkens een checkpoint (kwadraat) waarop er nieuwe spullen bijkomen. */
+export const WINKEL_NIVEAUS = [0, 4, 9, 16, 25] as const;
+
 /** De winkel (eigen ontwerpen, met grapjes uit de wiskunde- en informaticales). */
 export const WINKEL: Item[] = [
-  { id: 'hoed-pi', plek: 'hoed', naam: 'π-hoed', prijs: 3 },
-  { id: 'hoed-laurier', plek: 'hoed', naam: 'Laurierkrans van Pythagoras', prijs: 5, vanaf: 25 },
-  { id: 'hoed-kroon', plek: 'hoed', naam: 'Maximaal-kroon', prijs: 16, vanaf: 16 },
-  { id: 'gezicht-sinus', plek: 'gezicht', naam: 'Sinusglimlach', prijs: 2 },
-  { id: 'gezicht-sigma', plek: 'gezicht', naam: 'Σ-blik', prijs: 4 },
-  { id: 'gezicht-oneindig', plek: 'gezicht', naam: '∞-bril', prijs: 8 },
-  { id: 'shirt-print', plek: 'shirt', naam: 'print("Hello, World!")', prijs: 1 },
-  { id: 'shirt-pythagoras', plek: 'shirt', naam: 'a² + b² = c²', prijs: 5 },
-  { id: 'shirt-sinus', plek: 'shirt', naam: 'Sinusgolf', prijs: 2 },
-  { id: 'shirt-67', plek: 'shirt', naam: '√4489', prijs: 6 },
-  { id: 'shirt-gonio', plek: 'shirt', naam: 'sin²x + cos²x = 1', prijs: 4 },
-  { id: 'shirt-euler', plek: 'shirt', naam: 'e^(iπ) + 1 = 0', prijs: 9, vanaf: 16 },
-  { id: 'shirt-absolute', plek: 'shirt', naam: 'ABSOLUTE YOUSIF', prijs: 10, vanaf: 16 },
-  { id: 'voorwerp-rekenmachine', plek: 'voorwerp', naam: 'Rekenmachine (brengt geluk)', prijs: 7 },
-  { id: 'huisdier-muis', plek: 'huisdier', naam: 'Computermuisje', prijs: 3 },
-  { id: 'huisdier-rubik', plek: 'huisdier', naam: 'Rubikskubus', prijs: 6 },
-  { id: 'huisdier-boom', plek: 'huisdier', naam: 'Pythagorasboompje', prijs: 9, vanaf: 25 },
-  { id: 'huisdier-python', plek: 'huisdier', naam: 'Python', prijs: 4 },
-  { id: 'huisdier-bug', plek: 'huisdier', naam: 'Bugje', prijs: 2 },
-  { id: 'spoor-sinus', plek: 'spoor', naam: 'Sinusgolf', prijs: 5 },
-  { id: 'spoor-fibonacci', plek: 'spoor', naam: 'Fibonacci-spiraal', prijs: 8 },
-  { id: 'spoor-pi', plek: 'spoor', naam: 'π-cijfers', prijs: 3 },
-  { id: 'spoor-matrix', plek: 'spoor', naam: 'Matrix-regen', prijs: 13 },
-  { id: 'dans-sinus', plek: 'dans', naam: 'Sinusdans', prijs: 3 },
-  { id: 'dans-dab', plek: 'dans', naam: 'Dab', prijs: 4 },
-  { id: 'dans-rondje', plek: 'dans', naam: 'Rondje van 360°', prijs: 5 },
-  { id: 'dans-absolute', plek: 'dans', naam: 'ABSOLUTE', prijs: 8, vanaf: 16 },
-  { id: 'titel-snap', plek: 'titel', naam: 'Ik snap het niet', prijs: 2, tekst: '🤔 Ik snap het niet' },
-  { id: 'titel-kennen', plek: 'titel', naam: 'Moeten we dat kennen?', prijs: 2, tekst: '📝 Moeten we dat kennen?' },
-  { id: 'titel-nul', plek: 'titel', naam: 'Bro deelt door 0', prijs: 3, tekst: 'Bro deelt door 0 💀', icoon: '💀' },
-  { id: 'titel-strijdig', plek: 'titel', naam: 'Strijdig!', prijs: 2, tekst: '↯' },
-  { id: 'titel-sigma', plek: 'titel', naam: 'Sigma', prijs: 3, tekst: 'Σ Sigma' },
-  { id: 'titel-qed', plek: 'titel', naam: 'QED', prijs: 4, tekst: '∎ QED' },
-  { id: 'titel-aura', plek: 'titel', naam: 'Aura', prijs: 7, tekst: '✨ Aura +√1000' },
-  { id: 'titel-demax', plek: 'titel', naam: 'De max', prijs: 9, vanaf: 9, tekst: '😎 De max' },
-  { id: 'titel-maximaal', plek: 'titel', naam: 'Maximaal', prijs: 16, vanaf: 36, tekst: '👑 Maximaal' },
+  // Bij de start: gewone shirts, twee kapsels, de π-hoed, een glimlach en een titel.
+  { id: 'shirt-rood', plek: 'shirt', naam: 'Rood shirt', prijs: 1, toon: 0 },
+  { id: 'shirt-groen', plek: 'shirt', naam: 'Groen shirt', prijs: 1, toon: 0 },
+  { id: 'shirt-geel', plek: 'shirt', naam: 'Geel shirt', prijs: 1, toon: 0 },
+  { id: 'shirt-zwart', plek: 'shirt', naam: 'Zwart shirt', prijs: 1, toon: 0 },
+  { id: 'shirt-wit', plek: 'shirt', naam: 'Wit shirt', prijs: 1, toon: 0 },
+  { id: 'shirt-roze', plek: 'shirt', naam: 'Roze shirt', prijs: 1, toon: 0 },
+  { id: 'haar-stekels', plek: 'haar', naam: 'Stekeltjes', prijs: 2, toon: 0 },
+  { id: 'haar-kuif', plek: 'haar', naam: 'Kuif', prijs: 2, toon: 0 },
+  { id: 'hoed-pi', plek: 'hoed', naam: 'π-hoed', prijs: 3, toon: 0 },
+  { id: 'gezicht-sinus', plek: 'gezicht', naam: 'Sinusglimlach', prijs: 2, toon: 0 },
+  { id: 'titel-strijdig', plek: 'titel', naam: 'Strijdig!', prijs: 2, toon: 0, tekst: '↯' },
+  // Checkpoint 4 = 2².
+  { id: 'haar-krullen', plek: 'haar', naam: 'Krullen', prijs: 3, toon: 4 },
+  { id: 'haar-staart', plek: 'haar', naam: 'Paardenstaart', prijs: 3, toon: 4 },
+  { id: 'haar-lang', plek: 'haar', naam: 'Lang haar', prijs: 3, toon: 4 },
+  { id: 'haar-afro', plek: 'haar', naam: 'Afro', prijs: 4, toon: 4 },
+  { id: 'haarkleur-blond', plek: 'haarkleur', naam: 'Blond', prijs: 1, toon: 4 },
+  { id: 'haarkleur-rood', plek: 'haarkleur', naam: 'Rood haar', prijs: 1, toon: 4 },
+  { id: 'haarkleur-blauw', plek: 'haarkleur', naam: 'Blauw haar', prijs: 2, toon: 4 },
+  { id: 'haarkleur-roze', plek: 'haarkleur', naam: 'Roze haar', prijs: 2, toon: 4 },
+  { id: 'haarkleur-groen', plek: 'haarkleur', naam: 'Groen haar', prijs: 2, toon: 4 },
+  { id: 'gezicht-sigma', plek: 'gezicht', naam: 'Σ-blik', prijs: 4, toon: 4 },
+  { id: 'shirt-print', plek: 'shirt', naam: 'print("Hello, World!")', prijs: 1, toon: 4 },
+  { id: 'shirt-sinus', plek: 'shirt', naam: 'Sinusgolf', prijs: 2, toon: 4 },
+  { id: 'huisdier-bug', plek: 'huisdier', naam: 'Bugje', prijs: 2, toon: 4 },
+  { id: 'huisdier-hond', plek: 'huisdier', naam: 'Hondje', prijs: 5, toon: 4 },
+  { id: 'spoor-pi', plek: 'spoor', naam: 'π-cijfers', prijs: 3, toon: 4 },
+  { id: 'titel-snap', plek: 'titel', naam: 'Ik snap het niet', prijs: 2, toon: 4, tekst: '🤔 Ik snap het niet' },
+  { id: 'titel-kennen', plek: 'titel', naam: 'Moeten we dat kennen?', prijs: 2, toon: 4, tekst: '📝 Moeten we dat kennen?' },
+  { id: 'titel-nul', plek: 'titel', naam: 'Bro deelt door 0', prijs: 3, toon: 4, tekst: 'Bro deelt door 0 💀', icoon: '💀' },
+  { id: 'titel-sigma', plek: 'titel', naam: 'Sigma', prijs: 3, toon: 4, tekst: 'Σ Sigma' },
+  // Checkpoint 9 = 3²: ook de checkpoint-geluiden (duur).
+  { id: 'gezicht-oneindig', plek: 'gezicht', naam: '∞-bril', prijs: 8, toon: 9 },
+  { id: 'shirt-pythagoras', plek: 'shirt', naam: 'a² + b² = c²', prijs: 5, toon: 9 },
+  { id: 'shirt-gonio', plek: 'shirt', naam: 'sin²x + cos²x = 1', prijs: 4, toon: 9 },
+  { id: 'shirt-67', plek: 'shirt', naam: '√4489', prijs: 6, toon: 9 },
+  { id: 'voorwerp-rekenmachine', plek: 'voorwerp', naam: 'Rekenmachine (brengt geluk)', prijs: 7, toon: 9 },
+  { id: 'voorwerp-gitaar', plek: 'voorwerp', naam: 'Gitaar', prijs: 8, toon: 9 },
+  { id: 'huisdier-muis', plek: 'huisdier', naam: 'Computermuisje', prijs: 3, toon: 9 },
+  { id: 'huisdier-python', plek: 'huisdier', naam: 'Python', prijs: 4, toon: 9 },
+  { id: 'spoor-sinus', plek: 'spoor', naam: 'Sinusgolf', prijs: 5, toon: 9 },
+  { id: 'dans-sinus', plek: 'dans', naam: 'Sinusdans', prijs: 3, toon: 9 },
+  { id: 'dans-dab', plek: 'dans', naam: 'Dab', prijs: 4, toon: 9 },
+  { id: 'geluid-kwak', plek: 'geluid', naam: 'Kwak', prijs: 10, toon: 9, icoon: '🦆' },
+  { id: 'geluid-trompet', plek: 'geluid', naam: 'Trompet', prijs: 12, toon: 9, icoon: '🎺' },
+  { id: 'geluid-toeter', plek: 'geluid', naam: 'Toeter', prijs: 12, toon: 9, icoon: '📯' },
+  { id: 'geluid-levelup', plek: 'geluid', naam: 'Level up', prijs: 14, toon: 9, icoon: '👾' },
+  { id: 'geluid-roffel', plek: 'geluid', naam: 'Tromgeroffel', prijs: 16, toon: 9, icoon: '🥁' },
+  { id: 'geluid-dundun', plek: 'geluid', naam: 'Dun-dun-DUN', prijs: 20, toon: 9, icoon: '🎬' },
+  { id: 'titel-qed', plek: 'titel', naam: 'QED', prijs: 4, toon: 9, tekst: '∎ QED' },
+  { id: 'titel-aura', plek: 'titel', naam: 'Aura', prijs: 7, toon: 9, tekst: '✨ Aura +√1000' },
+  { id: 'titel-demax', plek: 'titel', naam: 'De max', prijs: 9, toon: 9, tekst: '😎 De max' },
+  // Checkpoint 16 = 4².
+  { id: 'hoed-kroon', plek: 'hoed', naam: 'Maximaal-kroon', prijs: 16, toon: 16 },
+  { id: 'shirt-euler', plek: 'shirt', naam: 'e^(iπ) + 1 = 0', prijs: 9, toon: 16 },
+  { id: 'shirt-absolute', plek: 'shirt', naam: 'ABSOLUTE YOUSIF', prijs: 10, toon: 16 },
+  { id: 'huisdier-rubik', plek: 'huisdier', naam: 'Rubikskubus', prijs: 6, toon: 16 },
+  { id: 'spoor-fibonacci', plek: 'spoor', naam: 'Fibonacci-spiraal', prijs: 8, toon: 16 },
+  { id: 'spoor-matrix', plek: 'spoor', naam: 'Matrix-regen', prijs: 13, toon: 16 },
+  { id: 'dans-rondje', plek: 'dans', naam: 'Rondje van 360°', prijs: 5, toon: 16 },
+  { id: 'dans-absolute', plek: 'dans', naam: 'ABSOLUTE', prijs: 8, toon: 16 },
+  // Checkpoint 25 = 5² (de Maximaal-titel pas op 36).
+  { id: 'hoed-laurier', plek: 'hoed', naam: 'Laurierkrans van Pythagoras', prijs: 5, toon: 25 },
+  { id: 'huisdier-boom', plek: 'huisdier', naam: 'Pythagorasboompje', prijs: 9, toon: 25 },
+  { id: 'titel-maximaal', plek: 'titel', naam: 'Maximaal', prijs: 16, toon: 25, vanaf: 36, tekst: '👑 Maximaal' },
 ];
+/** Wat in de winkel staat voor wie al op dit (hoogste) platform kwam. */
+export const zichtbaarVoor = (hoogste: number) => WINKEL.filter((i) => hoogste >= i.toon);
+/** Het volgende niveau van de winkel (of null als alles al zichtbaar is). */
+export const volgendNiveau = (hoogste: number) => WINKEL_NIVEAUS.find((n) => n > hoogste) ?? null;
+/** Het niveau dat het laatst openging (de spullen daarvan zijn "nieuw"). */
+export const huidigNiveau = (hoogste: number) => [...WINKEL_NIVEAUS].reverse().find((n) => n <= hoogste) ?? 0;
+/** Vanaf welk checkpoint een item te koop is. */
+export const koopbaarVanaf = (i: Item) => i.vanaf ?? i.toon;
 export const itemVan = (id: string) => WINKEL.find((i) => i.id === id);
+/** Het geluid bij een checkpoint (gekocht in de winkel). */
+export const GELUID_EFFECT: Record<string, Effect> = {
+  'geluid-kwak': 'kwak',
+  'geluid-trompet': 'trompet',
+  'geluid-toeter': 'toeter',
+  'geluid-levelup': 'levelup',
+  'geluid-roffel': 'roffel',
+  'geluid-dundun': 'dundun',
+};
+
 /** De titel onder de naam (of niets). */
 export const titelVan = (d: Uitrusting) => (d.titel ? itemVan(d.titel)?.tekst : undefined);
 
@@ -103,28 +169,38 @@ export interface Klimmer {
   fout: number;
   bezit: string[];
   draagt: Uitrusting;
-  /** Laatste gebeurtenis (voor de animatie). */
-  laatste?: { soort: 'sprong' | 'val' | 'checkpoint'; van: number; naar: number; nr: number };
+  /** Juiste antwoorden op rij (een fout zet ze op nul) en de langste reeks. */
+  reeks: number;
+  besteReeks: number;
+  /** Laatste gebeurtenis (voor de animatie en de melding): ook hoeveel wortels het opleverde. */
+  laatste?: { soort: 'sprong' | 'val' | 'checkpoint'; van: number; naar: number; nr: number; wortels: number; goud: boolean };
 }
 
-export const nieuweKlimmer = (): Klimmer => ({ hoogte: 0, hoogste: 0, munten: 0, juist: 0, fout: 0, bezit: [], draagt: {} });
+export const nieuweKlimmer = (): Klimmer => ({ hoogte: 0, hoogste: 0, munten: 0, juist: 0, fout: 0, bezit: [], draagt: {}, reeks: 0, besteReeks: 0 });
 
-/** Een vraag beantwoord: de nieuwe toestand. */
-export function klim(k: Klimmer, juist: boolean, nr = 0): Klimmer {
+/**
+ * Een vraag beantwoord: de nieuwe toestand. Juist: een platform hoger, 1 wortel, +1 bij een reeks
+ * vanaf REEKS op rij, +k bij een nieuw checkpoint k²; in een gouden minuut alles dubbel.
+ */
+export function klim(k: Klimmer, juist: boolean, nr = 0, goud = false): Klimmer {
   if (juist) {
     const naar = k.hoogte + 1;
     const nieuwCheckpoint = isCheckpoint(naar) && naar > k.hoogste;
+    const reeks = k.reeks + 1;
+    const wortels = (1 + (reeks >= REEKS ? 1 : 0) + (nieuwCheckpoint ? Math.sqrt(naar) : 0)) * (goud ? 2 : 1);
     return {
       ...k,
       hoogte: naar,
       hoogste: Math.max(k.hoogste, naar),
-      munten: k.munten + 1 + (nieuwCheckpoint ? Math.sqrt(naar) : 0),
+      munten: k.munten + wortels,
       juist: k.juist + 1,
-      laatste: { soort: nieuwCheckpoint ? 'checkpoint' : 'sprong', van: k.hoogte, naar, nr },
+      reeks,
+      besteReeks: Math.max(k.besteReeks, reeks),
+      laatste: { soort: nieuwCheckpoint ? 'checkpoint' : 'sprong', van: k.hoogte, naar, nr, wortels, goud },
     };
   }
   const naar = Math.max(checkpointOnder(k.hoogste), k.hoogte - TERUG_BIJ_FOUT);
-  return { ...k, hoogte: naar, fout: k.fout + 1, laatste: { soort: 'val', van: k.hoogte, naar, nr } };
+  return { ...k, hoogte: naar, fout: k.fout + 1, reeks: 0, laatste: { soort: 'val', van: k.hoogte, naar, nr, wortels: 0, goud } };
 }
 
 /** Een aankoop (of iets dat je al hebt opnieuw aandoen): null als het niet kan. */
@@ -132,15 +208,15 @@ export function koop(k: Klimmer, id: string): Klimmer | null {
   const item = itemVan(id);
   if (!item) return null;
   if (k.bezit.includes(id)) return { ...k, draagt: { ...k.draagt, [item.plek]: k.draagt[item.plek] === id ? undefined : id } };
-  if (k.munten < item.prijs || (item.vanaf && k.hoogste < item.vanaf)) return null;
+  if (k.munten < item.prijs || k.hoogste < koopbaarVanaf(item)) return null;
   return { ...k, munten: k.munten - item.prijs, bezit: [...k.bezit, id], draagt: { ...k.draagt, [item.plek]: id } };
 }
 
-/** De toestand van één leerling uit de nagekeken antwoorden (vragen en aankopen, in volgorde). */
-export function klimmerUit(antwoorden: readonly LiveAntwoord[]): Klimmer {
+/** De toestand van één leerling uit de nagekeken antwoorden (vragen en aankopen, in volgorde); goud = de extra gouden minuten. */
+export function klimmerUit(antwoorden: readonly LiveAntwoord[], goud: readonly [number, number][] = []): Klimmer {
   let k = nieuweKlimmer();
   for (const a of [...antwoorden].filter((x) => x.juist !== null).sort((x, y) => x.tijdMs - y.tijdMs || x.vraagNr - y.vraagNr)) {
-    if (a.vraagNr < ACTIE_BASIS) k = klim(k, !!a.juist, a.vraagNr);
+    if (a.vraagNr < ACTIE_BASIS) k = klim(k, !!a.juist, a.vraagNr, isGoud(a.tijdMs, goud));
     else if (a.juist) {
       const actie = leesKoop(a.antwoord);
       if (actie) k = koop(k, actie.item) ?? k;
@@ -153,7 +229,7 @@ export function klimmerUit(antwoorden: readonly LiveAntwoord[]): Klimmer {
  * Nieuwe antwoorden nakijken: vragen automatisch (fout = met het juiste antwoord), aankopen enkel als
  * er genoeg munten zijn op dat moment.
  */
-export function kwadraatBeoordelingen(vragen: readonly Vraag[], antwoorden: readonly LiveAntwoord[]): Beoordeling[] {
+export function kwadraatBeoordelingen(vragen: readonly Vraag[], antwoorden: readonly LiveAntwoord[], goud: readonly [number, number][] = []): Beoordeling[] {
   const items: Beoordeling[] = [];
   const perSpeler = new Map<string, LiveAntwoord[]>();
   for (const a of antwoorden) {
@@ -172,7 +248,7 @@ export function kwadraatBeoordelingen(vragen: readonly Vraag[], antwoorden: read
           juist = !!v && automatischJuist(v, a.antwoord);
           items.push({ id: a.id, juist, punten: juist ? 1 : 0, beloning: !juist && v ? JSON.stringify({ j: oplossingVan(v).antwoord }) : null });
         }
-        k = klim(k, juist);
+        k = klim(k, juist, a.vraagNr, isGoud(a.tijdMs, goud));
       } else {
         const actie = leesKoop(a.antwoord);
         const na = actie && (a.juist === null || a.juist) ? koop(k, actie.item) : null;

@@ -1,7 +1,14 @@
 import { memo } from 'react';
 import type { Uitrusting } from './kwadratentoren';
 
-const SHIRTS: Record<string, string> = { 'shirt-gonio': '#fef3c7', 'shirt-euler': '#0f172a', 'shirt-absolute': '#0a0a0a', 'shirt-print': '#1e293b', 'shirt-pythagoras': '#f8fafc', 'shirt-sinus': '#0ea5e9', 'shirt-67': '#7c3aed' };
+const SHIRTS: Record<string, string> = {
+  'shirt-rood': '#ef4444',
+  'shirt-groen': '#22c55e',
+  'shirt-geel': '#facc15',
+  'shirt-zwart': '#111827',
+  'shirt-wit': '#f8fafc',
+  'shirt-roze': '#f472b6',
+  'shirt-gonio': '#fef3c7', 'shirt-euler': '#0f172a', 'shirt-absolute': '#0a0a0a', 'shirt-print': '#1e293b', 'shirt-pythagoras': '#f8fafc', 'shirt-sinus': '#0ea5e9', 'shirt-67': '#7c3aed' };
 
 /** Een blokpoppetje (eigen ontwerp): huid, shirt en wat je in de winkel kocht. Met dans: het dansje van het poppetje. */
 export const Blokje = memo(BlokjeTekening);
@@ -25,6 +32,7 @@ function BlokjeTekening({ huid, shirt, draagt = {}, hoogte = 64, beweging, titel
       {titel && <title>{titel}</title>}
       {dans === 'dans-absolute' && <circle cx="20" cy="24" r="34" fill="#fff" className="dans-flits" />}
       <Spoor id={draagt.spoor} />
+      <Haar id={draagt.haar} kleur={haarKleur(draagt.haarkleur)} laag="achter" />
       {/* Benen */}
       <rect x="11" y="44" width="8.5" height="20" rx="1.5" fill="#334155" />
       <rect x="20.5" y="44" width="8.5" height="20" rx="1.5" fill="#334155" />
@@ -35,11 +43,12 @@ function BlokjeTekening({ huid, shirt, draagt = {}, hoogte = 64, beweging, titel
       </g>
       {!dab && rechterArm}
       {/* Romp */}
-      <rect x="10" y="24" width="20" height="21" rx="1.5" fill={s} stroke={draagt.shirt === 'shirt-pythagoras' || draagt.shirt === 'shirt-gonio' ? '#cbd5e1' : 'none'} strokeWidth="0.6" />
+      <rect x="10" y="24" width="20" height="21" rx="1.5" fill={s} stroke={draagt.shirt === 'shirt-pythagoras' || draagt.shirt === 'shirt-gonio' || draagt.shirt === 'shirt-wit' ? '#cbd5e1' : 'none'} strokeWidth="0.6" />
       <ShirtPrint id={draagt.shirt} />
       {/* Hoofd (bij een dab schuin, in de elleboog) */}
       <g transform={dans === 'dans-dab' ? 'rotate(-18 20 22)' : undefined}>
         <rect x="9" y="2" width="22" height="21" rx="2.5" fill={huid} stroke="#00000022" />
+        <Haar id={draagt.haar} kleur={haarKleur(draagt.haarkleur)} laag="voor" />
         <Gezicht id={draagt.gezicht} />
         <Hoed id={draagt.hoed} />
       </g>
@@ -49,7 +58,74 @@ function BlokjeTekening({ huid, shirt, draagt = {}, hoogte = 64, beweging, titel
   );
 }
 
+const HAARKLEUREN: Record<string, string> = {
+  'haarkleur-blond': '#e9c46a',
+  'haarkleur-rood': '#c2410c',
+  'haarkleur-blauw': '#2563eb',
+  'haarkleur-roze': '#ec4899',
+  'haarkleur-groen': '#16a34a',
+};
+const haarKleur = (id?: string) => (id && HAARKLEUREN[id]) || '#3b2414';
+
+/** Kapsels: een deel achter het hoofd (lang haar, afro, staart) en een deel erover (pony, stekels, kuif). */
+function Haar({ id, kleur, laag }: { id?: string; kleur: string; laag: 'achter' | 'voor' }) {
+  if (!id) return null;
+  const pet = <rect x="8.5" y="0.5" width="23" height="7" rx="3" fill={kleur} />;
+  if (laag === 'achter') {
+    switch (id) {
+      case 'haar-lang':
+        return <rect x="6" y="0" width="28" height="29" rx="5" fill={kleur} />;
+      case 'haar-afro':
+        return <circle cx="20" cy="7" r="16" fill={kleur} />;
+      case 'haar-staart':
+        return <path d="M29 4 q9 2 8 12 q-1 8 -5 11 q2 -8 -4 -15 z" fill={kleur} />;
+      default:
+        return null;
+    }
+  }
+  switch (id) {
+    case 'haar-stekels':
+      return <path d="M8.5 8 L9 1 L12 3.5 L14 -3 L17 2.5 L20 -4 L23 2.5 L26 -3 L28 3.5 L31 1 L31.5 8 Z" fill={kleur} />;
+    case 'haar-kuif':
+      return (
+        <g fill={kleur}>
+          {pet}
+          <path d="M11 3 q4 -10 17 -6 q2 1 0 2 q-6 0 -8 6 z" />
+        </g>
+      );
+    case 'haar-krullen':
+      return (
+        <g fill={kleur}>
+          {[10, 14, 18, 22, 26, 30].map((x, i) => (
+            <circle key={x} cx={x} cy={i % 2 ? 1.5 : 3} r="3.4" />
+          ))}
+          <circle cx="9" cy="8" r="2.6" />
+          <circle cx="31" cy="8" r="2.6" />
+        </g>
+      );
+    case 'haar-lang':
+    case 'haar-staart':
+      return pet;
+    case 'haar-afro':
+      return <path d="M9 7 q5 -4 11 -1 q6 -3 11 1 v-4 h-22 z" fill={kleur} />;
+    default:
+      return null;
+  }
+}
+
 function Voorwerp({ id }: { id?: string }) {
+  if (id === 'voorwerp-gitaar')
+    return (
+      <g>
+        {/* Een gitaar schuin in de hand: klankkast, klankgat, hals en kop. */}
+        <line x1="37" y1="44" x2="49" y2="26" stroke="#78350f" strokeWidth="2.2" strokeLinecap="round" />
+        <rect x="47" y="21.5" width="4" height="5.5" rx="1" fill="#451a03" transform="rotate(34 49 24)" />
+        <circle cx="35" cy="47" r="6" fill="#d97706" stroke="#92400e" strokeWidth="0.6" />
+        <circle cx="38.5" cy="42" r="4.2" fill="#d97706" stroke="#92400e" strokeWidth="0.6" />
+        <circle cx="36.6" cy="44.8" r="1.6" fill="#422006" />
+        <line x1="33" y1="49.5" x2="49" y2="26" stroke="#fde68a" strokeWidth="0.3" />
+      </g>
+    );
   if (id !== 'voorwerp-rekenmachine') return null;
   // Een grafische rekenmachine met een parabool op het schermpje (brengt geluk, doet niets).
   return (
@@ -260,6 +336,21 @@ function Huisdier({ id }: { id?: string }) {
     }
     case 'huisdier-boom':
       return <PythagorasBoom x={46} y={64} zijde={4.5} diepte={4} />;
+    case 'huisdier-hond':
+      return (
+        <g>
+          {/* Een hondje: lijf, poten, staart, kop met hangoor. */}
+          <path d="M43 56 q-3 -5 -1 -8" stroke="#92400e" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+          <ellipse cx="49" cy="58" rx="7" ry="4.5" fill="#b45309" />
+          <rect x="44" y="60" width="2.2" height="4.5" rx="1" fill="#92400e" />
+          <rect x="51.5" y="60" width="2.2" height="4.5" rx="1" fill="#92400e" />
+          <circle cx="56" cy="52.5" r="4.2" fill="#b45309" />
+          <ellipse cx="54" cy="53.5" rx="1.6" ry="3" fill="#78350f" />
+          <ellipse cx="59.5" cy="54" rx="2" ry="1.4" fill="#fde68a" />
+          <circle cx="60.6" cy="53.4" r="0.8" fill="#111827" />
+          <circle cx="57" cy="51.4" r="0.7" fill="#111827" />
+        </g>
+      );
     case 'huisdier-bug':
       return (
         <g>

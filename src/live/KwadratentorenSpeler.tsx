@@ -5,17 +5,20 @@ import { speel } from '../lib/geluid';
 import { Blokje } from './Blokje';
 import { ACTIE_BASIS, vraagIndex } from './codekraker';
 import { Beantwoord, foutTekst } from './Invoer';
-import { basisUiterlijk, checkpointOnder, isCheckpoint, juistBij, klimmerUit, titelVan, volgendCheckpoint, WINKEL, type Plek } from './kwadratentoren';
+import { basisUiterlijk, checkpointOnder, GELUID_EFFECT, goudNu, huidigNiveau, isCheckpoint, juistBij, klimmerUit, koopbaarVanaf, REEKS, titelVan, volgendCheckpoint, volgendNiveau, zichtbaarVoor, type Plek } from './kwadratentoren';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 
 const PLEKKEN: { plek: Plek; naam: string }[] = [
+  { plek: 'shirt', naam: '👕 Shirts' },
+  { plek: 'haar', naam: '💇 Kapsels' },
+  { plek: 'haarkleur', naam: '🎨 Haarkleur' },
   { plek: 'hoed', naam: '🎩 Hoeden' },
   { plek: 'gezicht', naam: '😎 Gezichten' },
-  { plek: 'shirt', naam: '👕 Shirts' },
-  { plek: 'voorwerp', naam: '🍀 Voorwerpen' },
+  { plek: 'voorwerp', naam: '🎸 Voorwerpen' },
   { plek: 'huisdier', naam: '🐍 Huisdieren' },
   { plek: 'spoor', naam: '✨ Sporen' },
   { plek: 'dans', naam: '💃 Dansjes (bij een checkpoint)' },
+  { plek: 'geluid', naam: '🔊 Geluid bij een checkpoint (ook op het bord)' },
   { plek: 'titel', naam: '🏷️ Titels' },
 ];
 
@@ -31,7 +34,11 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
   }, []);
 
   const eigen = useMemo(() => antwoorden.filter((a) => a.spelerId === spelerId), [antwoorden, spelerId]);
-  const k = useMemo(() => klimmerUit(eigen), [eigen]);
+  // De gouden minuten die de leerkracht zelf startte (de automatische zitten in de spelregels).
+  const goud = sessie.oplossing?.kwadraat?.goud;
+  const goudSleutel = JSON.stringify(goud ?? []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const k = useMemo(() => klimmerUit(eigen, goud ?? []), [eigen, goudSleutel]);
   const uiterlijk = basisUiterlijk(spelerId ?? '');
   const plaats = sessie.stand.findIndex((r) => r.id === spelerId) + 1;
 
@@ -42,12 +49,21 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
   const [dansTot, setDansTot] = useState(0);
   useEffect(() => {
     if (sleutel && sleutel !== vorige.current && k.laatste) {
-      speel(k.laatste.soort === 'checkpoint' ? 'fanfare' : k.laatste.soort === 'val' ? 'fout' : 'juist');
+      // Bij een checkpoint het geluid dat je kocht (anders een fanfare).
+      speel(k.laatste.soort === 'checkpoint' ? ((k.draagt.geluid && GELUID_EFFECT[k.draagt.geluid]) || 'fanfare') : k.laatste.soort === 'val' ? 'fout' : 'juist');
       if (k.laatste.soort === 'checkpoint') setDansTot(Date.now() + 2600);
     }
     vorige.current = sleutel;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sleutel]);
+  // Een nieuw niveau van de winkel: even melden.
+  const niveau = huidigNiveau(k.hoogste);
+  const vorigNiveau = useRef(niveau);
+  const [nieuwTot, setNieuwTot] = useState(0);
+  useEffect(() => {
+    if (niveau > vorigNiveau.current) setNieuwTot(Date.now() + 8000);
+    vorigNiveau.current = niveau;
+  }, [niveau]);
   const aantalBezit = k.bezit.length;
   const vorigBezit = useRef(aantalBezit);
   useEffect(() => {
@@ -84,6 +100,12 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
   const resterend = sessie.timer ? Math.max(0, sessie.timer * 1000 - verstreken) : null;
   const juistWas = laatste && laatste.juist === false ? juistBij(laatste) : null;
   const beweging = k.laatste?.soort === 'val' ? 'val' : k.laatste ? 'spring' : null;
+  const goudBezig = goudNu(verstreken, goud ?? []);
+  // Wie staat er net boven je (de stand is gerangschikt)?
+  const mijnRij = sessie.stand.find((r) => r.id === spelerId);
+  const boven = mijnRij ? [...sessie.stand].filter((r) => r.punten > mijnRij.punten).sort((a, b) => a.punten - b.punten)[0] : undefined;
+  const winkel = zichtbaarVoor(k.hoogste);
+  const volgende = volgendNiveau(k.hoogste);
 
   async function stuur(nummer: number, antwoord: string) {
     setFout(null);
@@ -113,6 +135,14 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
         <div className="text-center text-sm text-black/70">
           🚩 checkpoint {checkpointOnder(k.hoogste)} · volgende {volgendCheckpoint(k.hoogste)}
         </div>
+        <div className={`w-full rounded-lg px-2 py-1 text-center text-sm font-bold ${k.reeks >= REEKS ? 'bg-orange-500 text-white' : 'bg-white/60 text-black/70'}`} data-reeks>
+          {k.reeks >= REEKS ? `🔥 ${k.reeks} op rij: +1 wortel per juist` : `🔥 ${k.reeks}/${REEKS} op rij`}
+        </div>
+        {mijnRij && (
+          <div className="text-center text-sm font-semibold text-black/80" data-boven>
+            {boven ? `Nog ${boven.punten - mijnRij.punten} tot ${boven.naam}` : '🥇 Jij staat bovenaan!'}
+          </div>
+        )}
         {resterend !== null && <div className={`font-mono text-xl font-bold ${resterend < 60000 ? 'text-red-700' : ''}`}>⏱ {tijdTekst(resterend)}</div>}
       </div>
 
@@ -121,9 +151,7 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
         {laatste && laatste.juist !== null && k.laatste && (
           <div className={`rounded-xl px-4 py-2 text-lg font-semibold ${laatste.juist ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-900'}`} data-feedback>
             {laatste.juist
-              ? k.laatste.soort === 'checkpoint'
-                ? `🚩 Checkpoint ${k.laatste.naar} = ${Math.sqrt(k.laatste.naar)}²! +1 en √${k.laatste.naar} = ${Math.sqrt(k.laatste.naar)} wortels extra`
-                : '✓ Juist! Een platform hoger. +1 wortel'
+              ? `${k.laatste.soort === 'checkpoint' ? `🚩 Checkpoint ${k.laatste.naar} = ${Math.sqrt(k.laatste.naar)}²!` : '✓ Juist! Een platform hoger.'} +${k.laatste.wortels} ${k.laatste.wortels === 1 ? 'wortel' : 'wortels'}${k.laatste.goud ? ' ⭐' : ''}${k.reeks >= REEKS ? ' 🔥' : ''}`
               : k.laatste.naar === k.laatste.van
                 ? `✗ Fout, maar je checkpoint houdt je op platform ${k.laatste.naar}.`
                 : `✗ Fout: je valt naar platform ${k.laatste.naar}.`}
@@ -133,6 +161,11 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
                 Juist was: <RichText text={juistWas} className="inline font-semibold" />
               </span>
             )}
+          </div>
+        )}
+        {goudBezig && (
+          <div className="pop rounded-xl bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-300 px-4 py-2 text-center text-lg font-black text-amber-950" data-goud>
+            ⭐ Gouden minuut: dubbele wortels! <span className="font-mono">{Math.max(0, Math.ceil((goudBezig[1] - verstreken) / 1000))} s</span>
           </div>
         )}
         {fout && <p className="rounded-lg bg-red-50 px-4 py-2 text-red-700">{fout}</p>}
@@ -155,23 +188,30 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
           <h2 className="text-lg font-bold">🛒 Winkel</h2>
           <span className="font-bold">🥕 {k.munten}</span>
         </div>
+        {nu < nieuwTot && (
+          <div className="pop mb-2 rounded-lg bg-amber-400 px-2 py-1 text-center text-sm font-bold text-black" data-nieuw-niveau>
+            🆕 Nieuwe spullen in de winkel!
+          </div>
+        )}
         <div className="max-h-[32rem] space-y-2 overflow-y-auto pr-1">
-          {PLEKKEN.map(({ plek, naam }) => (
+          {PLEKKEN.filter(({ plek }) => winkel.some((i) => i.plek === plek)).map(({ plek, naam }) => (
             <div key={plek}>
               <div className="text-xs font-semibold tracking-wide text-slate-500 uppercase">{naam}</div>
               <div className="mt-1 grid grid-cols-2 gap-1">
-                {WINKEL.filter((i) => i.plek === plek).map((i) => {
+                {winkel.filter((i) => i.plek === plek).map((i) => {
                   const heb = k.bezit.includes(i.id);
                   const aan = k.draagt[plek] === i.id;
-                  const slot = !heb && i.vanaf !== undefined && k.hoogste < i.vanaf;
+                  const slot = !heb && k.hoogste < koopbaarVanaf(i);
                   const kan = heb || (k.munten >= i.prijs && !slot);
+                  const nieuw = !heb && niveau > 0 && i.toon === niveau;
                   return (
+                    <div key={i.id} className="relative">
                     <button
                       key={i.id}
                       type="button"
                       disabled={!kan || koopBezig}
                       onClick={() => void stuur(ACTIE_BASIS + acties.length, JSON.stringify({ soort: 'koop', item: i.id }))}
-                      className={`flex items-center gap-1 rounded-lg border-2 px-1.5 py-1 text-left text-xs transition disabled:cursor-not-allowed disabled:opacity-60 ${aan ? 'border-emerald-500 bg-emerald-50' : 'border-slate-300 hover:border-slate-500'}`}
+                      className={`flex w-full items-center gap-1 rounded-lg border-2 px-1.5 py-1 text-left text-xs transition disabled:cursor-not-allowed disabled:opacity-60 ${aan ? 'border-emerald-500 bg-emerald-50' : nieuw ? 'border-amber-400' : 'border-slate-300 hover:border-slate-500'}`}
                       data-item={i.id}
                       aria-pressed={aan}
                     >
@@ -179,19 +219,38 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
                         <span className="shrink-0 text-base">{i.icoon ?? i.tekst.split(' ')[0]}</span>
                       ) : plek === 'dans' ? (
                         <span className="shrink-0 text-base">{DANS_ICOON[i.id]}</span>
+                      ) : plek === 'geluid' ? (
+                        <span className="shrink-0 text-base">{i.icoon}</span>
                       ) : (
-                        <Blokje {...uiterlijk} draagt={{ ...k.draagt, [plek]: i.id }} hoogte={30} />
+                        <Blokje {...uiterlijk} draagt={{ ...k.draagt, ...(plek === 'haarkleur' && !k.draagt.haar ? { haar: 'haar-kuif' } : {}), [plek]: i.id }} hoogte={30} />
                       )}
                       <span className="min-w-0 flex-1 leading-tight">
                         <span className="line-clamp-2 block font-semibold">{i.naam}</span>
-                        <span className="font-medium text-slate-700">{aan ? '✓ aan' : heb ? 'aandoen' : slot ? `🔒 vanaf ${i.vanaf}` : `🥕 ${i.prijs}`}</span>
+                        <span className="font-medium text-slate-700">{aan ? '✓ aan' : heb ? 'aandoen' : slot ? `🔒 vanaf ${koopbaarVanaf(i)}` : `🥕 ${i.prijs}`}</span>
                       </span>
                     </button>
+                    {nieuw && <span className="pointer-events-none absolute -top-1.5 -right-1 rounded-full bg-amber-400 px-1 text-[9px] font-black text-black">NIEUW</span>}
+                    {plek === 'geluid' && (
+                      <button
+                        type="button"
+                        onClick={() => speel(GELUID_EFFECT[i.id])}
+                        className="absolute right-1 bottom-1 rounded-full bg-slate-200 px-1.5 text-[10px] font-bold text-slate-800 hover:bg-slate-300"
+                        aria-label={`${i.naam} beluisteren`}
+                      >
+                        ▶
+                      </button>
+                    )}
+                    </div>
                   );
                 })}
               </div>
             </div>
           ))}
+          {volgende !== null && (
+            <p className="rounded-lg bg-slate-100 px-2 py-1.5 text-center text-xs font-semibold text-slate-700" data-volgend-niveau>
+              🔒 Meer spullen bij checkpoint {volgende}
+            </p>
+          )}
         </div>
       </div>
     </div>

@@ -43,6 +43,8 @@ export interface Oplossing {
   touwtrek?: TouwLive;
   /** Vier op een rij in duels: de borden en de stand. */
   vierduel?: VierLive;
+  /** Kwadratentoren: de gouden minuten die de leerkracht zelf startte (ms sinds de start). */
+  kwadraat?: { goud: [number, number][] };
   /** Escape room, whodunit, Murder Mystery in teams: wie in welk team zit (en de teamkeuze). */
   teamspel?: TeamspelLive;
 }

@@ -9,7 +9,7 @@ import type { Sessie, Vraag } from '../lib/types';
 import { Blokje } from './Blokje';
 import { ACTIE_BASIS, vraagIndex } from './codekraker';
 import { backend } from './config';
-import { basisUiterlijk, isCheckpoint, titelVan, klimmerUit, kwadraatBeoordelingen, rangschik, volgendCheckpoint, type Klimmer } from './kwadratentoren';
+import { basisUiterlijk, GELUID_EFFECT, GOUD_MS, goudNu, isCheckpoint, itemVan, klimmerUit, kwadraatBeoordelingen, rangschik, REEKS, titelVan, volgendCheckpoint, type Klimmer } from './kwadratentoren';
 import { Wachtruimte } from './LiveHost';
 import { beurtenGelijk, schermNaam, synchroniseer } from './logic';
 import { ReactiesOpBord } from './Reacties';
@@ -45,6 +45,9 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   useEffect(() => be.volgSpelers(live.sessieId, setSpelers), [be, live.sessieId]);
   useEffect(() => be.volgAntwoorden(live.sessieId, setAntwoorden), [be, live.sessieId]);
 
+  // De gouden minuten die de leerkracht zelf startte (de automatische zitten in de spelregels).
+  const goud = useMemo(() => live.kwadraatGoud ?? [], [live.kwadraatGoud]);
+  const goudSleutel = JSON.stringify(goud);
   const vragen = useMemo(() => sessie.vraagVolgorde.map((id) => sessie.vragen.find((v) => v.id === id)).filter((v): v is Vraag => !!v), [sessie]);
   // Al beslist maar nog niet terug van de server: niet opnieuw beslissen.
   const beslist = useRef(new Map<string, Beoordeling>());
@@ -62,7 +65,7 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   const [ronde, setRonde] = useState(0);
   useEffect(() => {
     if (server?.status !== 'bezig' || nakijken.current) return;
-    const items = kwadraatBeoordelingen(vragen, bekend);
+    const items = kwadraatBeoordelingen(vragen, bekend, goud);
     if (!items.length) return;
     nakijken.current = true;
     void (async () => {
@@ -95,15 +98,23 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
       const l = per.get(id) ?? [];
       let nagekeken = 0;
       for (const a of l) if (a.juist !== null) nagekeken++;
-      const sleutel = `${l.length}:${nagekeken}`;
+      const sleutel = `${l.length}:${nagekeken}:${goudSleutel}`;
       const oud = klimCache.current.get(id);
       if (oud?.sleutel === sleutel) return oud.k;
-      const k = klimmerUit(l);
+      const k = klimmerUit(l, goud);
       klimCache.current.set(id, { sleutel, k });
       return k;
     };
     return rangschik(spelers.map((s) => ({ id: s.id, naam: schermNaam(s), k: klimmer(s.id), ...basisUiterlijk(s.id) })));
-  }, [bekend, spelers]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bekend, spelers, goudSleutel]);
+
+  // De extra gouden minuten naar de laptops (die rekenen er zelf mee).
+  useEffect(() => {
+    if (server?.status !== 'bezig' || !goud.length) return;
+    void be.wijzigSessie(live.sessieId, { oplossing: { juisteOptie: null, antwoord: '', uitleg: '', kwadraat: { goud } } }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [goudSleutel, server?.status]);
 
   // De stand naar de laptops (enkel als ze verandert): hoogte, juist en fouten.
   const stand: StandRij[] = lijst.map((p) => ({ id: p.id, naam: p.naam, punten: p.k.hoogte, juist: p.k.juist }));
@@ -114,26 +125,39 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [standJson, server?.status]);
 
-  // Geluid: iemand haalt een nieuw checkpoint.
-  // Wie een nieuw checkpoint haalt, doet zijn dansje (als hij er een kocht).
+  // Wie een nieuw checkpoint haalt: het dansje en het geluid dat hij kocht (alle geluiden tegelijk:
+  // daar betalen ze voor), anders een muntje. Plus het nieuws: checkpoints, reeksen en aankopen.
   const [dansers, setDansers] = useState<Record<string, number>>({});
-  const vorigeCp = useRef<Record<string, number>>({});
+  const [nieuws, setNieuws] = useState<{ id: number; tekst: string }[]>([]);
+  const vorigeStaat = useRef<Record<string, { cp: number; reeks: number; bezit: number }>>({});
+  const nieuwsNr = useRef(0);
   useEffect(() => {
-    const nieuw: Record<string, number> = {};
+    const dans: Record<string, number> = {};
+    const berichten: string[] = [];
+    let muntje = false;
     for (const p of lijst) {
       const cp = Math.floor(Math.sqrt(p.k.hoogste));
-      if (vorigeCp.current[p.id] !== undefined && cp > vorigeCp.current[p.id] && p.k.draagt.dans) nieuw[p.id] = Date.now() + 2600;
-      vorigeCp.current[p.id] = cp;
+      const oud = vorigeStaat.current[p.id];
+      vorigeStaat.current[p.id] = { cp, reeks: p.k.reeks, bezit: p.k.bezit.length };
+      if (!oud) continue;
+      if (cp > oud.cp) {
+        berichten.push(`🚩 ${p.naam} haalde checkpoint ${cp * cp} = ${cp}²!`);
+        if (p.k.draagt.dans) dans[p.id] = Date.now() + 2600;
+        const effect = p.k.draagt.geluid ? GELUID_EFFECT[p.k.draagt.geluid] : undefined;
+        if (effect) speel(effect);
+        else muntje = true;
+      }
+      if (p.k.reeks > oud.reeks && p.k.reeks >= REEKS && p.k.reeks % 5 === 0) berichten.push(`🔥 ${p.naam}: ${p.k.reeks} juist op rij!`);
+      if (p.k.bezit.length > oud.bezit) {
+        const item = itemVan(p.k.bezit.at(-1)!);
+        if (item) berichten.push(`🛒 ${p.naam} kocht ${item.icoon ? `${item.icoon} ` : ''}${item.naam}`);
+      }
     }
-    if (Object.keys(nieuw).length) setDansers((d) => ({ ...d, ...nieuw }));
+    if (muntje) speel('punt');
+    if (Object.keys(dans).length) setDansers((d) => ({ ...d, ...dans }));
+    if (berichten.length) setNieuws((n) => [...berichten.map((tekst) => ({ id: ++nieuwsNr.current, tekst })).reverse(), ...n].slice(0, 6));
   }, [lijst]);
   const dansVan = (p: Speler) => ((dansers[p.id] ?? 0) > nu ? p.k.draagt.dans : null);
-  const checkpoints = lijst.reduce((n, p) => n + Math.floor(Math.sqrt(p.k.hoogste)), 0);
-  const vorig = useRef(checkpoints);
-  useEffect(() => {
-    if (checkpoints > vorig.current) speel('punt');
-    vorig.current = checkpoints;
-  }, [checkpoints]);
 
   // Resultaten in de lokale sessie: de vragen per leerling (aankopen tellen niet).
   const sessieRef = useRef(sessie);
@@ -169,6 +193,20 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   }, []);
   const verstreken = server?.vraagStart ? Math.max(0, nu - new Date(server.vraagStart).getTime()) : 0;
   const resterend = sessie.timer ? sessie.timer * 1000 - verstreken : null;
+  // Gouden minuut: nu bezig? (automatisch na 15 en 30 minuten, of gestart met de knop)
+  const goudBezig = server?.status === 'bezig' ? goudNu(verstreken, goud) : null;
+  const wasGoud = useRef(false);
+  useEffect(() => {
+    if (goudBezig && !wasGoud.current) speel('fanfare');
+    wasGoud.current = !!goudBezig;
+  }, [goudBezig]);
+  // Starten net na het laatste antwoord dat de server al mat (de tijden van de antwoorden komen van de
+  // server, niet van de klok van dit bord): zo telt een antwoord van vóór de klik nooit dubbel.
+  const startGoud = () => {
+    const laatsteTijd = bekend.reduce((m, a) => Math.max(m, a.tijdMs), -1);
+    const van = laatsteTijd >= 0 ? laatsteTijd + 1 : verstreken;
+    onUpdate({ ...sessieRef.current, live: { ...sessieRef.current.live!, kwadraatGoud: [...goud, [van, van + GOUD_MS]] } });
+  };
 
   useMuziek(server?.status === 'lobby' ? 'wacht' : server?.status === 'bezig' ? 'spel' : null);
   const vorigeStatus = useRef(server?.status);
@@ -253,13 +291,32 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
             </span>
             <span className="text-3xl font-black">🟧 Kwadratentoren</span>
             <span className="ml-auto font-mono text-slate-500">code {live.code}</span>
+            <Button disabled={!!goudBezig} onClick={startGoud} data-goud-knop>
+              ⭐ Gouden minuut
+            </Button>
             <Button variant="primary" disabled={bezig} onClick={() => void bevestig('De Kwadratentoren nu beëindigen?', { ja: 'Beëindigen' }).then((ok) => { if (ok) void actie(einde); })}>
               ⏹ Beëindigen
             </Button>
           </div>
+          {goudBezig && (
+            <div className="pop rounded-2xl bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-300 px-6 py-2 text-center text-3xl font-black text-amber-950 shadow-md" data-goud>
+              ⭐ GOUDEN MINUUT: dubbele wortels! <span className="font-mono">{Math.max(0, Math.ceil((goudBezig[1] - verstreken) / 1000))} s</span>
+            </div>
+          )}
           <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[1fr_20rem]">
             <Toren spelers={lijst} dansVan={dansVan} />
-            <Top lijst={lijst} />
+            <div className="flex min-h-0 flex-col gap-3">
+              <Top lijst={lijst} />
+              {nieuws.length > 0 && (
+                <ul className="space-y-1 rounded-2xl bg-gray-900 p-3 text-sm text-white shadow-sm" data-nieuws>
+                  {nieuws.map((n, i) => (
+                    <li key={n.id} className={`pop truncate ${i === 0 ? 'font-semibold text-amber-300' : 'opacity-80'}`}>
+                      {n.tekst}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -315,7 +372,10 @@ function Poppetje({ p, grootte, dans }: { p: Speler; grootte: number; dans?: str
   return (
     <span className="pop flex flex-col items-center" style={{ maxWidth: grootte * 1.15 }}>
       <Blokje huid={p.huid} shirt={p.shirt} draagt={p.k.draagt} hoogte={grootte} titel={p.naam} dans={dans} />
-      <span className="-mt-1 max-w-full truncate rounded bg-black/75 px-1 text-[11px] leading-4 font-bold text-white">{p.naam}</span>
+      <span className="-mt-1 max-w-full truncate rounded bg-black/75 px-1 text-[11px] leading-4 font-bold text-white">
+        {p.k.reeks >= REEKS && '🔥'}
+        {p.naam}
+      </span>
     </span>
   );
 }
@@ -349,8 +409,8 @@ function Platform({ h, spelers, grootte, max, kort, dansVan }: { h: number; spel
 
 function Top({ lijst }: { lijst: Speler[] }) {
   return (
-    <ol className="space-y-1.5 overflow-y-auto" data-top>
-      {lijst.slice(0, 10).map((p, i) => (
+    <ol className="min-h-0 space-y-1.5 overflow-y-auto" data-top>
+      {lijst.slice(0, 8).map((p, i) => (
         <li key={p.id} className="flex items-center gap-2 rounded-xl bg-surface px-3 py-1 shadow-sm">
           <span className="w-7 text-center font-bold text-slate-500">{['🥇', '🥈', '🥉'][i] ?? i + 1}</span>
           <Blokje huid={p.huid} shirt={p.shirt} draagt={p.k.draagt} hoogte={34} />
@@ -358,6 +418,11 @@ function Top({ lijst }: { lijst: Speler[] }) {
             {p.naam}
             {titelVan(p.k.draagt) && <span className="ml-2 rounded-full bg-amber-400 px-2 py-0.5 text-xs font-bold text-black">{titelVan(p.k.draagt)}</span>}
           </span>
+          {p.k.reeks >= REEKS && (
+            <span className="text-sm font-bold text-orange-600" title="juist op rij">
+              🔥{p.k.reeks}
+            </span>
+          )}
           <span className="font-mono text-lg font-bold">{p.k.hoogte}</span>
         </li>
       ))}

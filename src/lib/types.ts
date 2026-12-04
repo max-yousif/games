@@ -206,6 +206,8 @@ export interface LiveInfo {
     eindeOm?: number;
     uitslagen: import('../live/touwtrek').RondeUitslag[];
   };
+  /** Kwadratentoren: de gouden minuten die de leerkracht zelf startte (ms sinds de start). */
+  kwadraatGoud?: [number, number][];
   /** Vier op een rij in duels (groepjes op de laptops): teams, ronde, borden en uitslagen. */
   vierduel?: {
     teamVan: Record<string, number>;
