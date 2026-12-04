@@ -230,16 +230,6 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
                       </span>
                     </button>
                     {nieuw && <span className="pointer-events-none absolute -top-1.5 -right-1 rounded-full bg-amber-400 px-1 text-[9px] font-black text-black">NIEUW</span>}
-                    {plek === 'geluid' && (
-                      <button
-                        type="button"
-                        onClick={() => speel(GELUID_EFFECT[i.id])}
-                        className="absolute right-1 bottom-1 rounded-full bg-slate-200 px-1.5 text-[10px] font-bold text-slate-800 hover:bg-slate-300"
-                        aria-label={`${i.naam} beluisteren`}
-                      >
-                        ▶
-                      </button>
-                    )}
                     </div>
                   );
                 })}

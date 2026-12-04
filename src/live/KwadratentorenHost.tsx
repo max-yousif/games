@@ -291,9 +291,17 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
             </span>
             <span className="text-3xl font-black">🟧 Kwadratentoren</span>
             <span className="ml-auto font-mono text-slate-500">code {live.code}</span>
-            <Button disabled={!!goudBezig} onClick={startGoud} data-goud-knop>
-              ⭐ Gouden minuut
-            </Button>
+            {/* Een onopvallend sterretje: de klas hoeft niet te zien dat de leerkracht een gouden minuut kan starten. */}
+            <button
+              type="button"
+              disabled={!!goudBezig}
+              onClick={startGoud}
+              className="cursor-pointer px-1 text-lg text-slate-400 opacity-40 hover:opacity-100 disabled:cursor-default disabled:opacity-10"
+              aria-label="Gouden minuut"
+              data-goud-knop
+            >
+              ☆
+            </button>
             <Button variant="primary" disabled={bezig} onClick={() => void bevestig('De Kwadratentoren nu beëindigen?', { ja: 'Beëindigen' }).then((ok) => { if (ok) void actie(einde); })}>
               ⏹ Beëindigen
             </Button>
