@@ -2,7 +2,7 @@
 export const TEAM_SYMBOLEN = ['●', '▲', '■', '◆', '★', '♥', '✚', '⬢', '▼', '♣', '♠', '☀', '✿', '☾', '⚑'];
 export const teamSymbool = (team: number) => TEAM_SYMBOLEN[((team % TEAM_SYMBOLEN.length) + TEAM_SYMBOLEN.length) % TEAM_SYMBOLEN.length];
 
-/** Patronen over een kleurvlak (territorium): elke kleur ook een eigen motief. */
+/** Subtiele patronen over een kleurvlak (territorium): elke kleur ook een eigen motief, met dunne lijntjes. */
 export const AANTAL_PATRONEN = 6;
 /** Grootte (in pixels) van één tegel van een patroon. */
 export const TEGEL = 8;
@@ -12,15 +12,15 @@ export const patroonVan = (kleur: number) => kleur % AANTAL_PATRONEN;
 export function inPatroon(patroon: number, x: number, y: number): boolean {
   switch (patroon) {
     case 1: // schuine strepen /
-      return (x + y) % TEGEL < 2;
+      return (x + y) % TEGEL === 0;
     case 2: // stippen
       return x % 4 === 1 && y % 4 === 1;
     case 3: // horizontale strepen
-      return y % 4 === 0;
+      return y % TEGEL === 0;
     case 4: // schuine strepen \
-      return (x - y + TEGEL) % TEGEL < 2;
+      return (x - y + TEGEL) % TEGEL === 0;
     case 5: // ruitjes
-      return x % 4 === 0 || y % 4 === 0;
+      return x % TEGEL === 0 || y % TEGEL === 0;
     default:
       return false;
   }

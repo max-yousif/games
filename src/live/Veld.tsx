@@ -16,7 +16,7 @@ function tegel(kleur: number): HTMLCanvasElement {
   if (ctx) {
     ctx.fillStyle = code;
     ctx.fillRect(0, 0, TEGEL, TEGEL);
-    ctx.fillStyle = isDonker(code) ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.3)';
+    ctx.fillStyle = isDonker(code) ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.14)';
     const patroon = patroonVan(kleur);
     for (let y = 0; y < TEGEL; y++) for (let x = 0; x < TEGEL; x++) if (inPatroon(patroon, x, y)) ctx.fillRect(x, y, 1, 1);
   }
@@ -35,7 +35,7 @@ function vulling(ctx: CanvasRenderingContext2D, kleur: number): CanvasPattern | 
 
 /** Stijl voor een vlakje in de kleur (met het motief) van een speler. */
 export function kleurVlak(kleur: number): CSSProperties {
-  return { backgroundColor: KLEUREN[kleur % KLEUREN.length], backgroundImage: `url(${tegel(kleur).toDataURL()})`, backgroundSize: '12px 12px' };
+  return { backgroundColor: KLEUREN[kleur % KLEUREN.length], backgroundImage: `url(${tegel(kleur).toDataURL()})`, backgroundSize: '10px 10px' };
 }
 
 function teken(ctx: CanvasRenderingContext2D, veld: Uint8Array, masker: Uint8Array | null) {
