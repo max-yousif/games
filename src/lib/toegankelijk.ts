@@ -1,26 +1,3 @@
-import { splitsTekst } from './richText';
-import { gatenAlsTekst } from './vraagtypes';
-
-/** Vraag- of antwoordtekst als gewone tekst om voor te lezen (zonder $, ` en LaTeX-commando's). */
-export function voorleesTekst(tekst: string): string {
-  return splitsTekst(tekst)
-    .map((s) => {
-      if (s.soort === 'tekst') return gatenAlsTekst(s.tekst);
-      if (s.soort === 'code') return gatenAlsTekst(s.code);
-      return s.tex
-        .replace(/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)')
-        .replace(/\\sqrt\{([^{}]*)\}/g, 'wortel($1)')
-        .replace(/\\(cdot|times)/g, ' maal ')
-        .replace(/\\pi/g, 'pi')
-        .replace(/\\(left|right)/g, '')
-        .replace(/\\([a-zA-Z]+)/g, '$1')
-        .replace(/[{}]/g, '');
-    })
-    .join('')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
 /** Een symbool per team, zodat teams niet enkel aan hun kleur te herkennen zijn. */
 export const TEAM_SYMBOLEN = ['●', '▲', '■', '◆', '★', '♥', '✚', '⬢', '▼', '♣', '♠', '☀', '✿', '☾', '⚑'];
 export const teamSymbool = (team: number) => TEAM_SYMBOLEN[((team % TEAM_SYMBOLEN.length) + TEAM_SYMBOLEN.length) % TEAM_SYMBOLEN.length];

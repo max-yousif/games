@@ -5,9 +5,8 @@ wens eerst; staat er niets, dan kiest hij zelf een verbetering of een nieuw spel
 
 ## Open
 
-1. **Toegankelijkheid**: juist/fout, straftijd en nieuwe stukjes/hints ook aankondigen voor
-   schermlezers (aria-live); waar kleur de enige aanduiding is (teams, territorium) een icoon of
-   patroon toevoegen.
+1. **Kleurenblind**: waar kleur de enige aanduiding is (teams, territorium) een icoon of patroon
+   toevoegen. (Geen schermlezers nodig: die worden in de klas niet gebruikt.)
 
 2. **Onderhoud**: `SpelenPage.tsx` en `LiveHost.tsx` opsplitsen per spel, zonder gedrag te
    veranderen.

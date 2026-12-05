@@ -1,24 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { AANTAL_PATRONEN, inPatroon, isDonker, patroonVan, TEAM_SYMBOLEN, TEGEL, teamSymbool, voorleesTekst } from '../src/lib/toegankelijk';
+import { AANTAL_PATRONEN, inPatroon, isDonker, patroonVan, TEAM_SYMBOLEN, TEGEL, teamSymbool } from '../src/lib/toegankelijk';
 import { KLEUREN } from '../src/live/territorium';
 import { TOUW_TEAMS } from '../src/live/touwtrek';
-
-describe('voorleesTekst', () => {
-  it('laat gewone tekst staan', () => {
-    expect(voorleesTekst('  Een   kat ')).toBe('Een kat');
-  });
-  it('maakt formules leesbaar', () => {
-    expect(voorleesTekst('$\\frac{1}{2}$')).toBe('(1)/(2)');
-    expect(voorleesTekst('$2 \\cdot \\sqrt{x}$')).toBe('2 maal wortel(x)');
-    expect(voorleesTekst('$y = \\sin(x - \\pi)$')).toBe('y = sin(x - pi)');
-    expect(voorleesTekst('$x^{2}$')).toBe('x^2');
-  });
-  it('haalt code-tekens weg en toont gaten als symbool', () => {
-    expect(voorleesTekst('`print(x)`')).toBe('print(x)');
-    expect(voorleesTekst('a ⟦1⟧ b')).toBe('a ★ b');
-    expect(voorleesTekst('prijs \\$5')).toBe('prijs $5');
-  });
-});
 
 describe('teamsymbolen', () => {
   it('elk team een ander symbool', () => {

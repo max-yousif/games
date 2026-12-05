@@ -1,7 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react';
-import { Aankondiging } from '../components/Aankondiging';
 import { GatSymbool, RichText } from '../components/RichText';
-import { voorleesTekst } from '../lib/toegankelijk';
 import { gatKleur, LETTERS, vastGeschud } from '../lib/vraagtypes';
 import { antwoordWeergave } from './logic';
 import { LiveFout, type PubliekeVraag } from './types';
@@ -389,12 +387,8 @@ export function FoutAntwoord({
   onVerder: () => void;
 }) {
   const oplossing = oplossingUit(beloning);
-  // Een wachttijd van 0 kan heel even als 1 s verschijnen: pas vanaf 2 s melden.
-  const [wacht] = useState(seconden > 1 ? seconden : 0);
   return (
     <div className="pop space-y-4 rounded-2xl bg-surface p-6 shadow-sm" data-fout-antwoord>
-      <Aankondiging tekst={`Fout.${oplossing ? ` Juist was ${voorleesTekst(oplossing)}.` : ''}${wacht > 0 ? ` Wachttijd ${wacht} seconden.` : ''}`} />
-      <Aankondiging tekst={wacht > 0 && seconden === 0 ? 'De wachttijd is voorbij.' : null} />
       <div className="text-center">
         <div className="text-5xl text-red-600">✗</div>
         <div className="mt-1 text-2xl font-bold text-red-600">Fout!</div>

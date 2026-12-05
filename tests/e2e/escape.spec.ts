@@ -37,8 +37,6 @@ test('escape room: elk antwoord geeft een cijfer, foute code = straftijd, juiste
   await anna.getByRole('button', { name: '🔓 Test de code' }).click();
   await expect(anna.getByText(/Er zit nog ergens een fout/)).toBeVisible();
   await expect(anna.getByText(/Straftijd: nog \d+ s/)).toBeVisible();
-  // Schermlezers horen de foute code en de straftijd.
-  await expect(anna.locator('[data-aankondiging]')).toContainText('Foute code! Even wachten: straftijd.');
   // Tijdens de straftijd: vragen bekijken mag, antwoorden niet.
   await anna.locator('main button', { hasText: 'Slot 1' }).click();
   await expect(anna.getByText(/je kan pas over \d+ s weer antwoorden/)).toBeVisible();

@@ -7,7 +7,6 @@ async function ronde(p: Page) {
   await p.getByLabel('Je antwoord').fill('7');
   await p.getByRole('button', { name: 'Versturen' }).click();
   await expect(p.getByText('✅ Juist! Kies een kistje')).toBeVisible();
-  await expect(p.locator('[data-aankondiging]')).toHaveText('Juist! Kies een kistje.');
   await p.getByRole('button', { name: 'Kistje 2' }).click();
   const verder = p.getByRole('button', { name: /Volgende vraag ▶|Niet hacken, volgende vraag/ });
   await expect(verder).toBeVisible();
@@ -54,8 +53,6 @@ test('codekraker: wachtwoord, vragen, kistjes, ranglijst en einde', async ({ pag
   // Het juiste antwoord verschijnt; de volgende vraag pas met de knop.
   await expect(anna.locator('[data-fout-antwoord]')).toContainText('Juiste antwoord');
   await expect(anna.locator('[data-fout-antwoord]')).toContainText('7');
-  // Een schermlezer leest het ook voor.
-  await expect(anna.locator('[data-aankondiging]')).toHaveText('Fout. Juist was 7.');
   await anna.getByRole('button', { name: 'Volgende vraag ▶' }).click();
   await expect(anna.getByLabel('Je antwoord')).toBeVisible();
 

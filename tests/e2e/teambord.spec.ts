@@ -65,7 +65,7 @@ test('quizbord op de laptops: vak kiezen, meerderheid van het team, andere teams
   await antwoord(blauw[1], '4');
   await expect(page.locator('[data-uitslag]')).toContainText('Team Blauw: 2 van 2 juist ✓');
   await expect(blauw[0].locator('[data-team-uitslag]')).toContainText('2 van 2 juist');
-  await expect(rood[0].getByText('Fout', { exact: true })).toBeVisible();
+  await expect(rood[0].getByText('Fout')).toBeVisible();
   await expect(rood[0].getByText('Juiste antwoord')).toBeVisible();
   if (process.env.SCHERMAFDRUK) await page.screenshot({ path: process.env.SCHERMAFDRUK.replace('.png', '-bord.png') });
 

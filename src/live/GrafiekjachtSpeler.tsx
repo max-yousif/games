@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { Aankondiging } from '../components/Aankondiging';
 import { RichText } from '../components/RichText';
-import { voorleesTekst } from '../lib/toegankelijk';
 import { tijdTekst } from '../lib/exportResults';
 import { functieVan } from '../lib/wiskunde';
 import { afgewerkt, BASISFUNCTIES, BLIND_VANAF, onbekenden, OVERSLAAN, POGINGEN_VOOR_OVERSLAAN, type GrafiekBeloning } from './grafiekjacht';
@@ -98,16 +96,6 @@ export function GrafiekjachtSpeler({
   return (
     <div className="breed space-y-3">
       {kop}
-      <Aankondiging
-        sleutel={`${ronde}:${fouten}`}
-        tekst={
-          fouten > 0 && !wacht
-            ? 'Nog niet juist.'
-            : vorige && pogingen.length === 0
-              ? `${vorige.punten > 0 ? `Juist! Plus ${vorige.punten}.` : 'De oplossing was'}${vorigeBeloning ? ` y = ${voorleesTekst(`$${vorigeBeloning.oplossing}$`)}.` : ''}`
-              : null
-        }
-      />
       {fout && <p className="rounded-lg bg-red-50 px-4 py-2 text-red-700">{fout}</p>}
       {vorige && pogingen.length === 0 && (
         <div className={`rounded-xl px-4 py-2 text-lg ${vorige.punten > 0 ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'}`} data-vorige>

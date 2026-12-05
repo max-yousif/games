@@ -1,6 +1,4 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { voorleesTekst } from '../lib/toegankelijk';
-import { Aankondiging } from '../components/Aankondiging';
 import { RichText } from '../components/RichText';
 import { AntwoordTekst, Beantwoord } from './Invoer';
 import { OVERSLAAN } from './teambord';
@@ -267,7 +265,6 @@ export function TeambordSpeler({
         {kop}
         <div className="pop rounded-2xl bg-red-600 p-8 text-center text-white shadow-sm" data-boem>
           <div className="text-7xl">💥</div>
-          <Aankondiging tekst={u.tekst} sleutel={sessie.vraagNr} />
           <div className="mt-2 text-3xl font-black">{u.tekst}</div>
         </div>
       </div>
@@ -276,10 +273,6 @@ export function TeambordSpeler({
   return (
     <div className="space-y-4">
       {kop}
-      <Aankondiging
-        sleutel={sessie.vraagNr}
-        tekst={`${mijn ? (mijn.juist ? 'Juist!' : mijn.antwoord === OVERSLAAN ? 'Overgeslagen.' : 'Fout.') : 'Geen antwoord.'}${u ? ` ${u.tekst}` : ''}${!mijn?.juist && sessie.oplossing ? ` Juist was ${voorleesTekst(sessie.oplossing.antwoord)}.` : ''}`}
-      />
       <div className={`rounded-2xl p-6 text-center text-white shadow-sm ${mijn?.juist ? 'bg-emerald-600' : 'bg-red-600'}`} data-resultaat>
         <div className="text-5xl">{mijn ? (mijn.juist ? '✓' : mijn.antwoord === OVERSLAAN ? '⏭' : '✗') : '⏰'}</div>
         <div className="mt-2 text-3xl font-bold">{mijn ? (mijn.juist ? 'Juist!' : mijn.antwoord === OVERSLAAN ? 'Overgeslagen' : 'Fout') : 'Geen antwoord'}</div>

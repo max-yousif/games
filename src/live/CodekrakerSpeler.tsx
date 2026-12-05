@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Aankondiging } from '../components/Aankondiging';
 import { RichText } from '../components/RichText';
 import { tijdTekst } from '../lib/exportResults';
 import {
@@ -123,8 +122,6 @@ export function CodekrakerSpeler({
   const mijnWachtwoord = keuzes > 0 && keuzes <= gehackt ? null : t.wachtwoord;
 
   let inhoud: ReactNode;
-  // Voor schermlezers: wat er net gebeurde (fout antwoord: dat meldt FoutAntwoord).
-  let gemeld: { tekst: string; sleutel: number } | null = null;
   if (!spelerId) {
     // De eigen speler is nog niet geladen: de wachtwoorden hangen ervan af.
     inhoud = <Kaart titel="⏳ Even geduld…">Verbinden…</Kaart>;
@@ -165,7 +162,6 @@ export function CodekrakerSpeler({
     const b = leesBeloning<KistBeloning>(laatsteActie.beloning)!;
     const u = UITKOMST[b.uitkomst];
     const kans = t.hackKansen.find((k) => k.nr === laatsteActie.vraagNr);
-    gemeld = { tekst: b.uitkomst === 'hack' && kans ? 'Hackkans! Kies wie je hackt.' : u.tekst(b), sleutel: laatsteActie.vraagNr };
     inhoud =
       b.uitkomst === 'hack' && kans ? (
         <DoelKiezen
@@ -223,7 +219,6 @@ export function CodekrakerSpeler({
     );
   } else if (laatsteActie && laatsteSoort?.soort === 'raad' && !gezien.has(laatsteActie.vraagNr)) {
     const b = leesBeloning<RaadBeloning>(laatsteActie.beloning)!;
-    gemeld = { tekst: b.gelukt ? `Gehackt! Je stal ${fmt(b.bedrag)} munten van ${b.doelNaam}.` : `Fout geraden. ${b.bedrag < 0 ? `${fmt(b.bedrag)} munten.` : ''}`, sleutel: laatsteActie.vraagNr };
     inhoud = (
       <Kaart titel="">
         <div className="pop text-center">
@@ -237,7 +232,6 @@ export function CodekrakerSpeler({
     );
   } else if (t.openKisten.length > 0) {
     const vraagNr = t.openKisten[0];
-    gemeld = { tekst: 'Juist! Kies een kistje.', sleutel: vraagNr };
     inhoud = (
       <Kaart titel="✅ Juist! Kies een kistje">
         <div className="mt-2 grid grid-cols-3 gap-4">
@@ -303,8 +297,6 @@ export function CodekrakerSpeler({
           ⏱ {tijdTekst(resterend !== null ? resterend : verstreken)}
         </span>
       </div>
-      <Aankondiging tekst={gemeld?.tekst} sleutel={gemeld?.sleutel} />
-      <Aankondiging tekst={melding} />
       {melding && <div className="pop rounded-2xl bg-red-600 px-5 py-3 text-xl font-semibold text-white">{melding}</div>}
       {fout && <p className="rounded-lg bg-red-50 px-4 py-2 text-red-700">{fout}</p>}
       {inhoud}

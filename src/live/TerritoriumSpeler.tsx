@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Aankondiging } from '../components/Aankondiging';
 import { RichText } from '../components/RichText';
 import { tijdTekst } from '../lib/exportResults';
 import { isActie, vraagIndex, volgendeActieNr } from './codekraker';
@@ -115,7 +114,6 @@ export function TerritoriumSpeler({
     return (
       <div className="breed space-y-3">
         {kop}
-        <Aankondiging tekst={`Juist! Je mag ${seconden} seconden tekenen.`} sleutel={beurt.vraag} />
         {fout && <p className="rounded-lg bg-red-50 px-4 py-2 text-red-700">{fout}</p>}
         <VeldBeeld veld={veld} masker={masker} />
         <VeldTekenen

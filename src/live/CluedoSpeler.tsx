@@ -1,5 +1,4 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Aankondiging } from '../components/Aankondiging';
 import { RichText } from '../components/RichText';
 import { tijdTekst } from '../lib/exportResults';
 import { cluedoToestand, KAART_SOORTEN, leesBeschuldiging, leesOpgaveAntwoord, SOORT_NAMEN, strafMsVan, type BeschuldigBeloning, type Kaart, type VraagBeloning } from './cluedo';
@@ -106,9 +105,6 @@ export function CluedoSpeler({
     .map((a) => ({ x: leesBeschuldiging(a.antwoord), b: leesBeloning<BeschuldigBeloning>(a.beloning) }))[0];
   const nieuweKaart = laatsteVraag?.juist && !gezien.has(laatsteVraag.vraagNr) ? leesBeloning<VraagBeloning>(laatsteVraag.beloning)?.kaart : undefined;
 
-  const nagekeken = vraagAntwoorden.filter((a) => a.juist !== null).at(-1);
-  const melding = (k: Kaart | null | undefined) => (k ? `Juist! ${k.naam} is niet ${SOORT_NAMEN[k.soort].enkel}.` : 'Juist!');
-
   let inhoud: ReactNode;
   // Bij opgaven blijft de lijst staan tijdens het nakijken (zo blijft de opgave open).
   if (wacht && !metOpgaven) inhoud = <Kaart titel="⏳ Even geduld…">Wordt nagekeken.</Kaart>;
@@ -176,12 +172,6 @@ export function CluedoSpeler({
 
   return (
     <div className="breed space-y-4">
-      {/* Fout zonder opgaven: dat meldt FoutAntwoord. */}
-      <Aankondiging
-        sleutel={nagekeken?.id}
-        tekst={nagekeken && (nagekeken.juist || metOpgaven) ? (nagekeken.juist ? melding(leesBeloning<VraagBeloning>(nagekeken.beloning)?.kaart) : 'Niet juist.') : null}
-      />
-      <Aankondiging sleutel={p.strafVanaf} tekst={straf > 0 ? `Verkeerde beschuldiging! Straftijd ${strafMsVan(sessie.wachttijd) / 1000} seconden.` : p.strafVanaf !== null && straf > -5 ? 'De straftijd is voorbij.' : null} />
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-2xl font-bold">🔎 {thema.titel}</span>
         <span className="rounded-full bg-emerald-100 px-3 py-1 font-semibold text-emerald-800">{p.juist} {metOpgaven && !thema.uitkomsten ? 'beantwoord' : 'juist'}</span>

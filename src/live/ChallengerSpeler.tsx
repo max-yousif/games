@@ -1,7 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Aankondiging } from '../components/Aankondiging';
 import { RichText } from '../components/RichText';
-import { voorleesTekst } from '../lib/toegankelijk';
 import { AntwoordTekst, Beantwoord } from './Invoer';
 import { BONUS_NR, bonusNummer } from './challenger';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
@@ -145,10 +143,6 @@ export function ChallengerSpeler({
   return (
     <div className="space-y-4">
       {kop}
-      <Aankondiging
-        sleutel={sessie.vraagNr}
-        tekst={`${getOut ? 'Je vliegt eruit! Twee keer na elkaar juist en je bent terug.' : comeback ? 'Terug in de klas!' : eigen ? (eigen.juist ? `Juist!${eigen.punten ? ` Plus ${eigen.punten}.` : ''}` : 'Fout.') : 'Geen antwoord.'}${!eigen?.juist && sessie.oplossing ? ` Juist was ${voorleesTekst(sessie.oplossing.antwoord)}.` : ''}`}
-      />
       {(getOut || comeback) && <GroteUitroep key={sessie.vraagNr} kop={getOut ? 'GET OUT!' : 'COMEBACK!'} naam={naam} uit={getOut} />}
       <div className={`rounded-2xl p-6 text-center text-white shadow-sm ${eigen?.juist ? 'bg-emerald-600' : 'bg-red-600'}`} data-resultaat>
         <div className="text-5xl">{eigen ? (eigen.juist ? '✓' : '✗') : '⏰'}</div>

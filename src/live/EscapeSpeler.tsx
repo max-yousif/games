@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Aankondiging } from '../components/Aankondiging';
 import { RichText } from '../components/RichText';
 import { tijdTekst } from '../lib/exportResults';
 import { volgendeActieNr } from './codekraker';
@@ -94,12 +93,8 @@ export function EscapeSpeler({
     );
   }
 
-  const strafVoorbij = straf === 0 && st.strafTot > 0 && verstreken - st.strafTot < 5000;
   return (
     <div className="space-y-5">
-      <Aankondiging tekst={ingevuld ? `Jouw code: ${cijfers.map((c) => c ?? 'leeg').join(', ')}.` : null} sleutel={cijfers.join()} />
-      <Aankondiging tekst={straf > 0 ? 'Foute code! Even wachten: straftijd.' : strafVoorbij ? 'De straftijd is voorbij.' : null} sleutel={straf > 0 ? st.strafTot : strafVoorbij ? -st.strafTot : null} />
-      <Aankondiging tekst={laatsteCode?.juist === false && laatsteCode.beloning !== STRAF ? 'De code klopt nog niet.' : null} sleutel={laatsteCode?.id} />
       <div className="flex flex-wrap items-center gap-4">
         <span className="text-xl font-semibold">🗝️ {sessie.titel}</span>
         <span className={`ml-auto rounded-full px-4 py-1 font-mono text-2xl font-bold ${resterend !== null && resterend < 60000 ? 'bg-red-100 text-red-700' : 'bg-surface'}`}>

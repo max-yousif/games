@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react';
-import { Aankondiging } from '../components/Aankondiging';
 import { RichText } from '../components/RichText';
 import { tijdTekst } from '../lib/exportResults';
 import { isActie, vraagIndex, volgendeActieNr } from './codekraker';
@@ -182,13 +181,7 @@ export function PuzzelSpeler({
 
   let inhoud: ReactNode;
   if (!spelerId) inhoud = <Kaart>Verbinden…</Kaart>;
-  else if (alles)
-    inhoud = (
-      <Kaart>
-        <Aankondiging tekst="Juist! Je hebt alle stukjes. Leg de puzzel af." />
-        {juistGelegd ? '⏳ Even nakijken…' : '🧩 Je hebt alle stukjes! Leg de puzzel af.'}
-      </Kaart>
-    );
+  else if (alles) inhoud = <Kaart>{juistGelegd ? '⏳ Even nakijken…' : '🧩 Je hebt alle stukjes! Leg de puzzel af.'}</Kaart>;
   else if (wacht) inhoud = <Kaart>⏳ Wordt nagekeken…</Kaart>;
   else if (laatsteVraag?.juist === false && !verder.has(laatsteVraag.id)) {
     const foutAntwoord = laatsteVraag;
@@ -206,7 +199,6 @@ export function PuzzelSpeler({
     const v = vragen[vraagIndex(spelerId, volgendeNr, vragen.length)];
     inhoud = (
       <Kaart>
-        {laatsteVraag?.juist && <Aankondiging tekst={`Juist! Een nieuw stukje: ${t.stukjes.length} van ${aantal}.`} sleutel={laatsteVraag.id} />}
         {laatsteVraag?.juist && <div className="mb-2 font-semibold text-emerald-700">✓ Juist! Een nieuw stukje.</div>}
         {v.categorie && <div className="mb-1 text-sm font-semibold text-slate-500">{v.categorie}</div>}
         <RichText text={v.tekst} className="mb-4 text-2xl leading-snug font-medium" />
@@ -249,7 +241,6 @@ export function PuzzelSpeler({
                   </div>
                 ))}
               </div>
-              <Aankondiging tekst={ligging.every((s) => s >= 0) && !juistGelegd ? 'Nog niet af: er liggen stukjes verkeerd.' : null} />
               {ligging.every((s) => s >= 0) && !juistGelegd && <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">Sommige stukjes liggen nog verkeerd.</p>}
               <div
                 className="flex min-h-16 flex-wrap gap-1.5 rounded-xl border-2 border-dashed border-slate-300 p-2"

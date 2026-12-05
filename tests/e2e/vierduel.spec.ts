@@ -41,8 +41,6 @@ test('vier op een rij in groepjes: de meerderheid beslist, een teamlid kiest de 
     // Team a: allebei juist, één kiest kolom 4.
     for (const p of a) await antwoord(p, '4');
     await expect(a[1].locator('[data-kies-kolom]')).toBeVisible();
-    // Ook voor schermlezers.
-    await expect(a[1].locator('[data-aankondiging]')).toContainText('Kies een kolom');
     await a[zet % 2].locator('[data-kolom="3"]').click();
     if (zet === 3) break;
     // Het bord van de leerkracht herladen: het spel gaat gewoon verder.
@@ -54,7 +52,6 @@ test('vier op een rij in groepjes: de meerderheid beslist, een teamlid kiest de 
     await antwoord(b[0], '4');
     await antwoord(b[1], '5');
     await expect(b[1].locator('[data-feedback]')).toContainText('Juist was');
-    await expect(b[1].locator('[data-aankondiging]')).toContainText('Je antwoord was fout. Juist was 4.');
     await expect(b[0].locator('[data-team-uitslag]')).toContainText('1 van 2 juist ✗');
   }
 
