@@ -8,7 +8,7 @@ const SHIRTS: Record<string, string> = {
   'shirt-zwart': '#111827',
   'shirt-wit': '#f8fafc',
   'shirt-roze': '#f472b6',
-  'shirt-gonio': '#fef3c7', 'shirt-euler': '#0f172a', 'shirt-absolute': '#0a0a0a', 'shirt-print': '#1e293b', 'shirt-pythagoras': '#f8fafc', 'shirt-sinus': '#0ea5e9', 'shirt-67': '#7c3aed' };
+  'shirt-gonio': '#fef3c7', 'shirt-euler': '#0f172a', 'shirt-absolute': '#0a0a0a', 'shirt-print': '#1e293b', 'shirt-pythagoras': '#f8fafc', 'shirt-sinus': '#0ea5e9', 'shirt-67': '#7c3aed', 'shirt-pi': '#1e3a8a' };
 
 /** Een blokpoppetje (eigen ontwerp): huid, shirt en wat je in de winkel kocht. Met dans: het dansje van het poppetje. */
 export const Blokje = memo(BlokjeTekening);
@@ -67,7 +67,7 @@ const HAARKLEUREN: Record<string, string> = {
   'haarkleur-roze': '#ec4899',
   'haarkleur-groen': '#16a34a',
 };
-const haarKleur = (id?: string, kapsel?: string) => (id && HAARKLEUREN[id]) || (kapsel === 'haar-middenscheiding' ? HAARKLEUREN['haarkleur-blond'] : '#3b2414');
+const haarKleur = (id?: string, kapsel?: string) => (id && HAARKLEUREN[id]) || (kapsel === 'haar-middensplit' ? HAARKLEUREN['haarkleur-blond'] : '#3b2414');
 
 /** Kapsels: een deel achter het hoofd (lang haar, afro, staart) en een deel erover (pony, stekels, kuif). */
 function Haar({ id, kleur, laag }: { id?: string; kleur: string; laag: 'achter' | 'voor' }) {
@@ -79,8 +79,8 @@ function Haar({ id, kleur, laag }: { id?: string; kleur: string; laag: 'achter' 
         return <rect x="6" y="0" width="28" height="29" rx="5" fill={kleur} />;
       case 'haar-afro':
         return <circle cx="20" cy="7" r="16" fill={kleur} />;
-      case 'haar-middenscheiding':
-        return <rect x="6.5" y="0" width="27" height="19" rx="4" fill={kleur} />;
+      case 'haar-middensplit':
+        return <rect x="6.5" y="-1" width="27" height="20" rx="4" fill={kleur} />;
       case 'haar-staart':
         return <path d="M29 4 q9 2 8 12 q-1 8 -5 11 q2 -8 -4 -15 z" fill={kleur} />;
       default:
@@ -110,12 +110,12 @@ function Haar({ id, kleur, laag }: { id?: string; kleur: string; laag: 'achter' 
     case 'haar-lang':
     case 'haar-staart':
       return pet;
-    case 'haar-middenscheiding':
-      // Twee gordijntjes vanaf een scheiding in het midden.
+    case 'haar-middensplit':
+      // Een scheiding in het midden: eerst wat de lucht in, dan langs beide kanten naar beneden.
       return (
         <g fill={kleur} stroke="#00000040" strokeWidth="0.5">
-          <path d="M19.3 0 q-9 -0.4 -12.3 4.5 v12 q1.5 -8 5.5 -10.5 q4.5 -2 6.8 -6 z" />
-          <path d="M20.7 0 q9 -0.4 12.3 4.5 v12 q-1.5 -8 -5.5 -10.5 q-4.5 -2 -6.8 -6 z" />
+          <path d="M19.4 1.5 q-1.5 -5.5 -6.5 -5.5 q-5.5 0.3 -6.4 6.5 v13 q1.2 -8 5 -10.5 q4.8 -1.8 7.9 -3.5 z" />
+          <path d="M20.6 1.5 q1.5 -5.5 6.5 -5.5 q5.5 0.3 6.4 6.5 v13 q-1.2 -8 -5 -10.5 q-4.8 -1.8 -7.9 -3.5 z" />
         </g>
       );
     case 'haar-afro':
@@ -157,6 +157,15 @@ function Horloge() {
 }
 
 function Voorwerp({ id }: { id?: string }) {
+  if (id === 'voorwerp-cadeau')
+    return (
+      <g>
+        <rect x="31" y="39" width="11" height="9" rx="0.8" fill="#dc2626" />
+        <rect x="35.6" y="39" width="1.8" height="9" fill="#facc15" />
+        <rect x="31" y="42.6" width="11" height="1.8" fill="#facc15" />
+        <path d="M36.5 39 q-4 -4 -4.5 -0.5 q1 1.5 4.5 0.5 q4 -4 4.5 -0.5 q-1 1.5 -4.5 0.5 z" fill="#facc15" stroke="#ca8a04" strokeWidth="0.4" />
+      </g>
+    );
   if (id === 'voorwerp-gitaar')
     return (
       <g>
@@ -203,6 +212,12 @@ function ShirtPrint({ id }: { id?: string }) {
             a²+b²=c²
           </text>
         </g>
+      );
+    case 'shirt-pi':
+      return (
+        <text x="20" y="42" textAnchor="middle" fontSize="20" fontWeight="bold" fill="#fbbf24" fontFamily="serif">
+          π
+        </text>
       );
     case 'shirt-sinus':
       return <path d="M10 33 q2.5 -4 5 0 t5 0 t5 0 t5 0" stroke="#fff" strokeWidth="1.6" fill="none" />;
@@ -330,6 +345,9 @@ function Hoed({ id }: { id?: string }) {
           <rect x="18.8" y="-11" width="2.4" height="12" fill="#facc15" />
           <rect x="15.5" y="-6.5" width="9" height="2.4" fill="#facc15" />
           <rect x="9.5" y="0" width="21" height="3.5" rx="0.8" fill="#facc15" />
+          {/* Lange witte baard over de mond en de borst */}
+          <path d="M9.5 11 q1 5 4 6 q3 -2 6.5 -2 q3.5 0 6.5 2 q3 -1 4 -6 q1 12 -3 22 q-3 5 -7.5 6 q-4.5 -1 -7.5 -6 q-4 -10 -3 -22 z" fill="#fff" stroke="#cbd5e1" strokeWidth="0.5" />
+          <path d="M15 17.6 q5 -2.2 10 0" stroke="#cbd5e1" strokeWidth="0.6" fill="none" />
         </g>
       );
     case 'hoed-kerstmuts':

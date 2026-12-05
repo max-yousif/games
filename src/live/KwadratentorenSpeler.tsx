@@ -8,15 +8,16 @@ import { Beantwoord, foutTekst } from './Invoer';
 import { basisUiterlijk, checkpointOnder, GELUID_EFFECT, goudNu, huidigNiveau, isCheckpoint, juistBij, klimmerUit, koopbaarVanaf, REEKS, titelVan, volgendCheckpoint, volgendNiveau, zichtbaarVoor, type Plek } from './kwadratentoren';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 
+// Het horloge staat bij de accessoires, maar kan samen met een voorwerp in de hand.
+const groep = (p: Plek): Plek => (p === 'pols' ? 'voorwerp' : p);
 const PLEKKEN: { plek: Plek; naam: string }[] = [
   { plek: 'shirt', naam: '👕 Shirts' },
   { plek: 'jas', naam: '🧥 Jassen' },
-  { plek: 'pols', naam: '⌚ Horloges' },
   { plek: 'haar', naam: '💇 Kapsels' },
   { plek: 'haarkleur', naam: '🎨 Haarkleur' },
   { plek: 'hoed', naam: '🎩 Hoeden' },
   { plek: 'gezicht', naam: '😎 Gezichten' },
-  { plek: 'voorwerp', naam: '🎸 Voorwerpen' },
+  { plek: 'voorwerp', naam: '🎁 Accessoires' },
   { plek: 'huisdier', naam: '🐍 Huisdieren' },
   { plek: 'spoor', naam: '✨ Sporen' },
   { plek: 'dans', naam: '💃 Dansjes (bij een checkpoint)' },
@@ -190,13 +191,13 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
           </div>
         )}
         <div className="max-h-[32rem] space-y-2 overflow-y-auto pr-1">
-          {PLEKKEN.filter(({ plek }) => winkel.some((i) => i.plek === plek)).map(({ plek, naam }) => (
+          {PLEKKEN.filter(({ plek }) => winkel.some((i) => groep(i.plek) === plek)).map(({ plek, naam }) => (
             <div key={plek}>
               <div className="text-xs font-semibold tracking-wide text-slate-500 uppercase">{naam}</div>
               <div className="mt-1 grid grid-cols-2 gap-1">
-                {winkel.filter((i) => i.plek === plek).map((i) => {
+                {winkel.filter((i) => groep(i.plek) === plek).map((i) => {
                   const heb = k.bezit.includes(i.id);
-                  const aan = k.draagt[plek] === i.id;
+                  const aan = k.draagt[i.plek] === i.id;
                   const slot = !heb && k.hoogste < koopbaarVanaf(i);
                   const kan = heb || (k.munten >= i.prijs && !slot);
                   const nieuw = !heb && niveau > 0 && i.toon === niveau;
@@ -221,7 +222,7 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
                       ) : plek === 'geluid' ? (
                         <span className="shrink-0 text-base">{i.icoon}</span>
                       ) : (
-                        <Blokje {...uiterlijk} draagt={{ ...k.draagt, ...(plek === 'haarkleur' && !k.draagt.haar ? { haar: 'haar-kuif' } : {}), [plek]: i.id }} hoogte={30} />
+                        <Blokje {...uiterlijk} draagt={{ ...k.draagt, ...(plek === 'haarkleur' && !k.draagt.haar ? { haar: 'haar-kuif' } : {}), [i.plek]: i.id }} hoogte={30} />
                       )}
                       <span className="min-w-0 flex-1 leading-tight">
                         <span className="line-clamp-2 block font-semibold">{i.naam}</span>
