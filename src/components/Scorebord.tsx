@@ -1,4 +1,5 @@
 import { korteNamenVan } from '../lib/session';
+import { TeamTeken } from './Schijf';
 import type { Sessie } from '../lib/types';
 
 export function Scorebord({ sessie, scores, actief, eenheid = 'punten' }: { sessie: Sessie; scores: number[]; actief: number | null; eenheid?: string }) {
@@ -14,6 +15,7 @@ export function Scorebord({ sessie, scores, actief, eenheid = 'punten' }: { sess
           <div className="flex items-baseline justify-between gap-2">
             <span className="truncate text-xl font-bold" style={{ color: t.kleur }}>
               {i === actief && '▶ '}
+              <TeamTeken team={i} />
               {t.naam}
             </span>
             <span className="font-mono text-3xl font-bold">

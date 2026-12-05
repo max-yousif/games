@@ -17,7 +17,6 @@ import {
   gekleurd,
   kenKleurenToe,
   kleurplaatVan,
-  KLEUREN,
   leesVeld,
   maskerVan,
   territoriumBeoordelingen,
@@ -27,7 +26,7 @@ import {
   type TerritoriumToestand,
 } from './territorium';
 import { LiveFout, type Beoordeling, type LiveAntwoord, type LiveSessie, type LiveSpeler, type StandRij } from './types';
-import { VeldBeeld } from './Veld';
+import { kleurVlak, VeldBeeld } from './Veld';
 import { bevestig } from '../lib/bevestig';
 
 type Props = { sessie: Sessie; onUpdate: (s: Sessie) => void; onBewaar: () => void; onVerwijder: () => void };
@@ -244,7 +243,7 @@ function TerritoriumActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
 }
 
 function Kleur({ kleur }: { kleur?: number }) {
-  return <span className="inline-block h-6 w-6 shrink-0 rounded-md border border-black/10" style={{ background: KLEUREN[(kleur ?? 0) % KLEUREN.length] }} aria-hidden />;
+  return <span className="inline-block h-6 w-6 shrink-0 rounded-md border border-black/10" style={kleurVlak(kleur ?? 0)} aria-hidden />;
 }
 
 /** Samen inkleuren: hoeveel van de tekening al gekleurd is. */
@@ -313,7 +312,7 @@ function TerritoriumEinde({ sessie, onAfsluiten, onBewaar, onVerwijder }: { sess
                   <div className="text-4xl">{['🥇', '🥈', '🥉'][i]}</div>
                   <div className="mt-1 text-center text-lg font-bold">{podium[i].naam}</div>
                   <div className="font-mono">{procent(podium[i].vakjes, totaal)}</div>
-                  <div className={`mt-2 w-full rounded-t-xl ${['h-32', 'h-20', 'h-12'][i]}`} style={{ background: KLEUREN[(podium[i].kleur ?? 0) % KLEUREN.length] }} />
+                  <div className={`mt-2 w-full rounded-t-xl ${['h-32', 'h-20', 'h-12'][i]}`} style={kleurVlak(podium[i].kleur ?? 0)} />
                 </div>
               ),
           )}

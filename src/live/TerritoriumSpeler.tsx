@@ -3,9 +3,9 @@ import { RichText } from '../components/RichText';
 import { tijdTekst } from '../lib/exportResults';
 import { isActie, vraagIndex, volgendeActieNr } from './codekraker';
 import { Beantwoord, foutTekst, FoutAntwoord } from './Invoer';
-import { aantalVakjes, codeerLijnen, gekleurd, KLEUREN, leesVeld, maskerVan, territoriumToestand, veldVan } from './territorium';
+import { aantalVakjes, codeerLijnen, gekleurd, leesVeld, maskerVan, territoriumToestand, veldVan } from './territorium';
 import type { LiveAntwoord, LiveBackend, LiveSessie, LiveSpeler } from './types';
-import { VeldBeeld, VeldTekenen } from './Veld';
+import { kleurVlak, VeldBeeld, VeldTekenen } from './Veld';
 
 const procent = (vakjes: number, totaal: number) => `${Math.round((vakjes / totaal) * 1000) / 10} %`;
 
@@ -67,7 +67,7 @@ export function TerritoriumSpeler({
   const kop = (
     <div className="flex flex-wrap items-center gap-3">
       <span className="inline-flex items-center gap-2 rounded-2xl bg-surface px-4 py-2 text-2xl font-bold shadow-sm">
-        <span className="inline-block h-7 w-7 rounded-md border border-black/10" style={{ background: KLEUREN[kleur % KLEUREN.length] }} aria-hidden />
+        <span className="inline-block h-7 w-7 rounded-md border border-black/10" style={kleurVlak(kleur)} aria-hidden />
         {procent(rij?.punten ?? 0, totaal)}
       </span>
       {masker ? <span className="text-lg text-slate-600">🤝 samen {samen}</span> : plaats > 0 && <span className="text-lg text-slate-600">plaats {plaats}</span>}

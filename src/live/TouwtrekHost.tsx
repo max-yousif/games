@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { TeamTeken } from '../components/Schijf';
 import { AfsluitKnoppen } from '../components/AfsluitKnoppen';
 import { Button, Notice } from '../components/ui';
 import { bevestig } from '../lib/bevestig';
@@ -410,6 +411,7 @@ export function TeamNaam({ team, namen, winst, rechts = false }: { team: number;
     <div className={`min-w-0 ${rechts ? 'text-right' : ''}`}>
       <div className="font-bold" style={{ color: TOUW_TEAMS[team].kleur }}>
         {winst && '🏆 '}
+        <TeamTeken team={team} />
         {TOUW_TEAMS[team].naam}
       </div>
       <div className="truncate text-sm text-slate-600">{namen.join(', ')}</div>

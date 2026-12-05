@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { TeamTeken } from '../components/Schijf';
 import { RichText } from '../components/RichText';
 import { Beantwoord, foutTekst } from './Invoer';
 import { KEUZE_NR, TOUW_TEAMS } from './touwtrek';
@@ -31,6 +32,7 @@ export function VierDuelSpeler({ be, sessie, antwoorden, spelerId, nieuwSpel }: 
     <div className="flex flex-wrap items-center gap-3">
       {team ? (
         <span className="rounded-full px-4 py-1.5 text-lg font-bold text-white" style={{ background: team.kleur }} data-mijn-team>
+          <TeamTeken team={mijnTeam!} />
           {team.naam}
         </span>
       ) : (
@@ -201,8 +203,14 @@ export function VierDuelSpeler({ be, sessie, antwoorden, spelerId, nieuwSpel }: 
       {fout && <p className="rounded-lg bg-red-50 px-4 py-2 text-red-700">{fout}</p>}
       <div className="rounded-2xl bg-surface p-3 shadow-sm">
         <div className="mb-2 flex justify-between text-lg font-bold">
-          <span style={{ color: kleur(mijnTeam) }}>{TOUW_TEAMS[mijnTeam].naam}</span>
-          <span style={{ color: kleur(tegen) }}>{TOUW_TEAMS[tegen].naam}</span>
+          <span style={{ color: kleur(mijnTeam) }}>
+            <TeamTeken team={mijnTeam} />
+            {TOUW_TEAMS[mijnTeam].naam}
+          </span>
+          <span style={{ color: kleur(tegen) }}>
+            <TeamTeken team={tegen} />
+            {TOUW_TEAMS[tegen].naam}
+          </span>
         </div>
         <VierBord zetten={zetten} kleur={kleur} onKies={kiezen ? (k) => void stuur(bord.stap, String(k)) : undefined} kiesKleur={kleur(mijnTeam)} />
       </div>

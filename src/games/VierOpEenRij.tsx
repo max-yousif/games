@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Schijf } from '../components/Schijf';
 import { BeurtScherm } from '../components/BeurtScherm';
 import { Scorebord } from '../components/Scorebord';
 import { bouwRooster, isVol, KOLOMMEN, vrijeRij, winnaar } from '../lib/connectFour';
@@ -93,9 +94,11 @@ export function VierOpEenRij({ sessie, onUpdate, onVraag, vraagBezig = false }: 
                   aria-label={`Kolom ${ki + 1}`}
                 >
                   {cel !== null && (
-                    <span
-                      className={`block h-full w-full rounded-full ${nieuw ? 'disc-drop' : ''} ${winVakjes.has(`${ri},${ki}`) ? 'ring-8 ring-amber-300' : ''}`}
-                      style={{ background: sessie.teams[cel].kleur, ['--drop-from' as string]: `-${(ri + 1) * 110}%` }}
+                    <Schijf
+                      team={cel}
+                      kleur={sessie.teams[cel].kleur}
+                      className={`${nieuw ? 'disc-drop' : ''} ${winVakjes.has(`${ri},${ki}`) ? 'ring-8 ring-amber-300' : ''}`}
+                      style={{ ['--drop-from' as string]: `-${(ri + 1) * 110}%` }}
                     />
                   )}
                   {voorbeeld && <span className="block h-full w-full rounded-full opacity-40" style={{ background: sessie.teams[zetVan].kleur }} />}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Schijf } from '../components/Schijf';
 import { bouwRooster, KOLOMMEN, vrijeRij, winnaar } from '../lib/connectFour';
 import type { Zet } from '../lib/types';
 
@@ -34,9 +35,11 @@ export function VierBord({ zetten, kleur, onKies, kiesKleur, maat = 'groot' }: {
               data-kolom={ri === 0 && kan ? ki : undefined}
             >
               {cel !== null && (
-                <span
-                  className={`block h-full w-full rounded-full ${nieuw ? 'disc-drop' : ''} ${winVakjes.has(`${ri},${ki}`) ? 'ring-4 ring-amber-300' : ''}`}
-                  style={{ background: kleur(cel), ['--drop-from' as string]: `-${(ri + 1) * 110}%` }}
+                <Schijf
+                  team={cel}
+                  kleur={kleur(cel)}
+                  className={`${nieuw ? 'disc-drop' : ''} ${winVakjes.has(`${ri},${ki}`) ? 'ring-4 ring-amber-300' : ''}`}
+                  style={{ ['--drop-from' as string]: `-${(ri + 1) * 110}%` }}
                 />
               )}
               {voorbeeld && <span className="block h-full w-full rounded-full opacity-40" style={{ background: kiesKleur }} />}

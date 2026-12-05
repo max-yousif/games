@@ -29,7 +29,7 @@ test('vier op een rij in groepjes: de meerderheid beslist, een teamlid kiest de 
   await expect(page.locator('[data-bord]')).toHaveCount(1);
 
   // Wie begint: het team dat de vraag krijgt.
-  const teams = await Promise.all(spelers.map(async (p) => (await p.locator('[data-mijn-team]').textContent())!.trim()));
+  const teams = await Promise.all(spelers.map(async (p) => (await p.locator('[data-mijn-team]').textContent())!.replace(/^[^A-Za-z]+/, '').trim()));
   const status = (await page.locator('[data-bord-status]').textContent())!;
   const beginTeam = teams.find((t) => status.includes(t))!;
   const a = spelers.filter((_, i) => teams[i] === beginTeam);
@@ -57,6 +57,9 @@ test('vier op een rij in groepjes: de meerderheid beslist, een teamlid kiest de 
 
   await expect(page.locator('[data-bord-status]')).toContainText(`🏆 ${beginTeam} wint!`);
   await expect(a[0].locator('[data-duel-uitslag]')).toContainText('Gewonnen');
+  // Schijven: kleur én symbool van het team.
+  await expect(page.locator('[data-schijf]')).toHaveCount(4);
+  await expect(page.locator('[data-schijf]').first()).toHaveText(/^[●▲■◆★♥✚⬢▼♣♠☀✿☾⚑]$/);
   await expect(b[0].locator('[data-duel-uitslag]')).toContainText('Verloren');
   if (process.env.SCHERMAFDRUK) {
     await page.waitForTimeout(1500);

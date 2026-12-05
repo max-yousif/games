@@ -1,7 +1,42 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { inPatroon, isDonker, patroonVan, TEGEL } from '../lib/toegankelijk';
 import { BREEDTE, codeerLijnen, HOOGTE, KLEUREN, leesLijnen, MAX_TEKENS, maxLengte, schilder, SNELHEID } from './territorium';
 
 const SCHAAL = 10;
+
+// Elke kleur heeft ook een eigen motief (strepen, stippen ...), zodat je gebieden niet enkel aan de kleur herkent.
+const tegels = new Map<number, HTMLCanvasElement>();
+function tegel(kleur: number): HTMLCanvasElement {
+  let t = tegels.get(kleur);
+  if (t) return t;
+  t = document.createElement('canvas');
+  t.width = t.height = TEGEL;
+  const ctx = t.getContext('2d');
+  const code = KLEUREN[kleur % KLEUREN.length];
+  if (ctx) {
+    ctx.fillStyle = code;
+    ctx.fillRect(0, 0, TEGEL, TEGEL);
+    ctx.fillStyle = isDonker(code) ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.14)';
+    const patroon = patroonVan(kleur);
+    for (let y = 0; y < TEGEL; y++) for (let x = 0; x < TEGEL; x++) if (inPatroon(patroon, x, y)) ctx.fillRect(x, y, 1, 1);
+  }
+  tegels.set(kleur, t);
+  return t;
+}
+
+const vullingen = new WeakMap<CanvasRenderingContext2D, Map<number, CanvasPattern | string>>();
+function vulling(ctx: CanvasRenderingContext2D, kleur: number): CanvasPattern | string {
+  let m = vullingen.get(ctx);
+  if (!m) vullingen.set(ctx, (m = new Map()));
+  let v = m.get(kleur);
+  if (!v) m.set(kleur, (v = ctx.createPattern(tegel(kleur), 'repeat') ?? KLEUREN[kleur % KLEUREN.length]));
+  return v;
+}
+
+/** Stijl voor een vlakje in de kleur (met het motief) van een speler. */
+export function kleurVlak(kleur: number): CSSProperties {
+  return { backgroundColor: KLEUREN[kleur % KLEUREN.length], backgroundImage: `url(${tegel(kleur).toDataURL()})`, backgroundSize: '10px 10px' };
+}
 
 function teken(ctx: CanvasRenderingContext2D, veld: Uint8Array, masker: Uint8Array | null) {
   ctx.fillStyle = masker ? '#ffffff' : '#f8fafc';
@@ -13,7 +48,7 @@ function teken(ctx: CanvasRenderingContext2D, veld: Uint8Array, masker: Uint8Arr
   for (let i = 0; i < veld.length; i++) {
     const v = veld[i];
     if (!v) continue;
-    ctx.fillStyle = KLEUREN[(v - 1) % KLEUREN.length];
+    ctx.fillStyle = vulling(ctx, v - 1);
     ctx.fillRect((i % BREEDTE) * SCHAAL, Math.floor(i / BREEDTE) * SCHAAL, SCHAAL, SCHAAL);
   }
   if (!masker) return;
@@ -188,7 +223,7 @@ export function VeldTekenen({
       onContextMenu={(e) => e.preventDefault()}
     >
       <div className="flex w-full max-w-[min(100%,calc((100vh-9rem)*1.6))] items-center gap-4 text-white">
-        <span className="inline-block h-9 w-9 shrink-0 rounded-lg border-2 border-white/60" style={{ background: kleurCode }} aria-hidden />
+        <span className="inline-block h-9 w-9 shrink-0 rounded-lg border-2 border-white/60" style={kleurVlak(kleur)} aria-hidden />
         <div className="font-mono text-4xl font-bold tabular-nums" aria-live="polite">
           {fase === 'klaar' ? '✓' : `${(rest / 1000).toFixed(1)} s`}
         </div>
