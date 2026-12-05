@@ -135,6 +135,7 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
     const dans: Record<string, number> = {};
     const berichten: string[] = [];
     let muntje = false;
+    let kassa = false;
     for (const p of lijst) {
       const cp = Math.floor(Math.sqrt(p.k.hoogste));
       const oud = vorigeStaat.current[p.id];
@@ -150,10 +151,12 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
       if (p.k.reeks > oud.reeks && p.k.reeks >= REEKS && p.k.reeks % 5 === 0) berichten.push(`🔥 ${p.naam}: ${p.k.reeks} juist op rij!`);
       if (p.k.bezit.length > oud.bezit) {
         const item = itemVan(p.k.bezit.at(-1)!);
+        kassa = true;
         if (item) berichten.push(`🛒 ${p.naam} kocht ${item.icoon ? `${item.icoon} ` : ''}${item.naam}`);
       }
     }
     if (muntje) speel('punt');
+    if (kassa) speel('kassa');
     if (Object.keys(dans).length) setDansers((d) => ({ ...d, ...dans }));
     if (berichten.length) setNieuws((n) => [...berichten.map((tekst) => ({ id: ++nieuwsNr.current, tekst })).reverse(), ...n].slice(0, 6));
   }, [lijst]);

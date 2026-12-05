@@ -10,6 +10,8 @@ import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 
 const PLEKKEN: { plek: Plek; naam: string }[] = [
   { plek: 'shirt', naam: '👕 Shirts' },
+  { plek: 'jas', naam: '🧥 Jassen' },
+  { plek: 'pols', naam: '⌚ Horloges' },
   { plek: 'haar', naam: '💇 Kapsels' },
   { plek: 'haarkleur', naam: '🎨 Haarkleur' },
   { plek: 'hoed', naam: '🎩 Hoeden' },
@@ -42,7 +44,7 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
   const uiterlijk = basisUiterlijk(spelerId ?? '');
   const plaats = sessie.stand.findIndex((r) => r.id === spelerId) + 1;
 
-  // Geluid bij een sprong, een val, een checkpoint of een aankoop.
+  // Geluid bij een sprong, een val of een checkpoint (een aankoop: meteen bij de klik).
   const sleutel = k.laatste ? `${k.laatste.soort}:${k.laatste.nr}` : '';
   const vorige = useRef(sleutel);
   // Een nieuw checkpoint: het dansje (als je er een kocht), een paar seconden.
@@ -64,12 +66,6 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
     if (niveau > vorigNiveau.current) setNieuwTot(Date.now() + 8000);
     vorigNiveau.current = niveau;
   }, [niveau]);
-  const aantalBezit = k.bezit.length;
-  const vorigBezit = useRef(aantalBezit);
-  useEffect(() => {
-    if (aantalBezit > vorigBezit.current) speel('kassa');
-    vorigBezit.current = aantalBezit;
-  }, [aantalBezit]);
 
   if (sessie.status === 'einde') {
     return (
@@ -210,7 +206,10 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
                       key={i.id}
                       type="button"
                       disabled={!kan || koopBezig}
-                      onClick={() => void stuur(ACTIE_BASIS + acties.length, JSON.stringify({ soort: 'koop', item: i.id }))}
+                      onClick={() => {
+                        if (!heb) speel('kassa');
+                        void stuur(ACTIE_BASIS + acties.length, JSON.stringify({ soort: 'koop', item: i.id }));
+                      }}
                       className={`flex w-full items-center gap-1 rounded-lg border-2 px-1.5 py-1 text-left text-xs transition disabled:cursor-not-allowed disabled:opacity-60 ${aan ? 'border-emerald-500 bg-emerald-50' : nieuw ? 'border-amber-400' : 'border-slate-300 hover:border-slate-500'}`}
                       data-item={i.id}
                       aria-pressed={aan}

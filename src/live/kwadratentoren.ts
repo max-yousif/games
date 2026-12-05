@@ -34,7 +34,7 @@ export const checkpointOnder = (h: number) => (h < 1 ? 0 : Math.floor(Math.sqrt(
 export const volgendCheckpoint = (h: number) => (Math.floor(Math.sqrt(Math.max(0, h))) + 1) ** 2;
 export const isCheckpoint = (h: number) => h > 0 && Number.isInteger(Math.sqrt(h));
 
-export type Plek = 'haar' | 'haarkleur' | 'hoed' | 'gezicht' | 'shirt' | 'voorwerp' | 'huisdier' | 'spoor' | 'dans' | 'geluid' | 'titel';
+export type Plek = 'haar' | 'haarkleur' | 'hoed' | 'gezicht' | 'shirt' | 'jas' | 'pols' | 'voorwerp' | 'huisdier' | 'spoor' | 'dans' | 'geluid' | 'titel';
 export interface Item {
   id: string;
   plek: Plek;
@@ -73,6 +73,7 @@ export const WINKEL: Item[] = [
   { id: 'haar-staart', plek: 'haar', naam: 'Paardenstaart', prijs: 3, toon: 4 },
   { id: 'haar-lang', plek: 'haar', naam: 'Lang haar', prijs: 3, toon: 4 },
   { id: 'haar-afro', plek: 'haar', naam: 'Afro', prijs: 4, toon: 4 },
+  { id: 'haar-middenscheiding', plek: 'haar', naam: 'Blonde middenscheiding', prijs: 3, toon: 4 },
   { id: 'haarkleur-blond', plek: 'haarkleur', naam: 'Blond', prijs: 1, toon: 4 },
   { id: 'haarkleur-rood', plek: 'haarkleur', naam: 'Rood haar', prijs: 1, toon: 4 },
   { id: 'haarkleur-blauw', plek: 'haarkleur', naam: 'Blauw haar', prijs: 2, toon: 4 },
@@ -93,6 +94,8 @@ export const WINKEL: Item[] = [
   { id: 'shirt-pythagoras', plek: 'shirt', naam: 'a² + b² = c²', prijs: 5, toon: 9 },
   { id: 'shirt-gonio', plek: 'shirt', naam: 'sin²x + cos²x = 1', prijs: 4, toon: 9 },
   { id: 'shirt-67', plek: 'shirt', naam: '√4489', prijs: 6, toon: 9 },
+  { id: 'jas-bodywarmer', plek: 'jas', naam: 'Bodywarmer', prijs: 6, toon: 9 },
+  { id: 'pols-horloge', plek: 'pols', naam: 'Veel te duur horloge', prijs: 30, toon: 9 },
   { id: 'voorwerp-rekenmachine', plek: 'voorwerp', naam: 'Rekenmachine (brengt geluk)', prijs: 7, toon: 9 },
   { id: 'voorwerp-gitaar', plek: 'voorwerp', naam: 'Gitaar', prijs: 8, toon: 9 },
   { id: 'huisdier-muis', plek: 'huisdier', naam: 'Computermuisje', prijs: 3, toon: 9 },
@@ -113,6 +116,8 @@ export const WINKEL: Item[] = [
   { id: 'hoed-kroon', plek: 'hoed', naam: 'Maximaal-kroon', prijs: 16, toon: 16 },
   { id: 'shirt-euler', plek: 'shirt', naam: 'e^(iπ) + 1 = 0', prijs: 9, toon: 16 },
   { id: 'shirt-absolute', plek: 'shirt', naam: 'ABSOLUTE YOUSIF', prijs: 10, toon: 16 },
+  { id: 'hoed-mijter', plek: 'hoed', naam: 'Sinterklaasmijter', prijs: 8, toon: 16 },
+  { id: 'hoed-kerstmuts', plek: 'hoed', naam: 'Kerstmuts', prijs: 6, toon: 16 },
   { id: 'huisdier-rubik', plek: 'huisdier', naam: 'Rubikskubus', prijs: 6, toon: 16 },
   { id: 'spoor-fibonacci', plek: 'spoor', naam: 'Fibonacci-spiraal', prijs: 8, toon: 16 },
   { id: 'spoor-matrix', plek: 'spoor', naam: 'Matrix-regen', prijs: 13, toon: 16 },

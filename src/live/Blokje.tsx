@@ -32,7 +32,7 @@ function BlokjeTekening({ huid, shirt, draagt = {}, hoogte = 64, beweging, titel
       {titel && <title>{titel}</title>}
       {dans === 'dans-absolute' && <circle cx="20" cy="24" r="34" fill="#fff" className="dans-flits" />}
       <Spoor id={draagt.spoor} />
-      <Haar id={draagt.haar} kleur={haarKleur(draagt.haarkleur)} laag="achter" />
+      <Haar id={draagt.haar} kleur={haarKleur(draagt.haarkleur, draagt.haar)} laag="achter" />
       {/* Benen */}
       <rect x="11" y="44" width="8.5" height="20" rx="1.5" fill="#334155" />
       <rect x="20.5" y="44" width="8.5" height="20" rx="1.5" fill="#334155" />
@@ -40,15 +40,17 @@ function BlokjeTekening({ huid, shirt, draagt = {}, hoogte = 64, beweging, titel
       <g transform={`rotate(${links} 6 26)`}>
         <rect x="2" y="24" width="8" height="15" rx="1.5" fill={s} />
         <rect x="2" y="38" width="8" height="6" rx="1.5" fill={huid} />
+        {draagt.pols === 'pols-horloge' && <Horloge />}
       </g>
       {!dab && rechterArm}
       {/* Romp */}
       <rect x="10" y="24" width="20" height="21" rx="1.5" fill={s} stroke={draagt.shirt === 'shirt-pythagoras' || draagt.shirt === 'shirt-gonio' || draagt.shirt === 'shirt-wit' ? '#cbd5e1' : 'none'} strokeWidth="0.6" />
       <ShirtPrint id={draagt.shirt} />
+      {draagt.jas === 'jas-bodywarmer' && <Bodywarmer />}
       {/* Hoofd (bij een dab schuin, in de elleboog) */}
       <g transform={dans === 'dans-dab' ? 'rotate(-18 20 22)' : undefined}>
         <rect x="9" y="2" width="22" height="21" rx="2.5" fill={huid} stroke="#00000022" />
-        <Haar id={draagt.haar} kleur={haarKleur(draagt.haarkleur)} laag="voor" />
+        <Haar id={draagt.haar} kleur={haarKleur(draagt.haarkleur, draagt.haar)} laag="voor" />
         <Gezicht id={draagt.gezicht} />
         <Hoed id={draagt.hoed} />
       </g>
@@ -65,7 +67,7 @@ const HAARKLEUREN: Record<string, string> = {
   'haarkleur-roze': '#ec4899',
   'haarkleur-groen': '#16a34a',
 };
-const haarKleur = (id?: string) => (id && HAARKLEUREN[id]) || '#3b2414';
+const haarKleur = (id?: string, kapsel?: string) => (id && HAARKLEUREN[id]) || (kapsel === 'haar-middenscheiding' ? HAARKLEUREN['haarkleur-blond'] : '#3b2414');
 
 /** Kapsels: een deel achter het hoofd (lang haar, afro, staart) en een deel erover (pony, stekels, kuif). */
 function Haar({ id, kleur, laag }: { id?: string; kleur: string; laag: 'achter' | 'voor' }) {
@@ -77,6 +79,8 @@ function Haar({ id, kleur, laag }: { id?: string; kleur: string; laag: 'achter' 
         return <rect x="6" y="0" width="28" height="29" rx="5" fill={kleur} />;
       case 'haar-afro':
         return <circle cx="20" cy="7" r="16" fill={kleur} />;
+      case 'haar-middenscheiding':
+        return <rect x="6.5" y="0" width="27" height="19" rx="4" fill={kleur} />;
       case 'haar-staart':
         return <path d="M29 4 q9 2 8 12 q-1 8 -5 11 q2 -8 -4 -15 z" fill={kleur} />;
       default:
@@ -106,11 +110,50 @@ function Haar({ id, kleur, laag }: { id?: string; kleur: string; laag: 'achter' 
     case 'haar-lang':
     case 'haar-staart':
       return pet;
+    case 'haar-middenscheiding':
+      // Twee gordijntjes vanaf een scheiding in het midden.
+      return (
+        <g fill={kleur} stroke="#00000040" strokeWidth="0.5">
+          <path d="M19.3 0 q-9 -0.4 -12.3 4.5 v12 q1.5 -8 5.5 -10.5 q4.5 -2 6.8 -6 z" />
+          <path d="M20.7 0 q9 -0.4 12.3 4.5 v12 q-1.5 -8 -5.5 -10.5 q-4.5 -2 -6.8 -6 z" />
+        </g>
+      );
     case 'haar-afro':
       return <path d="M9 7 q5 -4 11 -1 q6 -3 11 1 v-4 h-22 z" fill={kleur} />;
     default:
       return null;
   }
+}
+
+/** Een bodywarmer (zonder mouwen) over het shirt: stiknaden en een rits. */
+function Bodywarmer() {
+  return (
+    <g>
+      <rect x="9.5" y="23.5" width="21" height="21.5" rx="2" fill="#1e3a5f" />
+      <g stroke="#3b5f8a" strokeWidth="0.7">
+        {[29, 34, 39].map((y) => (
+          <line key={y} x1="10" y1={y} x2="30" y2={y} />
+        ))}
+      </g>
+      <rect x="14" y="22" width="12" height="3.2" rx="1.2" fill="#1e3a5f" />
+      <line x1="20" y1="22.5" x2="20" y2="45" stroke="#cbd5e1" strokeWidth="0.8" />
+    </g>
+  );
+}
+
+/** Een gouden horloge met diamantjes om de linkerpols (veel te duur, doet niets). */
+function Horloge() {
+  return (
+    <g>
+      <rect x="1.4" y="35.6" width="9.2" height="2.8" rx="0.8" fill="#fbbf24" stroke="#b45309" strokeWidth="0.4" />
+      <circle cx="6" cy="37" r="2.7" fill="#e0f2fe" stroke="#f59e0b" strokeWidth="0.9" />
+      <path d="M6 37 V35.3 M6 37 H7.3" stroke="#0f172a" strokeWidth="0.4" />
+      <g fill="#fff">
+        <path d="M-0.5 33 l0.7 -1.6 0.7 1.6 -0.7 1.6 z" />
+        <path d="M11.8 34.6 l0.5 -1.2 0.5 1.2 -0.5 1.2 z" />
+      </g>
+    </g>
+  );
 }
 
 function Voorwerp({ id }: { id?: string }) {
@@ -278,6 +321,23 @@ function Hoed({ id }: { id?: string }) {
               </g>
             );
           })}
+        </g>
+      );
+    case 'hoed-mijter':
+      return (
+        <g>
+          <path d="M10 3 V-5 Q20 -19 30 -5 V3 Z" fill="#dc2626" stroke="#facc15" strokeWidth="0.8" />
+          <rect x="18.8" y="-11" width="2.4" height="12" fill="#facc15" />
+          <rect x="15.5" y="-6.5" width="9" height="2.4" fill="#facc15" />
+          <rect x="9.5" y="0" width="21" height="3.5" rx="0.8" fill="#facc15" />
+        </g>
+      );
+    case 'hoed-kerstmuts':
+      return (
+        <g>
+          <path d="M9.5 3 C10 -9 23 -15 35 -3 L31 3 Z" fill="#dc2626" />
+          <circle cx="35" cy="-2.5" r="3" fill="#fff" stroke="#e2e8f0" strokeWidth="0.4" />
+          <rect x="8" y="0" width="24" height="4.5" rx="2.2" fill="#fff" stroke="#e2e8f0" strokeWidth="0.4" />
         </g>
       );
     case 'hoed-kroon':

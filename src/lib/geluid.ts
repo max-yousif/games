@@ -234,9 +234,10 @@ export function speel(effect: Effect) {
       break;
     case 'kassa':
       // Ka-tsjing: klik van de lade en een heldere bel.
-      ruis(c, uit, t, 0.06, 0.4, { van: 3000, type: 'highpass' });
-      [96, 100, 103].forEach((m, i) => noot(c, uit, { freq: hz(m), start: t + 0.08 + i * 0.02, duur: 0.9, type: 'sine', gain: 0.18 }));
-      noot(c, uit, { freq: hz(84), start: t + 0.08, duur: 0.5, type: 'triangle', gain: 0.15 });
+      ruis(c, uit, t, 0.08, 0.6, { van: 2000, type: 'highpass' });
+      noot(c, uit, { freq: hz(76), start: t + 0.02, duur: 0.08, type: 'square', gain: 0.12 });
+      [84, 88, 91, 96].forEach((m, i) => noot(c, uit, { freq: hz(m), start: t + 0.1 + i * 0.03, duur: 0.8, type: 'triangle', gain: 0.28 }));
+      noot(c, uit, { freq: hz(100), start: t + 0.12, duur: 0.6, type: 'sine', gain: 0.12 });
       break;
     case 'hart':
       // Treurige trombone: wah wah wah waaah.
