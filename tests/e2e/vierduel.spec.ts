@@ -29,7 +29,7 @@ test('vier op een rij in groepjes: de meerderheid beslist, een teamlid kiest de 
   await expect(page.locator('[data-bord]')).toHaveCount(1);
 
   // Wie begint: het team dat de vraag krijgt.
-  const teams = await Promise.all(spelers.map(async (p) => (await p.locator('[data-mijn-team]').textContent())!.trim()));
+  const teams = await Promise.all(spelers.map(async (p) => (await p.locator('[data-mijn-team]').textContent())!.replace(/^[^A-Za-z]+/, '').trim()));
   const status = (await page.locator('[data-bord-status]').textContent())!;
   const beginTeam = teams.find((t) => status.includes(t))!;
   const a = spelers.filter((_, i) => teams[i] === beginTeam);
@@ -41,6 +41,8 @@ test('vier op een rij in groepjes: de meerderheid beslist, een teamlid kiest de 
     // Team a: allebei juist, één kiest kolom 4.
     for (const p of a) await antwoord(p, '4');
     await expect(a[1].locator('[data-kies-kolom]')).toBeVisible();
+    // Ook voor schermlezers.
+    await expect(a[1].locator('[data-aankondiging]')).toContainText('Kies een kolom');
     await a[zet % 2].locator('[data-kolom="3"]').click();
     if (zet === 3) break;
     // Het bord van de leerkracht herladen: het spel gaat gewoon verder.
@@ -52,11 +54,15 @@ test('vier op een rij in groepjes: de meerderheid beslist, een teamlid kiest de 
     await antwoord(b[0], '4');
     await antwoord(b[1], '5');
     await expect(b[1].locator('[data-feedback]')).toContainText('Juist was');
+    await expect(b[1].locator('[data-aankondiging]')).toContainText('Je antwoord was fout. Juist was 4.');
     await expect(b[0].locator('[data-team-uitslag]')).toContainText('1 van 2 juist ✗');
   }
 
   await expect(page.locator('[data-bord-status]')).toContainText(`🏆 ${beginTeam} wint!`);
   await expect(a[0].locator('[data-duel-uitslag]')).toContainText('Gewonnen');
+  // Schijven: kleur én symbool van het team.
+  await expect(page.locator('[data-schijf]')).toHaveCount(4);
+  await expect(page.locator('[data-schijf]').first()).toHaveText(/^[●▲■◆★♥✚⬢▼♣♠☀✿☾⚑]$/);
   await expect(b[0].locator('[data-duel-uitslag]')).toContainText('Verloren');
   if (process.env.SCHERMAFDRUK) {
     await page.waitForTimeout(1500);

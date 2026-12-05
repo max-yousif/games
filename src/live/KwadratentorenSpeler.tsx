@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Aankondiging } from '../components/Aankondiging';
 import { RichText } from '../components/RichText';
+import { voorleesTekst } from '../lib/toegankelijk';
 import { tijdTekst } from '../lib/exportResults';
 import { speel } from '../lib/geluid';
 import { Blokje } from './Blokje';
@@ -148,6 +150,18 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
 
       {/* De vraag */}
       <div className="space-y-3">
+        {laatste && laatste.juist !== null && k.laatste && (
+          <Aankondiging
+            sleutel={laatste.id}
+            tekst={`${
+              laatste.juist
+                ? `${k.laatste.soort === 'checkpoint' ? `Checkpoint ${k.laatste.naar}!` : 'Juist! Een platform hoger.'} Plus ${k.laatste.wortels} ${k.laatste.wortels === 1 ? 'wortel' : 'wortels'}.`
+                : k.laatste.naar === k.laatste.van
+                  ? `Fout, maar je checkpoint houdt je op platform ${k.laatste.naar}.`
+                  : `Fout: je valt naar platform ${k.laatste.naar}.`
+            }${juistWas ? ` Juist was ${voorleesTekst(juistWas)}.` : ''}`}
+          />
+        )}
         {laatste && laatste.juist !== null && k.laatste && (
           <div className={`rounded-xl px-4 py-2 text-lg font-semibold ${laatste.juist ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-900'}`} data-feedback>
             {laatste.juist

@@ -1,4 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { voorleesTekst } from '../lib/toegankelijk';
+import { Aankondiging } from '../components/Aankondiging';
+import { TeamTeken } from '../components/Schijf';
 import { RichText } from '../components/RichText';
 import { Beantwoord, foutTekst } from './Invoer';
 import { KEUZE_NR, TOUW_TEAMS } from './touwtrek';
@@ -31,6 +34,7 @@ export function VierDuelSpeler({ be, sessie, antwoorden, spelerId, nieuwSpel }: 
     <div className="flex flex-wrap items-center gap-3">
       {team ? (
         <span className="rounded-full px-4 py-1.5 text-lg font-bold text-white" style={{ background: team.kleur }} data-mijn-team>
+          <TeamTeken team={mijnTeam!} />
           {team.naam}
         </span>
       ) : (
@@ -181,6 +185,12 @@ export function VierDuelSpeler({ be, sessie, antwoorden, spelerId, nieuwSpel }: 
   return (
     <div className="space-y-4">
       {kop}
+      <Aankondiging
+        sleutel={laatsteVraag?.id}
+        tekst={laatsteVraag ? `Je antwoord was ${laatsteVraag.juist ? 'juist' : 'fout'}.${!laatsteVraag.juist && j ? ` Juist was ${voorleesTekst(j)}.` : ''}` : null}
+      />
+      <Aankondiging sleutel={bord.stap} tekst={kiezen ? 'Juist! Kies een kolom voor jullie schijf.' : null} />
+      <Aankondiging tekst={bord.klaar ? (bord.winnaar === mijnTeam ? 'Gewonnen!' : bord.winnaar === null || bord.winnaar === undefined ? 'Gelijkspel.' : 'Verloren.') : null} />
       {laatsteVraag && !(aanDeBeurt && bord.fase === 'vraag' && !mijnStap) && !bord.klaar && (
         <div className={`rounded-xl px-4 py-2 text-lg font-semibold ${laatsteVraag.juist ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-900'}`} data-feedback>
           {laatsteVraag.juist ? '✓ Je antwoord was juist.' : '✗ Je antwoord was fout.'}
@@ -201,8 +211,14 @@ export function VierDuelSpeler({ be, sessie, antwoorden, spelerId, nieuwSpel }: 
       {fout && <p className="rounded-lg bg-red-50 px-4 py-2 text-red-700">{fout}</p>}
       <div className="rounded-2xl bg-surface p-3 shadow-sm">
         <div className="mb-2 flex justify-between text-lg font-bold">
-          <span style={{ color: kleur(mijnTeam) }}>{TOUW_TEAMS[mijnTeam].naam}</span>
-          <span style={{ color: kleur(tegen) }}>{TOUW_TEAMS[tegen].naam}</span>
+          <span style={{ color: kleur(mijnTeam) }}>
+            <TeamTeken team={mijnTeam} />
+            {TOUW_TEAMS[mijnTeam].naam}
+          </span>
+          <span style={{ color: kleur(tegen) }}>
+            <TeamTeken team={tegen} />
+            {TOUW_TEAMS[tegen].naam}
+          </span>
         </div>
         <VierBord zetten={zetten} kleur={kleur} onKies={kiezen ? (k) => void stuur(bord.stap, String(k)) : undefined} kiesKleur={kleur(mijnTeam)} />
       </div>

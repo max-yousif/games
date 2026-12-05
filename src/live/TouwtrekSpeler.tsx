@@ -1,4 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { voorleesTekst } from '../lib/toegankelijk';
+import { Aankondiging } from '../components/Aankondiging';
 import { RichText } from '../components/RichText';
 import { vraagIndex } from './codekraker';
 import { Beantwoord, foutTekst } from './Invoer';
@@ -175,6 +177,12 @@ export function TouwtrekSpeler({
       {kop}
       {touw}
       {rest !== null && <div className={`text-center font-mono text-2xl font-bold ${rest <= 15 ? 'text-red-600' : 'text-slate-600'}`}>⏱ {Math.floor(rest / 60)}:{String(rest % 60).padStart(2, '0')}</div>}
+      {laatste && laatste.juist !== null && b && b.r === live.ronde && (
+        <Aankondiging
+          sleutel={laatste.id}
+          tekst={laatste.juist ? 'Juist! Je trekt het touw naar jullie kant.' : `Fout: het touw schuift één stap terug.${b.j ? ` Juist was ${voorleesTekst(b.j)}.` : ''}`}
+        />
+      )}
       {laatste && laatste.juist !== null && b && b.r === live.ronde && (
         <div className={`rounded-xl px-4 py-2 text-lg font-semibold ${laatste.juist ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-900'}`} data-feedback>
           {laatste.juist ? '✓ Juist! Je trekt het touw naar jullie kant.' : '✗ Fout: het touw schuift één stap terug.'}

@@ -79,7 +79,7 @@ test('challenger uitgebreid: tijd om, copycat, inzet, herladen, comeback, hele k
   // GET OUT over het hele scherm, ook voor wie niet antwoordde.
   await expect(dirk.locator('[data-uitroep]')).toContainText('Dirk', { timeout: 10_000 });
   await expect(uitslag(page)).toContainText('GET OUT, Chloé en Dirk!');
-  await expect(dirk.getByText(/Je vliegt eruit!/)).toBeVisible();
+  await expect(dirk.locator('[data-resultaat]').getByText(/Je vliegt eruit!/)).toBeVisible();
   await expect(chloe.getByText('Juiste antwoord')).toBeVisible();
   // Twee eruit, met inzet dubbel: 4 punten.
   await expect(bert.getByText('⭐ 4')).toBeVisible();

@@ -16,6 +16,8 @@ import { KwadratentorenSpeler } from './KwadratentorenSpeler';
 import { CodekrakerSpeler } from './CodekrakerSpeler';
 import { AntwoordTekst, Beantwoord, foutTekst } from './Invoer';
 import { plaatsVan, schermNaam } from './logic';
+import { Aankondiging } from '../components/Aankondiging';
+import { voorleesTekst } from '../lib/toegankelijk';
 import { LiveFout, type LiveAntwoord, type LiveBackend, type LiveSessie, type LiveSpeler, type SessieInfo } from './types';
 import { ReactieKnoppen } from './Reacties';
 import { VerbindingsBolletje } from './VerbindingsBolletje';
@@ -410,6 +412,12 @@ function Spel({ be, deelname, onWeg }: { be: LiveBackend; deelname: Deelname; on
         </Kaart>
       )}
 
+      {sessie.status === 'antwoord' && (
+        <Aankondiging
+          sleutel={sessie.vraagNr}
+          tekst={`${mijn ? (mijn.juist ? `Juist! Plus ${mijn.punten} punten.` : 'Fout.') : 'Geen antwoord gegeven.'}${!mijn?.juist && sessie.oplossing ? ` Juist was ${voorleesTekst(sessie.oplossing.antwoord)}.` : ''}`}
+        />
+      )}
       {sessie.status === 'antwoord' && (
         <div className={`rounded-2xl p-6 text-center text-white shadow-sm ${mijn?.juist ? 'bg-emerald-600' : 'bg-red-600'}`}>
           <div className="text-5xl">{mijn ? (mijn.juist ? '✓' : '✗') : '⏰'}</div>
