@@ -16,7 +16,7 @@ import { nieuwRaadsel, publiekRaadsel, raadselProblemen } from '../live/whodunit
 import { publiekeVraag } from '../live/logic';
 import { beginTeambord } from '../live/teambord';
 import { LiveFout } from '../live/types';
-import { samenSpelen, speelbareVragen, vakkenVan } from '../lib/questions';
+import { gebalanceerd, samenSpelen, speelbareVragen, vakkenVan } from '../lib/questions';
 import { ga, href } from '../lib/route';
 import { shuffle } from '../lib/random';
 import { maakTeams, nieuweSessie, TEAM_KLEUREN } from '../lib/session';
@@ -73,8 +73,8 @@ const SPELLEN: { type: SpelType; icoon: string; naam: string; tekst: string }[] 
 
 const BORD_SPELLEN: SpelType[] = ['quizbord', 'vieropeenrij', 'bom'];
 const LIVE_SPELLEN: SpelType[] = ['live', 'kwadratentoren', 'escape', 'codekraker', 'challenger', 'touwtrek', 'territorium', 'puzzel', 'grafiekjacht', 'cluedo', 'whodunit'];
-/** Op de eigen laptop, met een verhaal dat niet bij elke set voorbereid is. */
-const VERHAAL_SPELLEN: SpelType[] = ['cluedo', 'whodunit'];
+/** Een raadsel oplossen in plaats van zoveel mogelijk vragen: minder vaak gespeeld, dus onderaan. */
+const RAADSEL_SPELLEN: SpelType[] = ['escape', 'cluedo', 'whodunit'];
 const VAK_ICONEN: Partial<Record<string, string>> = { wiskunde: '📐', python: '🐍', ict: '💻', andere: '📚' };
 const VAK_SLEUTEL = 'games.v1.spelvak';
 
@@ -157,6 +157,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   const [timer, setTimer] = useState<number | null>(null);
   const [snelheidsbonus, setSnelheidsbonus] = useState(true);
   const [willekeurig, setWillekeurig] = useState(false);
+  const [aantalLive, setAantalLive] = useState(0); // live quiz: 0 = alle vragen
   const [vrijeNaam, setVrijeNaam] = useState(false);
   const [dubbel, setDubbel] = useState(true);
   /** Quizbord, vier op een rij en bom: op de laptops van de leerlingen in plaats van vooraan op het bord. */
@@ -181,6 +182,8 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   // Vragen die niet meedoen in dit spel (de vragenset zelf blijft ongewijzigd).
   const [uit, setUit] = useState<Set<string>>(new Set());
   const vragen = alleVragen.filter((v) => !uit.has(v.id));
+  // Live quiz met een aantal vragen: evenveel uit elke gekozen set en categorie (bij de start getrokken).
+  const liveAantal = spel === 'live' && aantalLive > 0 && aantalLive < vragen.length ? aantalLive : 0;
   const escapeVragen = vragen;
   const [bomTijdKeuze, setBomTijdKeuze] = useState<BomTijd>('normaal');
   const kanOpLaptops = spel === 'quizbord' || spel === 'vieropeenrij' || spel === 'bom';
@@ -282,7 +285,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
     if (!(set || zonderSet) || !spel) return;
     bewaarInstellingen(spel, klasId ?? '', {
       aantal, timer, snelheidsbonus, willekeurig, vrijeNaam, dubbel, opLaptops, zelfKiezen, bomTijd: bomTijdKeuze, aantalGrafieken, stukjes, harten, perBeurt, klasTijd, groep, rondeSec, teamGrootte, vierGroep, vierRondeSec,
-      basissen, transformaties, hacken, tekenSeconden, territoriumModus, kleurplaat: kleurplaatKeuze, escapeMinuten, wachttijd, aantalSloten, strafTijd,
+      basissen, transformaties, hacken, tekenSeconden, territoriumModus, kleurplaat: kleurplaatKeuze, escapeMinuten, wachttijd, aantalSloten, aantalLive, strafTijd,
     });
     if (isLive) {
       void startLive();
@@ -393,7 +396,9 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
           ? aantalSloten > 0 && aantalSloten < escapeVragen.length
             ? shuffle(escapeVragen).slice(0, aantalSloten)
             : escapeVragen
-          : vragen;
+          : liveAantal
+            ? gebalanceerd(vragen, liveAantal, (v) => bronSets.find((b) => b.vragen.some((w) => w.id === v.id))?.id ?? '')
+            : vragen;
       const escapeCode = spel === 'escape' ? maakEscapeCode(gekozen.length) : undefined;
       // Challenger: geen timer op de server; de klas krijgt haar tijd per vraag van het bord.
       const spelTimer = escape ? (escapeMinuten ? escapeMinuten * 60 : null) : challenger ? null : timer;
@@ -499,6 +504,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
     neem(i.escapeMinuten, ESCAPE_MINUTEN, setEscapeMinuten);
     neem(i.wachttijd, WACHTTIJDEN, setWachttijd);
     if (i.aantalSloten !== undefined) setAantalSloten(i.aantalSloten);
+    if (i.aantalLive !== undefined) setAantalLive(i.aantalLive);
     neem(i.strafTijd, STRAFTIJDEN, setStrafTijd);
     return type === 'vieropeenrij' ? 2 : LIVE_SPELLEN.includes(type) ? 1 : AANTAL_TEAMS.includes(i.aantal ?? 0) ? i.aantal! : aantal;
   }
@@ -602,8 +608,8 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
       {stap === 1 && (
         <Section step={1} title="Welk spel?">
           {[
-            { titel: 'Op de laptops', types: [...BORD_SPELLEN, ...LIVE_SPELLEN.filter((t) => !VERHAAL_SPELLEN.includes(t))] },
-            { titel: 'Op de laptops, met een verhaal', types: VERHAAL_SPELLEN },
+            { titel: 'Oefenen en herhalen', types: [...BORD_SPELLEN, ...LIVE_SPELLEN.filter((t) => !RAADSEL_SPELLEN.includes(t))] },
+            { titel: 'Raadsels en mysteries', types: RAADSEL_SPELLEN },
           ].map((groep) => (
             <div key={groep.titel} className="mb-5 last:mb-0">
               <h3 className="mb-2 text-sm font-semibold tracking-wide text-slate-500 uppercase">{groep.titel}</h3>
@@ -774,7 +780,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
                     ? `${nodigeVragen(cluedoThema)} opgaven`
                     : spel === 'cluedo' && metOpgaven(cluedoThema)
                       ? `${opgaveVragen(cluedoThema, trekOplossing(cluedoThema, () => 0), set!.vragen).length} opgaven`
-                      : `${vragen.length} vragen`}
+                      : `${liveAantal || vragen.length} vragen`}
               </strong>
               {klas && <> · {klas.leerlingen.length - afwezig.length} aanwezig</>}
             </div>
@@ -1044,6 +1050,22 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
               </div>
             </>
           ) : vierDuels ? null : (
+            <>
+            {spel === 'live' && (
+              <div className="w-44">
+                <label className={labelClass} htmlFor="aantallive">
+                  Aantal vragen
+                </label>
+                <select id="aantallive" className={inputClass} value={aantalLive < vragen.length ? aantalLive : 0} onChange={(e) => setAantalLive(Number(e.target.value))}>
+                  <option value={0}>alle ({vragen.length})</option>
+                  {[5, 10, 15, 20, 25, 30, 40].filter((n) => n < vragen.length).map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div className="w-44">
               <label className={labelClass}>Timer per vraag</label>
               <select className={inputClass} value={timer ?? ''} onChange={(e) => setTimer(e.target.value ? Number(e.target.value) : null)}>
@@ -1054,6 +1076,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
                 ))}
               </select>
             </div>
+            </>
           )}
           {klas && !isLive && !vierDuels && <Button onClick={() => verdeel()}>🔀 Opnieuw verdelen</Button>}
         </div>

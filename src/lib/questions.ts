@@ -70,6 +70,36 @@ export function voegSamen(van: Vragenset, naar: Vragenset): Vragenset {
 }
 
 /**
+ * Een mooi verdeelde keuze van n vragen: evenveel uit elke vragenset en daarbinnen evenveel uit elke
+ * categorie (om beurt, in willekeurige volgorde). De gekozen vragen blijven in hun oorspronkelijke volgorde.
+ */
+export function gebalanceerd(vragen: readonly Vraag[], n: number, setVan: (v: Vraag) => string, rand: () => number = Math.random): Vraag[] {
+  if (n <= 0 || n >= vragen.length) return [...vragen];
+  const schud = <T,>(a: T[]) => {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  const groepeer = <T,>(lijst: readonly T[], sleutel: (x: T) => string) => {
+    const m = new Map<string, T[]>();
+    for (const x of lijst) m.set(sleutel(x), [...(m.get(sleutel(x)) ?? []), x]);
+    return schud([...m.values()]);
+  };
+  /** Om beurt één uit elke rij, tot alle rijen leeg zijn. */
+  const omBeurt = <T,>(rijen: T[][]) => {
+    const uit: T[] = [];
+    for (let i = 0; rijen.some((r) => i < r.length); i++) for (const r of rijen) if (i < r.length) uit.push(r[i]);
+    return uit;
+  };
+  // Per set: om beurt uit elke categorie; dan om beurt uit elke set.
+  const perSet = groepeer(vragen, setVan).map((uitSet) => omBeurt(groepeer(uitSet, (v) => v.categorie.trim().toLowerCase()).map(schud)));
+  const gekozen = new Set(omBeurt(perSet).slice(0, n));
+  return vragen.filter((v) => gekozen.has(v));
+}
+
+/**
  * Meerdere vragensets samen in één spel, zonder ze samen te voegen: een tijdelijke set (niet
  * bewaren) met de vragen van alle sets. Een vraag zonder categorie krijgt de titel van haar set
  * (een kolom per set op het quizbord). Foto, cover, raadsel en Cluedo-thema van de eerste set die er

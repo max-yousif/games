@@ -34,6 +34,7 @@ export type SpelInstellingen = Partial<{
   escapeMinuten: number | null;
   wachttijd: number;
   aantalSloten: number;
+  aantalLive: number;
   strafTijd: number;
 }>;
 
@@ -69,6 +70,7 @@ const SOORT: Record<keyof SpelInstellingen, (x: unknown) => boolean> = {
   escapeMinuten: (x) => x === null || getal(x),
   wachttijd: getal,
   aantalSloten: getal,
+  aantalLive: getal,
   strafTijd: getal,
 };
 

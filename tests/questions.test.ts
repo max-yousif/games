@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { VOORBEELDSETS } from '../src/content/voorbeelden';
 import { rowsToQuestions, parseCsv, QuestionImportError } from '../src/lib/importFile';
-import { bordIndeling, dupliceerSet, juistAntwoord, nieuweSet, samenSpelen, speelbareVragen, vraagProblemen, voegSamen } from '../src/lib/questions';
+import { bordIndeling, dupliceerSet, gebalanceerd, juistAntwoord, nieuweSet, samenSpelen, speelbareVragen, vraagProblemen, voegSamen } from '../src/lib/questions';
 import { setIds, telGespeeld } from '../src/lib/session';
 import type { Vraag, Vragenset } from '../src/lib/types';
 import { sessie, vraag } from './helpers';
@@ -98,5 +98,35 @@ describe('voegSamen', () => {
     expect(new Set(s.vragen.map((v) => v.id)).size).toBe(3);
     expect(s.vragen[2].id).toBe('y');
     expect(s.vakken).toEqual(['wiskunde', 'python']);
+  });
+});
+
+describe('gebalanceerd', () => {
+  const v = (id: string, set: string, categorie: string) => ({ id, categorie, set }) as unknown as import('../src/lib/types').Vraag;
+  const vragen = [
+    ...Array.from({ length: 12 }, (_, i) => v(`a${i}`, 'A', i < 10 ? 'merkwaardig' : 'ontbinden')),
+    ...Array.from({ length: 4 }, (_, i) => v(`b${i}`, 'B', 'python')),
+  ];
+  const setVan = (x: import('../src/lib/types').Vraag) => (x as unknown as { set: string }).set;
+
+  it('evenveel uit elke set en elke categorie, in de oorspronkelijke volgorde', () => {
+    for (let k = 0; k < 20; k++) {
+      const g = gebalanceerd(vragen, 8, setVan);
+      expect(g).toHaveLength(8);
+      expect(g.filter((x) => setVan(x) === 'B')).toHaveLength(4);
+      expect(g.filter((x) => x.categorie === 'ontbinden')).toHaveLength(2);
+      expect(g.map((x) => vragen.indexOf(x))).toEqual([...g.map((x) => vragen.indexOf(x))].sort((a, b) => a - b));
+    }
+  });
+
+  it('een kleine set raakt op: de rest komt uit de andere', () => {
+    const g = gebalanceerd(vragen, 12, setVan);
+    expect(g.filter((x) => setVan(x) === 'B')).toHaveLength(4);
+    expect(g.filter((x) => setVan(x) === 'A')).toHaveLength(8);
+  });
+
+  it('0 of meer dan er zijn = alle vragen', () => {
+    expect(gebalanceerd(vragen, 0, setVan)).toHaveLength(16);
+    expect(gebalanceerd(vragen, 50, setVan)).toHaveLength(16);
   });
 });
