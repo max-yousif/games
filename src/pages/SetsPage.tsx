@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { LEERJAREN } from '../components/JaarKeuze';
-import { Button, inputClass, Notice, PageHeader } from '../components/ui';
+import { Button, inputClass, Modal, Notice, PageHeader } from '../components/ui';
 import { bestandsnaam, downloadJson, setBestand } from '../lib/backup';
-import { dupliceerSet, nieuweSet, speelbareVragen, vakkenVan } from '../lib/questions';
+import { dupliceerSet, nieuweSet, speelbareVragen, vakkenVan, voegSamen } from '../lib/questions';
 import { ga, href } from '../lib/route';
 import type { Store } from '../lib/store';
 import type { Vak, Vragenset } from '../lib/types';
@@ -51,6 +51,9 @@ export function SetsPage({ store }: { store: Store }) {
   const [zoek, setZoek] = useState('');
   // Eén menu (⋯) tegelijk open; klikken ernaast of Esc sluit het.
   const [menu, setMenu] = useState<string | null>(null);
+  // Samenvoegen: de set die opgaat in een andere (die je daarna kiest).
+  const [samen, setSamen] = useState<Vragenset | null>(null);
+  const [samenZoek, setSamenZoek] = useState('');
   useEffect(() => {
     if (!menu) return;
     const klik = (e: MouseEvent) => !(e.target as HTMLElement).closest('[data-setmenu]') && setMenu(null);
@@ -101,6 +104,18 @@ export function SetsPage({ store }: { store: Store }) {
     if (await bevestig(`Vragenset "${s.titel}" verwijderen? Gespeelde resultaten blijven bewaard.`, { ja: 'Verwijderen', gevaarlijk: true })) {
       store.setSets((all) => all.filter((x) => x.id !== s.id));
     }
+  }
+
+  async function samenvoegen(van: Vragenset, naar: Vragenset) {
+    const n = van.vragen.length;
+    if (!(await bevestig(`De ${n} ${n === 1 ? 'vraag' : 'vragen'} van "${van.titel}" gaan naar "${naar.titel}". "${van.titel}" verdwijnt daarna.`, { ja: 'Samenvoegen' }))) return;
+    const jaren = [...new Set([...jarenVanSet(naar), ...jarenVanSet(van)])].sort((a, b) => a - b);
+    store.setSets((all) => {
+      const bron = all.find((x) => x.id === van.id);
+      if (!bron) return all;
+      return all.filter((x) => x.id !== van.id).map((x) => (x.id === naar.id ? { ...voegSamen(bron, x), ...(jaren.length ? { jaren } : {}) } : x));
+    });
+    setSamen(null);
   }
 
   const chip = (actief: boolean) =>
@@ -238,6 +253,18 @@ export function SetsPage({ store }: { store: Store }) {
                     <button type="button" className="rounded-lg px-3 py-2 text-sm hover:bg-slate-100" onClick={() => store.setSets((all) => [...all, dupliceerSet(s)])}>
                       Dupliceren
                     </button>
+                    {store.sets.length > 1 && (
+                      <button
+                        type="button"
+                        className="rounded-lg px-3 py-2 text-sm hover:bg-slate-100"
+                        onClick={() => {
+                          setSamenZoek('');
+                          setSamen(s);
+                        }}
+                      >
+                        Voeg samen
+                      </button>
+                    )}
                     <button type="button" className="rounded-lg px-3 py-2 text-sm hover:bg-slate-100" onClick={() => downloadJson(bestandsnaam(s.titel, 'json'), setBestand(s))}>
                       Als bestand
                     </button>
@@ -255,6 +282,35 @@ export function SetsPage({ store }: { store: Store }) {
       </ul>
 
       {store.sets.length === 0 && <Notice>Nog geen vragensets. Maak een nieuwe set of importeer vragen.</Notice>}
+
+      {samen && (
+        <Modal title={`"${samen.titel}" samenvoegen met…`} onClose={() => setSamen(null)}>
+          <input
+            type="search"
+            autoFocus
+            className={inputClass}
+            placeholder="🔍 Zoek een vragenset"
+            value={samenZoek}
+            onChange={(e) => setSamenZoek(e.target.value)}
+            aria-label="Zoek de vragenset om mee samen te voegen"
+          />
+          <ul className="mt-3 max-h-96 divide-y divide-slate-200 overflow-y-auto rounded-xl border border-slate-200" data-samen-lijst>
+            {store.sets
+              .filter((x) => x.id !== samen.id && `${x.titel} ${x.leerjaar}`.toLowerCase().includes(samenZoek.trim().toLowerCase()))
+              .sort((a, b) => b.gewijzigd.localeCompare(a.gewijzigd))
+              .map((x) => (
+                <li key={x.id}>
+                  <button type="button" className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-slate-50" onClick={() => void samenvoegen(samen, x)}>
+                    <span className="flex-1 font-medium">{x.titel}</span>
+                    <span className="text-sm text-slate-500">
+                      {[jaarTekst(jarenVanSet(x)), `${x.vragen.length} vragen`].filter(Boolean).join(' · ')}
+                    </span>
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </Modal>
+      )}
 
     </div>
   );

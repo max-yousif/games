@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { VOORBEELDSETS } from '../src/content/voorbeelden';
 import { rowsToQuestions, parseCsv, QuestionImportError } from '../src/lib/importFile';
-import { bordIndeling, dupliceerSet, juistAntwoord, samenSpelen, speelbareVragen, vraagProblemen } from '../src/lib/questions';
+import { bordIndeling, dupliceerSet, juistAntwoord, nieuweSet, samenSpelen, speelbareVragen, vraagProblemen, voegSamen } from '../src/lib/questions';
 import { setIds, telGespeeld } from '../src/lib/session';
 import type { Vraag, Vragenset } from '../src/lib/types';
 import { sessie, vraag } from './helpers';
@@ -84,5 +84,19 @@ describe('samenSpelen', () => {
     const [na, nb] = telGespeeld([a, b], [sp]);
     expect(na.statistiek?.gespeeld).toBe(1);
     expect(nb.statistiek?.gespeeld).toBe(1);
+  });
+});
+
+describe('voegSamen', () => {
+  it('voegt de vragen achteraan toe, met een nieuw id bij een botsing, en de vakken samen', () => {
+    const naar = { ...nieuweSet(), vak: 'wiskunde' as const, titel: 'B', vragen: [{ id: 'x', type: 'open', tekst: 'B1', opties: [], antwoord: '1', categorie: '' } as never] };
+    const van = { ...nieuweSet(), vak: 'python' as const, titel: 'A', vragen: [{ id: 'x', type: 'open', tekst: 'A1', opties: [], antwoord: '2', categorie: '' } as never, { id: 'y', type: 'open', tekst: 'A2', opties: [], antwoord: '3', categorie: '' } as never] };
+    const s = voegSamen(van, naar);
+    expect(s.titel).toBe('B');
+    expect(s.id).toBe(naar.id);
+    expect(s.vragen.map((v) => v.tekst)).toEqual(['B1', 'A1', 'A2']);
+    expect(new Set(s.vragen.map((v) => v.id)).size).toBe(3);
+    expect(s.vragen[2].id).toBe('y');
+    expect(s.vakken).toEqual(['wiskunde', 'python']);
   });
 });

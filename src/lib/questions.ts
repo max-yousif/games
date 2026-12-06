@@ -55,6 +55,21 @@ export function dupliceerSet(set: Vragenset): Vragenset {
 }
 
 /**
+ * Set `van` samenvoegen in set `naar`: de vragen van `van` komen achteraan erbij (met een nieuw id
+ * als dat al bestaat), de vakken samen. De rest (titel, cover, statistiek) blijft van `naar`.
+ */
+export function voegSamen(van: Vragenset, naar: Vragenset): Vragenset {
+  const ids = new Set(naar.vragen.map((v) => v.id));
+  const vakken = [...new Set([...vakkenVan(naar), ...vakkenVan(van)])];
+  return {
+    ...naar,
+    vakken,
+    vragen: [...naar.vragen, ...van.vragen.map((v) => (ids.has(v.id) ? kopieVraag(v) : v))],
+    gewijzigd: nu(),
+  };
+}
+
+/**
  * Meerdere vragensets samen in één spel, zonder ze samen te voegen: een tijdelijke set (niet
  * bewaren) met de vragen van alle sets. Een vraag zonder categorie krijgt de titel van haar set
  * (een kolom per set op het quizbord). Foto, cover, raadsel en Cluedo-thema van de eerste set die er
