@@ -78,7 +78,7 @@ const RAADSEL_SPELLEN: SpelType[] = ['escape', 'cluedo', 'whodunit'];
 const VAK_ICONEN: Partial<Record<string, string>> = { wiskunde: '📐', python: '🐍', ict: '💻', andere: '📚' };
 const VAK_SLEUTEL = 'games.v1.spelvak';
 
-const ESCAPE_MINUTEN = [null, 10, 15, 20, 30, 45, 60];
+const ESCAPE_MINUTEN = [null, 10, 15, 20, 30, 40, 45, 60];
 const AANTAL_GRAFIEKEN = [5, 8, 10, 12, 15];
 /** Live quiz: zoveel vragen (0 = alle); een lesuur heeft geen plaats voor 100 vragen. */
 const LIVE_AANTALLEN = [25, 30, 40, 50];
