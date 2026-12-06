@@ -7,6 +7,7 @@ test('ordenen en koppelen: items slepen', async ({ page }) => {
   await page.goto('#/sets');
   await openVragenset(page, 'ordenen-set.json');
   await kiesSpel(page, 'Ordenen test (test)', 'Live quiz');
+  await page.getByLabel('Vragen in willekeurige volgorde').uncheck();
   const code = await startLive(page);
   const anna = await leerling(page, code, 'Anna');
   await page.getByRole('button', { name: /Start de quiz/ }).click();

@@ -80,6 +80,8 @@ const VAK_SLEUTEL = 'games.v1.spelvak';
 
 const ESCAPE_MINUTEN = [null, 10, 15, 20, 30, 45, 60];
 const AANTAL_GRAFIEKEN = [5, 8, 10, 12, 15];
+/** Live quiz: zoveel vragen (0 = alle); een lesuur heeft geen plaats voor 100 vragen. */
+const LIVE_AANTALLEN = [25, 30, 40, 50];
 
 /** Grafiekjacht heeft geen vragenset: de grafieken worden bij de start gemaakt. */
 function grafiekSet(vragen: Vraag[]): Vragenset {
@@ -156,7 +158,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   const [aantal, setAantal] = useState(2);
   const [timer, setTimer] = useState<number | null>(null);
   const [snelheidsbonus, setSnelheidsbonus] = useState(true);
-  const [willekeurig, setWillekeurig] = useState(false);
+  const [willekeurig, setWillekeurig] = useState(true);
   const [aantalLive, setAantalLive] = useState(0); // live quiz: 0 = alle vragen
   const [vrijeNaam, setVrijeNaam] = useState(false);
   const [dubbel, setDubbel] = useState(true);
@@ -477,7 +479,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
     neem(i.aantal, AANTAL_TEAMS, setAantal);
     neem(i.timer, TIMERS, setTimer);
     neem(i.snelheidsbonus, [true, false], setSnelheidsbonus);
-    neem(i.willekeurig, [true, false], setWillekeurig);
+    // Willekeurige volgorde staat altijd standaard aan (niet onthouden).
     neem(i.vrijeNaam, [true, false], setVrijeNaam);
     neem(i.dubbel, [true, false], setDubbel);
     if (type === 'quizbord') neem(i.opLaptops, [true, false], setOpLaptops);
@@ -504,7 +506,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
     neem(i.escapeMinuten, ESCAPE_MINUTEN, setEscapeMinuten);
     neem(i.wachttijd, WACHTTIJDEN, setWachttijd);
     if (i.aantalSloten !== undefined) setAantalSloten(i.aantalSloten);
-    if (i.aantalLive !== undefined) setAantalLive(i.aantalLive);
+    neem(i.aantalLive, [0, ...LIVE_AANTALLEN], setAantalLive);
     neem(i.strafTijd, STRAFTIJDEN, setStrafTijd);
     return type === 'vieropeenrij' ? 2 : LIVE_SPELLEN.includes(type) ? 1 : AANTAL_TEAMS.includes(i.aantal ?? 0) ? i.aantal! : aantal;
   }
@@ -609,7 +611,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
         <Section step={1} title="Welk spel?">
           {[
             { titel: 'Oefenen en herhalen', types: [...BORD_SPELLEN, ...LIVE_SPELLEN.filter((t) => !RAADSEL_SPELLEN.includes(t))] },
-            { titel: 'Raadsels en mysteries', types: RAADSEL_SPELLEN },
+            { titel: 'Breinbrekers', types: RAADSEL_SPELLEN },
           ].map((groep) => (
             <div key={groep.titel} className="mb-5 last:mb-0">
               <h3 className="mb-2 text-sm font-semibold tracking-wide text-slate-500 uppercase">{groep.titel}</h3>
@@ -1058,7 +1060,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
                 </label>
                 <select id="aantallive" className={inputClass} value={aantalLive < vragen.length ? aantalLive : 0} onChange={(e) => setAantalLive(Number(e.target.value))}>
                   <option value={0}>alle ({vragen.length})</option>
-                  {[5, 10, 15, 20, 25, 30, 40].filter((n) => n < vragen.length).map((n) => (
+                  {LIVE_AANTALLEN.filter((n) => n < vragen.length).map((n) => (
                     <option key={n} value={n}>
                       {n}
                     </option>

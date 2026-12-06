@@ -5,6 +5,8 @@ test('live quiz: bijnaam, antwoorden, verlaten en terugkeren, nieuw spel', async
   const controleer = geenFouten(page);
   await maakKlas(page, '3A', ['Peeters Anna', 'Claes Bert', 'Janssens Chloé']);
   await kiesSpel(page, 'Algebra: merkwaardige producten en ontbinden (3e jaar (5 u))', 'Live quiz');
+  // Vaste volgorde (standaard willekeurig): de test kent de eerste vraag.
+  await page.getByLabel('Vragen in willekeurige volgorde').uncheck();
   const code = await startLive(page);
   await expect(page.getByAltText('QR-code om mee te doen')).toBeVisible();
   if (process.env.SCHERMAFDRUK) await page.screenshot({ path: process.env.SCHERMAFDRUK });
