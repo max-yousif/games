@@ -7,8 +7,9 @@ test('quizbord: klas, meerkeuze juist, open vraag fout, eindstand en Excel', asy
   await kiesSpel(page, 'Algebra: merkwaardige producten en ontbinden (3e jaar (5 u))', 'Quizbord');
   await page.getByRole('button', { name: /Start het spel/ }).click();
 
-  // Merkwaardige producten 100: meerkeuze, juiste antwoord B.
-  await page.getByRole('button', { name: '100', exact: true }).first().click();
+  // Eerst de categorie, dan het level. Merkwaardige producten 100: meerkeuze, juiste antwoord B.
+  await page.getByRole('button', { name: 'Merkwaardige producten', exact: true }).click();
+  await page.getByRole('button', { name: 'Level 1: 100 punten' }).click();
   // De vraag verschijnt pas wanneer gekozen is wie antwoordt.
   await expect(page.getByRole('heading', { name: 'Wie beantwoordt deze vraag?' })).toBeVisible();
   await expect(page.getByText('Werk uit')).toHaveCount(0);
@@ -20,8 +21,10 @@ test('quizbord: klas, meerkeuze juist, open vraag fout, eindstand en Excel', asy
   await page.keyboard.press('Enter');
   await expect(page.locator('span.font-mono', { hasText: /^200\s*punten$/ }).first()).toBeVisible();
 
-  // Merkwaardige producten 200: open vraag, fout.
-  await page.getByRole('button', { name: '200', exact: true }).first().click();
+  // Merkwaardige producten 200: open vraag, fout. Level 1 is op.
+  await page.getByRole('button', { name: 'Merkwaardige producten', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Level 1: 100 punten' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Level 2: 200 punten' }).click();
   // Willekeurig: de naam verschijnt even groot, daarna de vraag.
   await page.keyboard.press('w');
   await expect(page.getByText('🎲 Deze vraag is voor')).toBeVisible();

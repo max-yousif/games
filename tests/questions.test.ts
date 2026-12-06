@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { VOORBEELDSETS } from '../src/content/voorbeelden';
 import { rowsToQuestions, parseCsv, QuestionImportError } from '../src/lib/importFile';
-import { bordIndeling, dupliceerSet, gebalanceerd, juistAntwoord, nieuweSet, samenSpelen, speelbareVragen, vraagProblemen, voegSamen } from '../src/lib/questions';
+import { bordIndeling, bordNiveaus, dupliceerSet, gebalanceerd, trekVak, juistAntwoord, nieuweSet, samenSpelen, speelbareVragen, vraagProblemen, voegSamen } from '../src/lib/questions';
 import { setIds, telGespeeld } from '../src/lib/session';
 import type { Vraag, Vragenset } from '../src/lib/types';
 import { sessie, vraag } from './helpers';
@@ -128,5 +128,25 @@ describe('gebalanceerd', () => {
   it('0 of meer dan er zijn = alle vragen', () => {
     expect(gebalanceerd(vragen, 0, setVan)).toHaveLength(16);
     expect(gebalanceerd(vragen, 50, setVan)).toHaveLength(16);
+  });
+});
+
+describe('quizbord: levels per categorie', () => {
+  const vakken = [
+    { id: 'a', punten: 200, vrij: true },
+    { id: 'b', punten: 100, vrij: false },
+    { id: 'c', punten: 100, vrij: true },
+    { id: 'd', punten: 200, vrij: true },
+  ];
+  it('levels oplopend, met het aantal vrije vragen', () => {
+    expect(bordNiveaus(vakken)).toEqual([
+      { punten: 100, vrij: 1 },
+      { punten: 200, vrij: 2 },
+    ]);
+  });
+  it('trekt een vrije vraag van dat level', () => {
+    expect(trekVak(vakken, 100)?.id).toBe('c');
+    expect(['a', 'd']).toContain(trekVak(vakken, 200)?.id);
+    expect(trekVak(vakken, 300)).toBeNull();
   });
 });

@@ -54,7 +54,8 @@ test('quizbord op de laptops: vak kiezen, meerderheid van het team, andere teams
   const kiezer = (await blauw[0].getByText('Jij kiest een vak').count()) ? blauw[0] : blauw[1];
   const ander = kiezer === blauw[0] ? blauw[1] : blauw[0];
   await expect(ander.getByText('kiest een vak…')).toBeVisible();
-  await kiezer.locator('[data-vak="t1"]').click();
+  await kiezer.locator('[data-categorie="Optellen"]').click();
+  await kiezer.locator('[data-niveau="100"]').click();
 
   // Iedereen krijgt de vraag; Team Rood oefent mee (fout, telt niet).
   await expect(page.locator('[data-vraagpaneel]')).toContainText('Vraag 1');
@@ -74,9 +75,12 @@ test('quizbord op de laptops: vak kiezen, meerderheid van het team, andere teams
   const kiezerRood = (await rood[0].getByText('Jij kiest een vak').count()) ? rood[0] : rood[1];
   await expect(kiezerRood.getByText('Jij kiest een vak')).toBeVisible();
   // Het gespeelde vak is niet meer te kiezen.
-  await expect(kiezerRood.locator('[data-vak="t1"]')).toBeDisabled();
+  await kiezerRood.locator('[data-categorie="Optellen"]').click();
+  await expect(kiezerRood.locator('[data-niveau="100"]')).toBeDisabled();
+  await kiezerRood.getByRole('button', { name: '← terug' }).click();
   if (process.env.SCHERMAFDRUK) await kiezerRood.screenshot({ path: process.env.SCHERMAFDRUK.replace('.png', '-kiezen.png') });
-  await kiezerRood.locator('[data-vak="t4"]').click();
+  await kiezerRood.locator('[data-categorie="Aftrekken"]').click();
+  await kiezerRood.locator('[data-niveau="200"]').click();
   await antwoord(rood[0], '7');
   await expect(page.locator('[data-uitslag]')).toContainText('Team Rood: 0 van 2 juist ✗');
   await page.getByRole('button', { name: 'Volgende ▶' }).click();

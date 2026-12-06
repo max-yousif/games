@@ -227,5 +227,18 @@ export function bordIndeling(vragen: readonly Vraag[]): BordKolom[] {
   }));
 }
 
+/** Quizbord: de levels van een categorie (oplopende punten) en hoeveel vragen er nog vrij zijn. */
+export function bordNiveaus(vakken: readonly { punten: number; vrij: boolean }[]): { punten: number; vrij: number }[] {
+  const per = new Map<number, number>();
+  for (const v of vakken) per.set(v.punten, (per.get(v.punten) ?? 0) + (v.vrij ? 1 : 0));
+  return [...per].sort(([a], [b]) => a - b).map(([punten, vrij]) => ({ punten, vrij }));
+}
+
+/** Quizbord: een willekeurige vrije vraag met deze punten (null als er geen meer is). */
+export function trekVak<T extends { punten: number; vrij: boolean }>(vakken: readonly T[], punten: number, rand: () => number = Math.random): T | null {
+  const vrij = vakken.filter((v) => v.vrij && v.punten === punten);
+  return vrij.length ? vrij[Math.floor(rand() * vrij.length)] : null;
+}
+
 /** Alle vakken van een vragenset (oudere sets: enkel het ene vak). */
 export const vakkenVan = (s: Pick<Vragenset, 'vak' | 'vakken'>): Vak[] => (s.vakken?.length ? s.vakken : [s.vak]);

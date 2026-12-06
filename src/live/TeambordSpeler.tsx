@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { RichText } from '../components/RichText';
 import { AntwoordTekst, Beantwoord } from './Invoer';
 import { OVERSLAAN } from './teambord';
+import { bordNiveaus, trekVak } from '../lib/questions';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 
 /** Quizbord, vier op een rij en bom op de laptop van de leerling: kiezen, antwoorden en de uitslag van het team. */
@@ -26,6 +27,9 @@ export function TeambordSpeler({
   const team = mijnTeam !== undefined ? teams[mijnTeam] : undefined;
   const mijn = antwoorden.find((a) => a.spelerId === spelerId && a.vraagNr === sessie.vraagNr);
   const [nu, setNu] = useState(() => Date.now());
+  // Quizbord: de gekozen categorie (daarna het level); bij een nieuwe beurt opnieuw.
+  const [categorie, setCategorie] = useState<string | null>(null);
+  useEffect(() => setCategorie(null), [sessie.vraagNr]);
   useEffect(() => {
     const id = window.setInterval(() => setNu(Date.now()), 250);
     return () => window.clearInterval(id);
@@ -143,31 +147,58 @@ export function TeambordSpeler({
     } else if (mijn) {
       inhoud = <Kaart>✓ Gekozen. Kijk naar het bord!</Kaart>;
     } else if (tv.fase === 'kiezen') {
-      const categorieen = [...new Set((tv.vakken ?? []).map((x) => x.categorie))];
+      const vakken = tv.vakken ?? [];
+      const categorieen = [...new Set(vakken.map((x) => x.categorie))];
+      const inCategorie = vakken.filter((x) => x.categorie === categorie);
       inhoud = (
         <div className="space-y-3">
-          <div className="rounded-xl bg-amber-100 px-4 py-2 text-xl font-semibold">🎯 Jij kiest een vak voor je team!</div>
-          <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${categorieen.length}, minmax(0, 1fr))` }}>
-            {categorieen.map((c) => (
-              <div key={c} className="space-y-2">
-                <div className="rounded-lg bg-gray-800 px-2 py-2 text-center text-sm font-bold text-white">{c}</div>
-                {(tv.vakken ?? [])
-                  .filter((x) => x.categorie === c)
-                  .map((x) => (
-                    <button
-                      key={x.id}
-                      type="button"
-                      disabled={!x.vrij}
-                      onClick={() => void stuur(x.id)}
-                      className="w-full rounded-lg bg-indigo-600 py-3 font-mono text-2xl font-bold text-amber-300 shadow-sm hover:bg-indigo-500 disabled:bg-slate-200 disabled:text-slate-400"
-                      data-vak={x.id}
-                    >
-                      {x.vrij ? x.punten : '–'}
-                    </button>
-                  ))}
+          <div className="rounded-xl bg-amber-100 px-4 py-2 text-xl font-semibold text-black">🎯 Jij kiest een vak voor je team!</div>
+          {categorie === null ? (
+            <div className="grid grid-cols-2 gap-2">
+              {categorieen.map((c) => {
+                const vrij = vakken.filter((x) => x.categorie === c && x.vrij).length;
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    disabled={!vrij}
+                    onClick={() => setCategorie(c)}
+                    className="rounded-lg bg-indigo-700 px-3 py-4 text-lg font-bold text-white shadow-sm hover:bg-indigo-600 disabled:bg-slate-200 disabled:text-slate-400"
+                    data-categorie={c}
+                  >
+                    {c}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center gap-2">
+                <button type="button" className="rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-100" onClick={() => setCategorie(null)}>
+                  ← terug
+                </button>
+                <span className="font-bold">{categorie}: welk level?</span>
               </div>
-            ))}
-          </div>
+              <div className="grid grid-cols-3 gap-2">
+                {bordNiveaus(inCategorie).map((n, i) => (
+                  <button
+                    key={n.punten}
+                    type="button"
+                    disabled={!n.vrij}
+                    onClick={() => {
+                      const x = trekVak(inCategorie, n.punten);
+                      if (x) void stuur(x.id);
+                    }}
+                    className="flex flex-col items-center rounded-lg bg-indigo-600 py-3 text-white shadow-sm hover:bg-indigo-500 disabled:bg-slate-200 disabled:text-slate-400"
+                    data-niveau={n.punten}
+                  >
+                    <span className="text-sm font-semibold">Level {i + 1}</span>
+                    <span className={`font-mono text-2xl font-bold ${n.vrij ? 'text-amber-300' : ''}`}>{n.punten}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       );
     } else {
