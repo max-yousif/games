@@ -35,11 +35,13 @@ export function jaarTekst(jaren: readonly number[]): string {
 type Sortering = 'gewijzigd' | 'titel' | 'gespeeld';
 const FILTER_SLEUTEL = 'games.v1.setfilter';
 
-function leesFilter(): { jaar: number | 0 | -1; vak: Vak | ''; sortering: Sortering } {
+type Bron = '' | 'eigen' | 'gedeeld';
+
+function leesFilter(): { jaar: number | 0 | -1; vak: Vak | ''; sortering: Sortering; bron: Bron } {
   try {
-    return { jaar: 0, vak: '', sortering: 'gewijzigd', ...JSON.parse(localStorage.getItem(FILTER_SLEUTEL) ?? '{}') };
+    return { jaar: 0, vak: '', sortering: 'gewijzigd', bron: '', ...JSON.parse(localStorage.getItem(FILTER_SLEUTEL) ?? '{}') };
   } catch {
-    return { jaar: 0, vak: '', sortering: 'gewijzigd' };
+    return { jaar: 0, vak: '', sortering: 'gewijzigd', bron: '' };
   }
 }
 
@@ -74,9 +76,14 @@ export function SetsPage({ store }: { store: Store }) {
   }, [filter]);
   const zet = (f: Partial<typeof filter>) => setFilter((x) => ({ ...x, ...f }));
   const zoekterm = zoek.trim().toLowerCase();
-  const jarenPerSet = new Map(store.sets.map((s) => [s.id, jarenVanSet(s)]));
-  const sets = store.sets
+  // Eigen sets en die van collega's die met jou delen (die kan je enkel spelen).
+  const vanWie = new Map(store.gedeeld.map((g) => [g.set.id, g.van]));
+  const bron: Bron = vanWie.size ? filter.bron : '';
+  const alle = [...store.sets, ...store.gedeeld.map((g) => g.set)];
+  const jarenPerSet = new Map(alle.map((s) => [s.id, jarenVanSet(s)]));
+  const sets = alle
     .filter((s) => {
+      if (bron && (bron === 'gedeeld') !== vanWie.has(s.id)) return false;
       const jaren = jarenPerSet.get(s.id)!;
       if (filter.jaar === -1 ? jaren.length > 0 : filter.jaar !== 0 && !jaren.includes(filter.jaar)) return false;
       if (filter.vak && !vakkenVan(s).includes(filter.vak)) return false;
@@ -91,8 +98,8 @@ export function SetsPage({ store }: { store: Store }) {
           ? (b.statistiek?.gespeeld ?? 0) - (a.statistiek?.gespeeld ?? 0) || b.gewijzigd.localeCompare(a.gewijzigd)
           : b.gewijzigd.localeCompare(a.gewijzigd),
     );
-  const telJaar = (j: number) => store.sets.filter((s) => (j === -1 ? jarenPerSet.get(s.id)!.length === 0 : jarenPerSet.get(s.id)!.includes(j))).length;
-  const vakken = (Object.keys(VAK_LABELS) as Vak[]).filter((v) => store.sets.some((s) => vakkenVan(s).includes(v)));
+  const telJaar = (j: number) => alle.filter((s) => (j === -1 ? jarenPerSet.get(s.id)!.length === 0 : jarenPerSet.get(s.id)!.includes(j))).length;
+  const vakken = (Object.keys(VAK_LABELS) as Vak[]).filter((v) => alle.some((s) => vakkenVan(s).includes(v)));
 
   function nieuw() {
     const s = nieuweSet();
@@ -155,7 +162,7 @@ export function SetsPage({ store }: { store: Store }) {
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Leerjaar">
           <span className="w-14 text-sm font-semibold text-slate-500">Jaar</span>
           <button type="button" className={chip(filter.jaar === 0)} aria-pressed={filter.jaar === 0} onClick={() => zet({ jaar: 0 })}>
-            Alle ({store.sets.length})
+            Alle ({alle.length})
           </button>
           {LEERJAREN.map((j) => (
             <button key={j} type="button" className={chip(filter.jaar === j)} aria-pressed={filter.jaar === j} onClick={() => zet({ jaar: j })}>
@@ -168,6 +175,22 @@ export function SetsPage({ store }: { store: Store }) {
             </button>
           )}
         </div>
+        {vanWie.size > 0 && (
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Van">
+            <span className="w-14 text-sm font-semibold text-slate-500">Van</span>
+            <button type="button" className={chip(bron === '')} aria-pressed={bron === ''} onClick={() => zet({ bron: '' })}>
+              Iedereen
+            </button>
+            <button type="button" className={chip(bron === 'eigen')} aria-pressed={bron === 'eigen'} onClick={() => zet({ bron: 'eigen' })}>
+              Eigen ({store.sets.length})
+            </button>
+            {[...new Set(vanWie.values())].map((naam) => (
+              <button key={naam} type="button" className={chip(bron === 'gedeeld')} aria-pressed={bron === 'gedeeld'} onClick={() => zet({ bron: 'gedeeld' })}>
+                👤 {naam} ({store.gedeeld.length})
+              </button>
+            ))}
+          </div>
+        )}
         {vakken.length > 1 && (
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Vak">
             <span className="w-14 text-sm font-semibold text-slate-500">Vak</span>
@@ -192,9 +215,10 @@ export function SetsPage({ store }: { store: Store }) {
           const categorieen = [...new Set(s.vragen.map((v) => v.categorie.trim()).filter(Boolean))];
           const klaar = speelbareVragen(s).length;
           const jaren = jarenPerSet.get(s.id)!;
+          const van = vanWie.get(s.id);
           return (
             <li key={s.id} data-set className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:gap-4">
-              <a href={href({ pagina: 'set', id: s.id })} className="shrink-0" tabIndex={-1} aria-hidden>
+              <a href={href(van ? { pagina: 'spelen', setId: s.id } : { pagina: 'set', id: s.id })} className="shrink-0" tabIndex={-1} aria-hidden>
                 {s.cover ? (
                   <img src={s.cover} alt="" className="aspect-video w-28 rounded-lg object-cover" />
                 ) : (
@@ -203,9 +227,14 @@ export function SetsPage({ store }: { store: Store }) {
               </a>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <a href={href({ pagina: 'set', id: s.id })} className="font-semibold hover:underline">
-                    {s.titel}
-                  </a>
+                  {van ? (
+                    <span className="font-semibold">{s.titel}</span>
+                  ) : (
+                    <a href={href({ pagina: 'set', id: s.id })} className="font-semibold hover:underline">
+                      {s.titel}
+                    </a>
+                  )}
+                  {van && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">👤 van {van}</span>}
                   {jaren.map((j) => (
                     <span key={j} className="rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-800">
                       {j}e jaar
@@ -216,7 +245,7 @@ export function SetsPage({ store }: { store: Store }) {
                       {VAK_LABELS[v]}
                     </span>
                   ))}
-                  {s.voorbeeld && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">voorbeeld</span>}
+                  {s.voorbeeld && !van && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">voorbeeld</span>}
                 </div>
                 <div className="mt-0.5 truncate text-sm text-slate-600" title={s.beschrijving || s.leerjaar}>
                   {[s.leerjaar, s.beschrijving].filter(Boolean).join(' · ') || '\u00a0'}
@@ -227,7 +256,9 @@ export function SetsPage({ store }: { store: Store }) {
                 </div>
               </div>
               <div className="w-40 shrink-0 text-sm text-slate-500">
-                {s.statistiek?.gespeeld
+                {van
+                  ? ''
+                  : s.statistiek?.gespeeld
                   ? `▶ ${s.statistiek.gespeeld}× gespeeld · ${s.statistiek.spelers} ${s.statistiek.spelers === 1 ? 'speler' : 'spelers'}`
                   : '▶ nog niet gespeeld'}
               </div>
@@ -235,6 +266,8 @@ export function SetsPage({ store }: { store: Store }) {
                 <a href={href({ pagina: 'spelen', setId: s.id })} className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white hover:brightness-110">
                   Spelen
                 </a>
+                {!van && (
+                <>
                 <a href={href({ pagina: 'set', id: s.id })} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-50">
                   Bewerken
                 </a>
@@ -274,14 +307,16 @@ export function SetsPage({ store }: { store: Store }) {
                   </div>
                   )}
                 </div>
+                </>
+                )}
               </div>
             </li>
           );
         })}
-        {sets.length === 0 && store.sets.length > 0 && <li className="p-6 text-center text-slate-500">Geen vragensets met deze filter.</li>}
+        {sets.length === 0 && alle.length > 0 && <li className="p-6 text-center text-slate-500">Geen vragensets met deze filter.</li>}
       </ul>
 
-      {store.sets.length === 0 && <Notice>Nog geen vragensets. Maak een nieuwe set of importeer vragen.</Notice>}
+      {alle.length === 0 && <Notice>Nog geen vragensets. Maak een nieuwe set of importeer vragen.</Notice>}
 
       {samen && (
         <Modal title={`"${samen.titel}" samenvoegen met…`} onClose={() => setSamen(null)}>

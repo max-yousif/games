@@ -38,6 +38,15 @@ Zonder Supabase werken ze enkel lokaal in één browser (voor ontwikkelen en tes
      select id, 'gast' from auth.users where email = 'gast@klasspelen.local';
      ```
      Aanmelden met gebruikersnaam `Gast`. Het gastaccount heeft zijn eigen vragensets en klassen.
+   - **Vragensets delen** (bv. met het gastaccount): de lezer kan de vragensets van de eigenaar
+     zoeken en spelen, maar niet bewerken. Klassen en resultaten blijven privé.
+     ```sql
+     insert into public.leerkracht_delen (eigenaar, lezer)
+     select a.uid, b.uid from public.leerkrachten a, public.leerkrachten b
+     where a.naam = 'maxyousif' and b.naam = 'gast'
+     on conflict do nothing;
+     ```
+     Stoppen met delen: `delete from public.leerkracht_delen;` (of met een `where`).
 
    Zonder aanmelden kan niemand de site gebruiken, behalve leerlingen die live meespelen.
 5. **Sleutels opzoeken**: **Project Settings → API** (of de knop **Connect**):
@@ -54,7 +63,8 @@ Zonder Supabase werken ze enkel lokaal in één browser (voor ontwikkelen en tes
    standaard aan.
 
 **Na een update van de website** met wijzigingen aan `schema.sql`: voer het script opnieuw uit
-in de SQL Editor (het bewaart bestaande gegevens). Laatste wijziging: leerkrachtaccounts
+in de SQL Editor (het bewaart bestaande gegevens). Laatste wijziging: vragensets delen
+(`leerkracht_delen`). Daarvoor: leerkrachtaccounts
 (`leerkrachten`) en de cloudopslag (`leerkracht_items`); enkel een leerkracht kan nog live
 spellen starten. De oude kluis (`leerkracht_kluis`) wordt niet meer gebruikt en mag je wissen.
 

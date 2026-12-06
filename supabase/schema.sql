@@ -183,6 +183,33 @@ create policy items_eigen on public.leerkracht_items for all to authenticated
   with check (eigenaar = auth.uid() and public.live_is_leerkracht());
 grant select, insert, update, delete on public.leerkracht_items to authenticated;
 
+-- Delen: een leerkracht (lezer) mag de vragensets van een andere leerkracht (eigenaar) zoeken en
+-- spelen, maar niet wijzigen. Instellen in de SQL Editor (zie supabase/README.md).
+create table if not exists public.leerkracht_delen (
+  eigenaar uuid not null references public.leerkrachten (uid) on delete cascade,
+  lezer uuid not null references public.leerkrachten (uid) on delete cascade,
+  primary key (eigenaar, lezer),
+  check (eigenaar <> lezer)
+);
+alter table public.leerkracht_delen enable row level security;
+drop policy if exists delen_lezen on public.leerkracht_delen;
+create policy delen_lezen on public.leerkracht_delen for select to authenticated using (lezer = auth.uid() or eigenaar = auth.uid());
+grant select on public.leerkracht_delen to authenticated;
+
+create or replace function public.leerkracht_deelt_met_mij(p_eigenaar uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from leerkracht_delen where eigenaar = p_eigenaar and lezer = auth.uid());
+$$;
+
+-- Gedeelde vragensets enkel lezen (de regel items_eigen blijft de enige om te schrijven).
+drop policy if exists items_gedeeld on public.leerkracht_items;
+create policy items_gedeeld on public.leerkracht_items for select to authenticated
+  using (soort = 'set' and public.leerkracht_deelt_met_mij(eigenaar));
+
+-- De naam van wie met jou deelt (voor "van maxyousif").
+drop policy if exists leerkracht_lezen on public.leerkrachten;
+create policy leerkracht_lezen on public.leerkrachten for select to authenticated using (uid = auth.uid() or public.leerkracht_deelt_met_mij(uid));
+
 -- ---------- Row level security ----------
 
 alter table public.live_sessies enable row level security;

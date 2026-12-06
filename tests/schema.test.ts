@@ -318,4 +318,29 @@ describe('supabase-schema: leerkrachten en cloudopslag', () => {
     expect(await als(LEERKRACHT, 'select naam from leerkrachten')).toEqual([{ naam: 'maxyousif' }]);
     expect(await als(ANNA, 'select naam from leerkrachten')).toEqual([]);
   });
+
+  it('gedeelde vragensets: de lezer ziet de sets van de eigenaar, maar kan ze niet wijzigen', async () => {
+    // Nog niet gedeeld: niets te zien.
+    expect(await als(COLLEGA, `select id from leerkracht_items where eigenaar = '${LEERKRACHT}'`)).toEqual([]);
+    // Delen kan enkel de beheerder (SQL Editor), niet een leerkracht zelf.
+    expect(await fout(als(COLLEGA, `insert into leerkracht_delen (eigenaar, lezer) values ('${LEERKRACHT}', '${COLLEGA}')`))).not.toBe('geen fout');
+    await db.exec(`insert into public.leerkracht_delen (eigenaar, lezer) select a.uid, b.uid from leerkrachten a, leerkrachten b where a.naam = 'maxyousif' and b.naam = 'collega'`);
+    await als(LEERKRACHT, `insert into leerkracht_items (soort, id, data) values ('set', 'gedeeld1', '{"titel":"Gedeeld"}'), ('klas', 'geheim', '{"naam":"4C"}')`);
+
+    const gezien = await als<{ soort: string; id: string }>(COLLEGA, `select soort, id from leerkracht_items where eigenaar = '${LEERKRACHT}' order by id`);
+    expect(gezien.every((r) => r.soort === 'set')).toBe(true);
+    expect(gezien.map((r) => r.id)).toContain('gedeeld1');
+    // Klassen en resultaten blijven privé.
+    expect(gezien.map((r) => r.id)).not.toContain('geheim');
+    // Wijzigen of wissen lukt niet.
+    await als(COLLEGA, `update leerkracht_items set data = '{"titel":"gehackt"}' where eigenaar = '${LEERKRACHT}' and id = 'gedeeld1'`);
+    await als(COLLEGA, `delete from leerkracht_items where eigenaar = '${LEERKRACHT}'`);
+    expect((await als<{ data: { titel: string } }>(LEERKRACHT, `select data from leerkracht_items where id = 'gedeeld1'`))[0].data.titel).toBe('Gedeeld');
+    // De naam van de eigenaar is zichtbaar, de omgekeerde richting niet.
+    expect(await als(COLLEGA, 'select naam from leerkrachten order by naam')).toEqual([{ naam: 'collega' }, { naam: 'maxyousif' }]);
+    expect(await als(LEERKRACHT, `select id from leerkracht_items where eigenaar = '${COLLEGA}'`)).toEqual([]);
+    // Leerlingen zien niets.
+    expect(await als(ANNA, `select id from leerkracht_items`)).toEqual([]);
+    expect(await als(ANNA, 'select * from leerkracht_delen')).toEqual([]);
+  });
 });

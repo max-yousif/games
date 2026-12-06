@@ -5,6 +5,7 @@ import { isBewaard, ruimOp, telGespeeld as telSpel } from './session';
 import type { Klas, Sessie, Vragenset } from './types';
 import { useAccount, type Account } from './account';
 import { useCloud, vergeetCloud, type Cloud } from './useCloud';
+import { useGedeeld, zonderEigen, type GedeeldeSet } from './gedeeld';
 
 /** Voegt voorbeeldsets toe die nog nooit toegevoegd werden. */
 function metVoorbeelden(sets: Vragenset[]): Vragenset[] {
@@ -15,6 +16,8 @@ function metVoorbeelden(sets: Vragenset[]): Vragenset[] {
 
 export interface Store {
   sets: Vragenset[];
+  /** Vragensets van andere leerkrachten die met jou delen (enkel spelen). */
+  gedeeld: GedeeldeSet[];
   klassen: Klas[];
   sessies: Sessie[];
   setSets: (f: (s: Vragenset[]) => Vragenset[]) => void;
@@ -98,6 +101,8 @@ export function useStore(): Store {
     setEigenaar(uid);
   }, [uid, eigenaar]);
   const cloud = useCloud(uid && uid === eigenaar ? uid : null, { sets, klassen, sessies: bewaardeSessies }, zetLokaal);
+  const alleGedeeld = useGedeeld(uid);
+  const gedeeld = useMemo(() => zonderEigen(alleGedeeld, sets), [alleGedeeld, sets]);
 
   const afmelden = useCallback(
     async (wissen: boolean) => {
@@ -111,7 +116,7 @@ export function useStore(): Store {
     [uid, account, zetLokaal],
   );
 
-  return { sets, klassen, sessies, setSets: setSetsState, setKlassen: setKlassenState, setSessies: setSessiesState, bewaarSessie, telGespeeld, account, cloud, afmelden };
+  return { sets, gedeeld, klassen, sessies, setSets: setSetsState, setKlassen: setKlassenState, setSessies: setSessiesState, bewaarSessie, telGespeeld, account, cloud, afmelden };
 }
 
 /** Voorbeeldsets (opnieuw) toevoegen, bv. nadat ze gewist werden. */

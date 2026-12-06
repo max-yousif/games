@@ -129,6 +129,9 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   const [stap, setStap] = useState<Stap>(1);
   // Eén of meer vragensets (meerdere: samen in dit spel, de sets zelf blijven apart).
   const [gekozenSets, setGekozenSets] = useState<string[]>(setId ? [setId] : []);
+  // Eigen sets en die van collega's die met jou delen (die kan je enkel spelen).
+  const alleSets = useMemo(() => [...store.sets, ...store.gedeeld.map((g) => g.set)], [store.sets, store.gedeeld]);
+  const vanWie = useMemo(() => new Map(store.gedeeld.map((g) => [g.set.id, g.van])), [store.gedeeld]);
   const [spel, setSpel] = useState<SpelType | null>(null);
   // null = nog niet gekozen, '' = zonder klas.
   const [klasId, setKlasId] = useState<string | null>(null);
@@ -169,7 +172,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   const [bezig, setBezig] = useState(false);
   const [fout, setFout] = useState<string | null>(null);
   const klas = store.klassen.find((k) => k.id === klasId) ?? null;
-  const bronSets = useMemo(() => gekozenSets.flatMap((id) => store.sets.filter((s) => s.id === id)), [gekozenSets, store.sets]);
+  const bronSets = useMemo(() => gekozenSets.flatMap((id) => alleSets.filter((s) => s.id === id)), [gekozenSets, alleSets]);
   // De eerste gekozen set: daar komen een nieuwe puzzelfoto, raadsel of Cluedo-thema bij.
   const hoofdSet = bronSets[0] ?? null;
   const set = useMemo(() => (bronSets.length ? samenSpelen(bronSets) : null), [bronSets]);
@@ -204,10 +207,10 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   const [basissen, setBasissen] = useState<BasisId[]>(['kwadraat', 'abs', 'wortel']);
   const [transformaties, setTransformaties] = useState<Transformatie[]>(['verschuiven', 'uitrekken', 'spiegelen']);
   // Cluedo: het thema voor dit spel (start van het thema van de vragenset, of het standaardthema).
-  const [cluedoThema, setCluedoThema] = useState<CluedoThema>(() => moderniseer(store.sets.find((s) => s.id === (setId ?? store.sets[0]?.id))?.cluedo ?? STANDAARD_THEMA));
+  const [cluedoThema, setCluedoThema] = useState<CluedoThema>(() => moderniseer(alleSets.find((s) => s.id === (setId ?? alleSets[0]?.id))?.cluedo ?? STANDAARD_THEMA));
   const [cluedoSleutel, setCluedoSleutel] = useState(0);
   // Het Cluedo-thema open bij een set met een eigen thema; daarna beslist de leerkracht (niet vanzelf dichtklappen).
-  const [themaOpen, setThemaOpen] = useState(() => Boolean(store.sets.find((s) => s.id === (setId ?? store.sets[0]?.id))?.cluedo));
+  const [themaOpen, setThemaOpen] = useState(() => Boolean(alleSets.find((s) => s.id === (setId ?? alleSets[0]?.id))?.cluedo));
   const laadCluedo = (t: CluedoThema) => {
     setCluedoThema(moderniseer(t));
     setCluedoSleutel((k) => k + 1);
@@ -509,7 +512,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   }
 
   function kiesSets(ids: string[]) {
-    const s = samenSpelen(ids.flatMap((id) => store.sets.filter((x) => x.id === id)));
+    const s = samenSpelen(ids.flatMap((id) => alleSets.filter((x) => x.id === id)));
     setGekozenSets(ids);
     setUit(leesVraagKeuze(s.id, klasId ?? ''));
     laadCluedo(s.cluedo ?? STANDAARD_THEMA);
@@ -540,12 +543,12 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   }
 
   // De vakken waarvoor er vragensets zijn (enkel dan een filter op vak).
-  const vakkenInSets = (Object.keys(VAK_LABELS) as Vak[]).filter((v) => store.sets.some((s) => vakkenVan(s).includes(v)));
+  const vakkenInSets = (Object.keys(VAK_LABELS) as Vak[]).filter((v) => alleSets.some((s) => vakkenVan(s).includes(v)));
   // Een onthouden vak zonder vragensets (of maar één vak: dan geen knoppen) filtert niet.
   const vakFilter = vak && vakkenInSets.length > 1 && vakkenInSets.includes(vak) ? vak : '';
   // Vragensets: zoeken op titel, leerjaar of vak; recent gewijzigde eerst.
   const zoekterm = zoek.trim().toLowerCase();
-  const sets = [...store.sets]
+  const sets = [...alleSets]
     // Sets zonder jaar passen bij elke klas.
     .filter((s) => !jaar || jarenVanSet(s).length === 0 || jarenVanSet(s).includes(jaar))
     .filter((s) => !vakFilter || vakkenVan(s).includes(vakFilter))
@@ -702,7 +705,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
                     <div className="mt-1 text-sm text-slate-500">
                       {[s.leerjaar, vakkenVan(s).map((v) => VAK_LABELS[v]).join(', '), opgaven ? `${opgaven} opgaven` : `${n} vragen`].filter(Boolean).join(' · ')}
                     </div>
-                    <div className="mt-1 text-xs text-slate-400">{s.statistiek?.gespeeld ? `al ${s.statistiek.gespeeld}× gespeeld` : 'nog niet gespeeld'}</div>
+                    <div className="mt-1 text-xs text-slate-400">{vanWie.has(s.id) ? `👤 van ${vanWie.get(s.id)}` : s.statistiek?.gespeeld ? `al ${s.statistiek.gespeeld}× gespeeld` : 'nog niet gespeeld'}</div>
                   </div>
                 </button>
                 {kiesbaar && (
@@ -717,7 +720,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
                 </div>
               );
             })}
-            {store.sets.length === 0 ? (
+            {alleSets.length === 0 ? (
               <Notice>
                 Maak eerst een <a className="underline" href={href({ pagina: 'sets' })}>vragenset</a>.
               </Notice>
