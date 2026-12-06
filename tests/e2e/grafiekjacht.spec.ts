@@ -23,7 +23,7 @@ test('grafiekjacht: voorschrift zoeken, eigen grafiek, fout, overslaan en einde'
   const controleer = geenFouten(page);
   await maakKlas(page, '5A', ['Peeters Anna', 'Claes Bert']);
   await page.goto('#/spelen');
-  await page.getByRole('button', { name: 'Grafiekjacht', exact: true }).click();
+  await page.getByRole('button', { name: 'Graph Sniper', exact: true }).click();
   await page.locator('[data-klas]').first().click();
   // Geen vragenset nodig: meteen de instellingen.
   await expect(page.getByText('niet nodig')).toBeVisible();
@@ -34,7 +34,7 @@ test('grafiekjacht: voorschrift zoeken, eigen grafiek, fout, overslaan en einde'
   expect(doelen).toHaveLength(5);
   const anna = await leerling(page, code, 'Anna');
   const bert = await leerling(page, code, 'Bert');
-  await page.getByRole('button', { name: /Start Grafiekjacht/ }).click();
+  await page.getByRole('button', { name: /Start Graph Sniper/ }).click();
 
   // De leerling ziet de doelgrafiek en meteen de eigen grafiek bij het typen.
   await expect(anna.locator('[data-grafiek]')).toBeVisible();
@@ -85,13 +85,13 @@ test('grafiekjacht: vanaf grafiek 7 verschijnt de eigen grafiek pas bij het indi
   const controleer = geenFouten(page);
   await maakKlas(page, '5B', ['Peeters Anna', 'Claes Bert']);
   await page.goto('#/spelen');
-  await page.getByRole('button', { name: 'Grafiekjacht', exact: true }).click();
+  await page.getByRole('button', { name: 'Graph Sniper', exact: true }).click();
   await page.locator('[data-klas]').first().click();
   await page.getByLabel('Aantal grafieken').selectOption('8');
   const code = await startLive(page);
   const doelen = await voorschriften(page);
   const anna = await leerling(page, code, 'Anna');
-  await page.getByRole('button', { name: /Start Grafiekjacht/ }).click();
+  await page.getByRole('button', { name: /Start Graph Sniper/ }).click();
 
   // De eerste zes: tijdens het typen meteen de eigen grafiek.
   for (const [i, v] of doelen.slice(0, 6).entries()) {

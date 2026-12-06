@@ -26,7 +26,7 @@ spel spelen. Live op https://max-yousif.github.io/games/.
   het eigen team, fout één stap terug.
 - **Puzzel**: elk juist antwoord geeft een stukje van een foto die jij kiest; wie de puzzel als
   eerste juist gelegd heeft, wint. De foto blijft bij de vragenset.
-- **Grafiekjacht** (zonder vragenset): het voorschrift zoeken bij een grafiek
+- **Graph Sniper** (zonder vragenset): het voorschrift zoeken bij een grafiek
   a·f(b(x − c)) + d. De leerling ziet de eigen grafiek meteen over de doelgrafiek; jij kiest de
   basisfuncties en transformaties.
 

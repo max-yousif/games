@@ -66,7 +66,7 @@ const SPELLEN: { type: SpelType; icoon: string; naam: string; tekst: string }[] 
   { type: 'challenger', icoon: '⚔️', naam: 'Challenger', tekst: 'Eén leerling tegen de hele klas.' },
   { type: 'touwtrek', icoon: '🪢', naam: 'Touwtrekken', tekst: 'Duels in teams van 2 of 3: juist trekt het touw.' },
   { type: 'puzzel', icoon: '🧩', naam: 'Puzzel', tekst: 'Elk juist antwoord geeft een puzzelstukje.' },
-  { type: 'grafiekjacht', icoon: '📈', naam: 'Grafiekjacht', tekst: 'Voorschrift zoeken bij een grafiek. Zonder vragenset.' },
+  { type: 'grafiekjacht', icoon: '🎯', naam: 'Graph Sniper', tekst: 'Voorschrift zoeken bij een grafiek. Zonder vragenset.' },
   { type: 'cluedo', icoon: '🔎', naam: 'Murder Mystery', tekst: 'Wie, waar en waarmee? Streep kaarten weg.' },
   { type: 'whodunit', icoon: '🕵️', naam: 'Whodunit', tekst: 'Hints verdienen voor een logisch raadsel.' },
 ];
@@ -86,7 +86,7 @@ const LIVE_AANTALLEN = [25, 30, 40, 50];
 /** Grafiekjacht heeft geen vragenset: de grafieken worden bij de start gemaakt. */
 function grafiekSet(vragen: Vraag[]): Vragenset {
   const nu = new Date().toISOString();
-  return { id: 'grafiekjacht', titel: 'Grafiekjacht', beschrijving: '', vak: 'wiskunde', leerjaar: '', vragen, aangemaakt: nu, gewijzigd: nu };
+  return { id: 'grafiekjacht', titel: 'Graph Sniper', beschrijving: '', vak: 'wiskunde', leerjaar: '', vragen, aangemaakt: nu, gewijzigd: nu };
 }
 const WACHTTIJDEN = [0, 10, 15, 30, 60];
 

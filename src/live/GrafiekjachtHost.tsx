@@ -174,7 +174,7 @@ function GrafiekjachtActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) 
           sessie={sessie}
           spelers={spelers}
           bezig={bezig}
-          startTekst="Start Grafiekjacht"
+          startTekst="Start Graph Sniper"
           onStart={() => actie(() => be.startEscape(live.sessieId))}
           onOntkoppel={(id) => actie(() => be.ontkoppel(id))}
           onWisBijnaam={(id) => actie(() => be.wisBijnaam(id))}
@@ -187,12 +187,12 @@ function GrafiekjachtActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) 
             <span className={`rounded-2xl px-5 py-2 font-mono text-5xl font-bold ${resterend !== null && resterend < 60000 ? 'bg-red-100 text-red-700' : 'bg-surface'}`}>
               ⏱ {tijdTekst(resterend !== null ? Math.max(0, resterend) : verstreken)}
             </span>
-            <span className="text-3xl font-semibold">📈 Grafiekjacht</span>
+            <span className="text-3xl font-semibold">🎯 Graph Sniper</span>
             <span className="text-xl text-slate-600">
               {stand.filter((r) => (r.klaar ?? 0) >= doelen.length).length} / {stand.length} klaar
             </span>
             <span className="ml-auto font-mono text-slate-500">code {live.code}</span>
-            <Button variant="primary" disabled={bezig} onClick={() => void bevestig('Grafiekjacht nu beëindigen?', { ja: 'Beëindigen' }).then((ok) => { if (ok) void actie(einde); })}>
+            <Button variant="primary" disabled={bezig} onClick={() => void bevestig('Graph Sniper nu beëindigen?', { ja: 'Beëindigen' }).then((ok) => { if (ok) void actie(einde); })}>
               ⏹ Beëindigen
             </Button>
           </div>

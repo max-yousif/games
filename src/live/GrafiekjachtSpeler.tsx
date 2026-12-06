@@ -71,7 +71,7 @@ export function GrafiekjachtSpeler({
       <div className="breed space-y-4">
         {kop}
         <div className="rounded-2xl bg-surface p-6 text-center shadow-sm">
-          <div className="text-5xl">{ronde === -1 ? '🎉' : '📈'}</div>
+          <div className="text-5xl">{ronde === -1 ? '🎉' : '🎯'}</div>
           <h1 className="mt-2 text-3xl font-bold">{ronde === -1 ? 'Alle grafieken gevonden!' : gedaan ? 'Het spel is gedaan!' : 'De tijd is om!'}</h1>
           <p className="mt-2 text-xl text-slate-600">
             {rij?.punten ?? 0} punten · {rij?.juist ?? 0} van {doelen.length} zelf gevonden
