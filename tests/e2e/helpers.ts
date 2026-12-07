@@ -65,3 +65,30 @@ export async function openVragenset(page: Page, bestand: string) {
   await expect(page).toHaveURL(/#\/set\//);
   await page.goto('#/sets');
 }
+
+/** Het tabblad verlaten en na zoveel ms terugkeren (de klok van de pagina springt vooruit). */
+export async function verlaat(p: Page, ms: number) {
+  await p.evaluate((ms) => {
+    const zet = (v: 'hidden' | 'visible') => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v });
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+    zet('hidden');
+    springKlok(ms);
+    zet('visible');
+    function springKlok(ms: number) {
+      const echt = Date.now.bind(Date);
+      const sprong = echt() + ms;
+      Date.now = () => Math.max(echt(), sprong);
+    }
+  }, ms);
+}
+
+/** De klok van de pagina zoveel ms vooruit zetten. */
+export async function klokVooruit(p: Page, ms: number) {
+  await p.evaluate((ms) => {
+    const echt = Date.now.bind(Date);
+    const verschil = ms;
+    Date.now = () => echt() + verschil;
+  }, ms);
+}

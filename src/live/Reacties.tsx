@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { REACTIES, type LiveBackend, type Reactie } from './types';
+import { WEG_EMOJI } from './WegControle';
 
 const WACHTTIJD = 5000;
 
@@ -89,6 +90,7 @@ export function ReactieRegen({ be, sessieId }: { be: LiveBackend; sessieId: stri
   useEffect(
     () =>
       be.volgReacties(sessieId, (r) => {
+        if (r.emoji === WEG_EMOJI) return;
         const nu = Date.now();
         if (nu - (laatstePerNaam.current.get(r.naam) ?? 0) < WACHTTIJD - 500) return;
         laatstePerNaam.current.set(r.naam, nu);
@@ -112,11 +114,41 @@ export function ReactieRegen({ be, sessieId }: { be: LiveBackend; sessieId: stri
   );
 }
 
+/** Op het bord: wie het spel verliet (altijd, ook met de reacties uit), met hoe vaak al. */
+function WegMeldingen({ be, sessieId }: { be: LiveBackend; sessieId: string }) {
+  const [meldingen, setMeldingen] = useState<{ id: number; naam: string; keer: number }[]>([]);
+  const teller = useRef(new Map<string, number>());
+  const volgnummer = useRef(0);
+  useEffect(
+    () =>
+      be.volgReacties(sessieId, (r) => {
+        if (r.emoji !== WEG_EMOJI) return;
+        const keer = (teller.current.get(r.naam) ?? 0) + 1;
+        teller.current.set(r.naam, keer);
+        const m = { id: volgnummer.current++, naam: r.naam, keer };
+        setMeldingen((lijst) => [...lijst.slice(-4), m]);
+        window.setTimeout(() => setMeldingen((lijst) => lijst.filter((x) => x.id !== m.id)), 8000);
+      }),
+    [be, sessieId],
+  );
+  if (!meldingen.length) return null;
+  return (
+    <div className="pointer-events-none fixed top-20 right-4 z-40 flex flex-col items-end gap-2" data-weg-bord>
+      {meldingen.map((m) => (
+        <div key={m.id} className="pop rounded-xl px-4 py-2 text-lg font-bold text-white shadow-lg" style={{ background: '#dc2626' }}>
+          {WEG_EMOJI} {m.naam} verliet het spel{m.keer > 1 ? ` (${m.keer}×)` : ''}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** Reacties op het bord, met een knop om ze te tonen of te verbergen. */
 export function ReactiesOpBord({ be, sessieId }: { be: LiveBackend; sessieId: string }) {
   const [tonen, setTonen] = useReactiesTonen();
   return (
     <>
+      <WegMeldingen be={be} sessieId={sessieId} />
       {tonen && <ReactieRegen be={be} sessieId={sessieId} />}
       <button
         type="button"

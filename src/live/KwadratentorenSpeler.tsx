@@ -4,8 +4,9 @@ import { tijdTekst } from '../lib/exportResults';
 import { speel } from '../lib/geluid';
 import { Blokje } from './Blokje';
 import { ACTIE_BASIS } from './codekraker';
+import { useVolledigScherm, useWeg, WegScherm } from './WegControle';
 import { Beantwoord, foutTekst } from './Invoer';
-import { basisUiterlijk, checkpointOnder, eindGoud, WEG_ACTIE, WEG_MS, WEG_STRAF, kwadraatVraag, GELUID_EFFECT, goudNu, huidigNiveau, isCheckpoint, juistBij, klimmerUit, koopbaarVanaf, REEKS, titelVan, volgendCheckpoint, volgendNiveau, zichtbaarVoor, type Plek } from './kwadratentoren';
+import { basisUiterlijk, checkpointOnder, eindGoud, WEG_ACTIE, WEG_STRAF, kwadraatVraag, GELUID_EFFECT, goudNu, huidigNiveau, isCheckpoint, juistBij, klimmerUit, koopbaarVanaf, REEKS, titelVan, volgendCheckpoint, volgendNiveau, zichtbaarVoor, type Plek } from './kwadratentoren';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 
 // Het horloge staat bij de accessoires, maar kan samen met een voorwerp in de hand.
@@ -51,40 +52,13 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
   const [wegTot, setWegTot] = useState(0);
   const eigenRef = useRef(eigen);
   eigenRef.current = eigen;
-  useEffect(() => {
-    if (!bezig) return;
-    const vol = () => {
-      if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.().catch(() => undefined);
-    };
-    document.addEventListener('pointerdown', vol);
-    return () => document.removeEventListener('pointerdown', vol);
-  }, [bezig]);
-  useEffect(() => {
-    if (!bezig || !spelerId) return;
-    let wegSinds: number | null = null;
-    const weg = () => {
-      wegSinds ??= Date.now();
-    };
-    const terug = () => {
-      if (document.visibilityState !== 'visible' || !document.hasFocus() || wegSinds === null) return;
-      const duur = Date.now() - wegSinds;
-      wegSinds = null;
-      if (duur <= WEG_MS) return;
-      const nr = eigenRef.current.reduce((m, a) => Math.max(m, a.vraagNr), ACTIE_BASIS - 1) + 1;
-      setWegTot(Date.now() + 4000);
-      speel('fout');
-      void be.antwoord(sessie.id, nr, WEG_ACTIE).catch(() => undefined);
-    };
-    const zicht = () => (document.visibilityState === 'hidden' ? weg() : terug());
-    document.addEventListener('visibilitychange', zicht);
-    window.addEventListener('blur', weg);
-    window.addEventListener('focus', terug);
-    return () => {
-      document.removeEventListener('visibilitychange', zicht);
-      window.removeEventListener('blur', weg);
-      window.removeEventListener('focus', terug);
-    };
-  }, [bezig, spelerId, be, sessie.id]);
+  useVolledigScherm(bezig);
+  useWeg(bezig && !!spelerId, () => {
+    const nr = eigenRef.current.reduce((m, a) => Math.max(m, a.vraagNr), ACTIE_BASIS - 1) + 1;
+    setWegTot(Date.now() + 4000);
+    speel('fout');
+    void be.antwoord(sessie.id, nr, WEG_ACTIE).catch(() => undefined);
+  });
 
   // Geluid bij een sprong, een val of een checkpoint (een aankoop: meteen bij de klik).
   const sleutel = k.laatste ? `${k.laatste.soort}:${k.laatste.nr}` : '';
@@ -157,17 +131,9 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
   return (
     <div className="breed grid items-start gap-4 lg:grid-cols-[14rem_minmax(0,1fr)_17rem]">
       {nu < wegTot && (
-        <button
-          type="button"
-          className="pop fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 text-white"
-          style={{ background: '#dc2626' }}
-          onClick={() => setWegTot(0)}
-          data-weg
-        >
-          <span className="text-7xl font-black tracking-tight">EY, TIS HIER TE DOEN!</span>
-          <span className="font-mono text-9xl font-black">−{WEG_STRAF}</span>
+        <WegScherm straf={`−${WEG_STRAF}`} onSluit={() => setWegTot(0)}>
           <span className="text-2xl font-semibold">platformen omdat je het spel verliet</span>
-        </button>
+        </WegScherm>
       )}
       {/* Het eigen poppetje in de toren */}
       <div className="flex flex-col items-center gap-2 rounded-2xl bg-gradient-to-b from-sky-300 to-orange-200 p-4 text-black shadow-sm" data-klimmer>

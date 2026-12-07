@@ -161,8 +161,7 @@ export interface KoopActie {
   soort: 'koop';
   item: string;
 }
-/** Het spel verlaten (ander tabblad of programma) langer dan WEG_MS: WEG_STRAF platformen terug. */
-export const WEG_MS = 5000;
+/** Het spel verlaten (ander tabblad of programma, langer dan 5 s): WEG_STRAF platformen terug. */
 export const WEG_STRAF = 5;
 export const WEG_ACTIE = JSON.stringify({ soort: 'weg' });
 export const isWeg = (tekst: string) => tekst === WEG_ACTIE;
@@ -190,7 +189,7 @@ export interface Klimmer {
   /** Juiste antwoorden op rij (een fout zet ze op nul) en de langste reeks. */
   reeks: number;
   besteReeks: number;
-  /** Hoe vaak de leerling het spel verliet (langer dan WEG_MS in een ander tabblad of programma). */
+  /** Hoe vaak de leerling het spel verliet (langer dan 5 s in een ander tabblad of programma). */
   weg: number;
   /** Laatste gebeurtenis (voor de animatie en de melding): ook hoeveel wortels het opleverde. */
   laatste?: { soort: 'sprong' | 'val' | 'checkpoint'; van: number; naar: number; nr: number; wortels: number; goud: boolean };

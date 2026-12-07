@@ -178,7 +178,8 @@ export interface Reactie {
 
 export function isGeldigeReactie(r: unknown): r is Reactie {
   const x = r as Partial<Reactie> | null;
-  return !!x && typeof x.naam === 'string' && REACTIES.some((e) => e.emoji === x.emoji);
+  // 🙈 = een leerling verliet het spel (geen knop, de laptop stuurt het zelf).
+  return !!x && typeof x.naam === 'string' && (REACTIES.some((e) => e.emoji === x.emoji) || x.emoji === '🙈');
 }
 
 export interface Beoordeling {
