@@ -9,7 +9,7 @@ import type { Sessie, Vraag } from '../lib/types';
 import { Blokje } from './Blokje';
 import { ACTIE_BASIS, vraagIndex } from './codekraker';
 import { backend } from './config';
-import { basisUiterlijk, GELUID_EFFECT, GOUD_MS, goudNu, isCheckpoint, itemVan, klimmerUit, kwadraatBeoordelingen, rangschik, REEKS, titelVan, volgendCheckpoint, type Klimmer } from './kwadratentoren';
+import { basisUiterlijk, eindGoud, GELUID_EFFECT, GOUD_MS, goudNu, isCheckpoint, itemVan, klimmerUit, kwadraatBeoordelingen, rangschik, REEKS, titelVan, volgendCheckpoint, type Klimmer } from './kwadratentoren';
 import { Wachtruimte } from './LiveHost';
 import { beurtenGelijk, schermNaam, synchroniseer } from './logic';
 import { ReactiesOpBord } from './Reacties';
@@ -45,8 +45,9 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   useEffect(() => be.volgSpelers(live.sessieId, setSpelers), [be, live.sessieId]);
   useEffect(() => be.volgAntwoorden(live.sessieId, setAntwoorden), [be, live.sessieId]);
 
-  // De gouden minuten die de leerkracht zelf startte (de automatische zitten in de spelregels).
-  const goud = useMemo(() => live.kwadraatGoud ?? [], [live.kwadraatGoud]);
+  // De gouden minuten die de leerkracht zelf startte en de laatste minuut (die na 15 en 30 minuten
+  // zitten in de spelregels).
+  const goud = useMemo(() => [...(live.kwadraatGoud ?? []), ...eindGoud(sessie.timer)], [live.kwadraatGoud, sessie.timer]);
   const goudSleutel = JSON.stringify(goud);
   const vragen = useMemo(() => sessie.vraagVolgorde.map((id) => sessie.vragen.find((v) => v.id === id)).filter((v): v is Vraag => !!v), [sessie]);
   // Al beslist maar nog niet terug van de server: niet opnieuw beslissen.
@@ -208,7 +209,7 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   const startGoud = () => {
     const laatsteTijd = bekend.reduce((m, a) => Math.max(m, a.tijdMs), -1);
     const van = laatsteTijd >= 0 ? laatsteTijd + 1 : verstreken;
-    onUpdate({ ...sessieRef.current, live: { ...sessieRef.current.live!, kwadraatGoud: [...goud, [van, van + GOUD_MS]] } });
+    onUpdate({ ...sessieRef.current, live: { ...sessieRef.current.live!, kwadraatGoud: [...(sessieRef.current.live!.kwadraatGoud ?? []), [van, van + GOUD_MS]] } });
   };
 
   useMuziek(server?.status === 'lobby' ? 'wacht' : server?.status === 'bezig' ? 'spel' : null);

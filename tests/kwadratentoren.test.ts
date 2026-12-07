@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Vraag } from '../src/lib/types';
 import { ACTIE_BASIS } from '../src/live/codekraker';
-import { checkpointOnder, huidigNiveau, isGoud, juistBij, klim, klimmerUit, koop, kwadraatBeoordelingen, nieuweKlimmer, rangschik, volgendCheckpoint, volgendNiveau, WINKEL, zichtbaarVoor, type Klimmer } from '../src/live/kwadratentoren';
+import { checkpointOnder, eindGoud, huidigNiveau, isGoud, juistBij, klim, klimmerUit, koop, kwadraatBeoordelingen, nieuweKlimmer, rangschik, volgendCheckpoint, volgendNiveau, WINKEL, zichtbaarVoor, type Klimmer } from '../src/live/kwadratentoren';
 import type { LiveAntwoord } from '../src/live/types';
 
 const vraag = (id: string): Vraag => ({ id, categorie: '', punten: 100, type: 'open', tekst: id, antwoord: 'Vier', opties: [], juisteOptie: 0, uitleg: '' });
@@ -102,6 +102,11 @@ describe('kwadratentoren: reeks, gouden minuten en winkelniveaus', () => {
     expect(isGoud(15 * 60_000 + 10)).toBe(true);
     expect(isGoud(16 * 60_000 + 10)).toBe(false);
     expect(isGoud(5 * 60_000, [[5 * 60_000 - 100, 5 * 60_000 + 60_000]])).toBe(true);
+    // Met een totale tijd: ook de laatste minuut (niet pas als de tijd om is).
+    expect(eindGoud(40 * 60)).toEqual([[39 * 60_000, 40 * 60_000]]);
+    expect(isGoud(39 * 60_000 + 10, eindGoud(40 * 60))).toBe(true);
+    expect(isGoud(38 * 60_000, eindGoud(40 * 60))).toBe(false);
+    expect(eindGoud(null)).toEqual([]);
     // Uit de antwoorden: hetzelfde antwoord in een gouden minuut levert dubbel op.
     const a = { ...antw('an', 0, '4', true), tijdMs: 15 * 60_000 + 5 };
     expect(klimmerUit([a]).munten).toBe(4);

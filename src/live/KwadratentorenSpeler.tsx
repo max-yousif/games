@@ -5,7 +5,7 @@ import { speel } from '../lib/geluid';
 import { Blokje } from './Blokje';
 import { ACTIE_BASIS, vraagIndex } from './codekraker';
 import { Beantwoord, foutTekst } from './Invoer';
-import { basisUiterlijk, checkpointOnder, GELUID_EFFECT, goudNu, huidigNiveau, isCheckpoint, juistBij, klimmerUit, koopbaarVanaf, REEKS, titelVan, volgendCheckpoint, volgendNiveau, zichtbaarVoor, type Plek } from './kwadratentoren';
+import { basisUiterlijk, checkpointOnder, eindGoud, GELUID_EFFECT, goudNu, huidigNiveau, isCheckpoint, juistBij, klimmerUit, koopbaarVanaf, REEKS, titelVan, volgendCheckpoint, volgendNiveau, zichtbaarVoor, type Plek } from './kwadratentoren';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 
 // Het horloge staat bij de accessoires, maar kan samen met een voorwerp in de hand.
@@ -38,7 +38,7 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
 
   const eigen = useMemo(() => antwoorden.filter((a) => a.spelerId === spelerId), [antwoorden, spelerId]);
   // De gouden minuten die de leerkracht zelf startte (de automatische zitten in de spelregels).
-  const goud = sessie.oplossing?.kwadraat?.goud;
+  const goud = [...(sessie.oplossing?.kwadraat?.goud ?? []), ...eindGoud(sessie.timer)];
   const goudSleutel = JSON.stringify(goud ?? []);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const k = useMemo(() => klimmerUit(eigen, goud ?? []), [eigen, goudSleutel]);

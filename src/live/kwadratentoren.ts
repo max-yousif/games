@@ -23,6 +23,9 @@ export const AUTO_GOUD: readonly [number, number][] = [
   [15 * 60_000, 15 * 60_000 + GOUD_MS],
   [30 * 60_000, 30 * 60_000 + GOUD_MS],
 ];
+/** Met een totale tijd (seconden): ook automatisch een gouden minuut in de laatste minuut. */
+export const eindGoud = (timerSec: number | null | undefined): [number, number][] =>
+  timerSec && timerSec * 1000 > GOUD_MS ? [[timerSec * 1000 - GOUD_MS, timerSec * 1000]] : [];
 /** Is het een gouden minuut op dit moment (ms sinds de start)? */
 export const isGoud = (tijdMs: number, extra: readonly [number, number][] = []) => [...AUTO_GOUD, ...extra].some(([van, tot]) => tijdMs >= van && tijdMs < tot);
 /** De gouden minuut die nu loopt (of de volgende die al aangekondigd is), met het einde. */
