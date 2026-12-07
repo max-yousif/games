@@ -104,6 +104,11 @@ test('kwadratentoren: klimmen, checkpoints op de kwadraten, vallen, kleren kopen
   await page.getByRole('button', { name: /Beëindigen/ }).click();
   await bevestig(page);
   await expect(page.locator('[data-eindstand] tr').nth(1)).toContainText('Anna');
+  // Score = juist min 1 per 2 foute antwoorden.
+  await expect(page.locator('[data-eindstand] th').last()).toHaveText('Score');
+  const cellen = await page.locator('[data-eindstand] tr').nth(1).locator('td').allTextContents();
+  const [juist, fout, score] = cellen.slice(-3).map(Number);
+  expect(score).toBe(juist - Math.floor(fout / 2));
   await expect(anna.getByText(/Je staat bovenaan/)).toBeVisible();
   await page.getByRole('button', { name: '💾 Resultaten bewaren' }).click();
   controleer();

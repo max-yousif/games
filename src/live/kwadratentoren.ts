@@ -270,6 +270,22 @@ export function kwadraatBeoordelingen(vragen: readonly Vraag[], antwoorden: read
   return items;
 }
 
+/** Score in de resultaten: juist min 1 per 2 foute antwoorden (tegen gokken). */
+export const scoreVan = (k: Pick<Klimmer, 'juist' | 'fout'>) => k.juist - Math.floor(k.fout / 2);
+
+/** De vragen als beurten in de resultaten: elke tweede fout van een leerling kost 1 punt. */
+export function metStrafpunten<T extends { spelerId: string; juist: boolean | null; tijdMs: number; vraagNr: number; punten: number }>(antwoorden: readonly T[]): T[] {
+  const fouten = new Map<string, number>();
+  const straf = new Set<T>();
+  for (const a of [...antwoorden].sort((x, y) => x.tijdMs - y.tijdMs || x.vraagNr - y.vraagNr)) {
+    if (a.juist !== false) continue;
+    const n = (fouten.get(a.spelerId) ?? 0) + 1;
+    fouten.set(a.spelerId, n);
+    if (n % 2 === 0) straf.add(a);
+  }
+  return antwoorden.map((a) => (straf.has(a) ? { ...a, punten: -1 } : a));
+}
+
 /** Rangschikking: hoogste platform, bij gelijkstand minder fouten (niet wie sneller was). */
 export function rangschik<T extends { k: Klimmer; naam: string }>(lijst: readonly T[]): T[] {
   return [...lijst].sort((a, b) => b.k.hoogte - a.k.hoogte || a.k.fout - b.k.fout || b.k.juist - a.k.juist || a.naam.localeCompare(b.naam));

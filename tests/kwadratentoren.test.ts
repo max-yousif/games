@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Vraag } from '../src/lib/types';
 import { ACTIE_BASIS } from '../src/live/codekraker';
-import { checkpointOnder, eindGoud, huidigNiveau, isGoud, juistBij, klim, klimmerUit, koop, kwadraatBeoordelingen, nieuweKlimmer, rangschik, volgendCheckpoint, volgendNiveau, WINKEL, zichtbaarVoor, type Klimmer } from '../src/live/kwadratentoren';
+import { checkpointOnder, eindGoud, metStrafpunten, scoreVan, huidigNiveau, isGoud, juistBij, klim, klimmerUit, koop, kwadraatBeoordelingen, nieuweKlimmer, rangschik, volgendCheckpoint, volgendNiveau, WINKEL, zichtbaarVoor, type Klimmer } from '../src/live/kwadratentoren';
 import type { LiveAntwoord } from '../src/live/types';
 
 const vraag = (id: string): Vraag => ({ id, categorie: '', punten: 100, type: 'open', tekst: id, antwoord: 'Vier', opties: [], juisteOptie: 0, uitleg: '' });
@@ -132,5 +132,22 @@ describe('kwadratentoren: reeks, gouden minuten en winkelniveaus', () => {
     for (const g of WINKEL.filter((i) => i.plek === 'geluid')) expect(g.prijs).toBeGreaterThanOrEqual(10);
     // Elk item heeft een unieke id.
     expect(new Set(WINKEL.map((i) => i.id)).size).toBe(WINKEL.length);
+  });
+});
+
+describe('strafpunten tegen gokken', () => {
+  it('per 2 foute antwoorden 1 punt minder', () => {
+    expect(scoreVan({ juist: 10, fout: 0 })).toBe(10);
+    expect(scoreVan({ juist: 10, fout: 1 })).toBe(10);
+    expect(scoreVan({ juist: 10, fout: 5 })).toBe(8);
+  });
+  it('in de resultaten kost elke tweede fout van een leerling 1 punt', () => {
+    const a = (spelerId: string, tijdMs: number, juist: boolean) => ({ spelerId, tijdMs, vraagNr: tijdMs, juist, punten: juist ? 1 : 0 });
+    const lijst = [a('x', 1, false), a('y', 2, false), a('x', 3, true), a('x', 4, false), a('x', 5, false), a('x', 6, false)];
+    const uit = metStrafpunten(lijst);
+    expect(uit.filter((b) => b.spelerId === 'x').map((b) => b.punten)).toEqual([0, 1, -1, 0, -1]);
+    expect(uit.find((b) => b.spelerId === 'y')!.punten).toBe(0);
+    const totaal = uit.filter((b) => b.spelerId === 'x').reduce((s, b) => s + b.punten, 0);
+    expect(totaal).toBe(scoreVan({ juist: 1, fout: 4 }));
   });
 });

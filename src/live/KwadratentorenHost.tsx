@@ -9,7 +9,7 @@ import type { Sessie, Vraag } from '../lib/types';
 import { Blokje } from './Blokje';
 import { ACTIE_BASIS, vraagIndex } from './codekraker';
 import { backend } from './config';
-import { basisUiterlijk, eindGoud, GELUID_EFFECT, GOUD_MS, goudNu, isCheckpoint, itemVan, klimmerUit, kwadraatBeoordelingen, rangschik, REEKS, titelVan, volgendCheckpoint, type Klimmer } from './kwadratentoren';
+import { basisUiterlijk, eindGoud, metStrafpunten, scoreVan, GELUID_EFFECT, GOUD_MS, goudNu, isCheckpoint, itemVan, klimmerUit, kwadraatBeoordelingen, rangschik, REEKS, titelVan, volgendCheckpoint, type Klimmer } from './kwadratentoren';
 import { Wachtruimte } from './LiveHost';
 import { beurtenGelijk, schermNaam, synchroniseer } from './logic';
 import { ReactiesOpBord } from './Reacties';
@@ -166,7 +166,8 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   // Resultaten in de lokale sessie: de vragen per leerling (aankopen tellen niet).
   const sessieRef = useRef(sessie);
   sessieRef.current = sessie;
-  const alsBeurten = (l: readonly LiveAntwoord[]) => l.filter((a) => a.vraagNr < ACTIE_BASIS && a.juist !== null).map((a) => ({ ...a, vraagNr: vraagIndex(a.spelerId, a.vraagNr, vragen.length) }));
+  // Elke tweede fout van een leerling kost 1 punt in de resultaten (tegen gokken).
+  const alsBeurten = (l: readonly LiveAntwoord[]) => metStrafpunten(l.filter((a) => a.vraagNr < ACTIE_BASIS && a.juist !== null)).map((a) => ({ ...a, vraagNr: vraagIndex(a.spelerId, a.vraagNr, vragen.length) }));
   // Hoogstens om de 10 s: het bewaren van de hele sessie wordt duur als er veel antwoorden zijn (op het einde alles).
   const recent = useRef({ spelers, bekend });
   recent.current = { spelers, bekend };
@@ -237,7 +238,7 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   async function einde() {
     await be.wijzigSessie(live.sessieId, { status: 'einde', stand });
     const s = synchroniseer(sessieRef.current, spelers, alsBeurten(bekend), sessie.vraagVolgorde);
-    onUpdate(beeindig({ ...s, live: { ...s.live!, eindstand: lijst.map((p) => ({ naam: p.naam, punten: p.k.hoogte, juist: p.k.juist })) } }));
+    onUpdate(beeindig({ ...s, live: { ...s.live!, eindstand: lijst.map((p) => ({ naam: p.naam, punten: p.k.hoogte, juist: p.k.juist, fout: p.k.fout })) } }));
   }
 
   const afsluiten = async () => {
@@ -444,7 +445,8 @@ function Top({ lijst }: { lijst: Speler[] }) {
 }
 
 function Einde({ sessie, lijst, onAfsluiten, onBewaar, onVerwijder }: { sessie: Sessie; lijst?: Speler[]; onAfsluiten?: () => Promise<void>; onBewaar: () => void; onVerwijder: () => void }) {
-  const rijen = lijst?.map((p) => ({ naam: p.naam, punten: p.k.hoogte, juist: p.k.juist, fout: p.k.fout as number | undefined })) ?? (sessie.live?.eindstand ?? []).map((r) => ({ ...r, fout: undefined }));
+  const rijen = lijst?.map((p) => ({ naam: p.naam, punten: p.k.hoogte, juist: p.k.juist, fout: p.k.fout as number | undefined })) ?? sessie.live?.eindstand ?? [];
+  const metFout = rijen.some((r) => r.fout !== undefined);
   return (
     <div className="mx-auto w-full max-w-4xl py-6">
       <div className="text-center text-6xl">🟧🏆</div>
@@ -471,7 +473,12 @@ function Einde({ sessie, lijst, onAfsluiten, onBewaar, onVerwijder }: { sessie: 
             <th className="px-4 py-2">Naam</th>
             <th className="px-4 py-2 text-right">Platform</th>
             <th className="px-4 py-2 text-right">Juist</th>
-            {lijst && <th className="px-4 py-2 text-right">Fout</th>}
+            {metFout && <th className="px-4 py-2 text-right">Fout</th>}
+            {metFout && (
+              <th className="px-4 py-2 text-right" title="Juist min 1 per 2 foute antwoorden">
+                Score
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -481,7 +488,8 @@ function Einde({ sessie, lijst, onAfsluiten, onBewaar, onVerwijder }: { sessie: 
               <td className="px-4 py-2 font-medium">{r.naam}</td>
               <td className="px-4 py-2 text-right font-mono font-bold">{r.punten}</td>
               <td className="px-4 py-2 text-right">{r.juist}</td>
-              {lijst && <td className="px-4 py-2 text-right">{r.fout}</td>}
+              {metFout && <td className="px-4 py-2 text-right">{r.fout}</td>}
+              {metFout && <td className="px-4 py-2 text-right font-semibold">{r.fout !== undefined ? scoreVan({ juist: r.juist, fout: r.fout }) : ''}</td>}
             </tr>
           ))}
         </tbody>
