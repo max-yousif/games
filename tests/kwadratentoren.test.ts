@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Vraag } from '../src/lib/types';
 import { ACTIE_BASIS } from '../src/live/codekraker';
-import { checkpointOnder, eindGoud, metStrafpunten, scoreVan, huidigNiveau, isGoud, juistBij, klim, klimmerUit, koop, kwadraatBeoordelingen, nieuweKlimmer, rangschik, volgendCheckpoint, volgendNiveau, WINKEL, zichtbaarVoor, type Klimmer } from '../src/live/kwadratentoren';
+import { checkpointOnder, eindGoud, kwadraatVraag, metStrafpunten, scoreVan, huidigNiveau, isGoud, juistBij, klim, klimmerUit, koop, kwadraatBeoordelingen, nieuweKlimmer, rangschik, volgendCheckpoint, volgendNiveau, WINKEL, zichtbaarVoor, type Klimmer } from '../src/live/kwadratentoren';
 import type { LiveAntwoord } from '../src/live/types';
 
 const vraag = (id: string): Vraag => ({ id, categorie: '', punten: 100, type: 'open', tekst: id, antwoord: 'Vier', opties: [], juisteOptie: 0, uitleg: '' });
@@ -149,5 +149,39 @@ describe('strafpunten tegen gokken', () => {
     expect(uit.find((b) => b.spelerId === 'y')!.punten).toBe(0);
     const totaal = uit.filter((b) => b.spelerId === 'x').reduce((s, b) => s + b.punten, 0);
     expect(totaal).toBe(scoreVan({ juist: 1, fout: 4 }));
+  });
+});
+
+describe('de eerste 10 vragen zijn de gemakkelijkste', () => {
+  const punten = (lijst: number[]) => lijst.map((p) => ({ punten: p }));
+  it('eerst 10 vragen van 100, daarna alles; elke vraag één keer per ronde', () => {
+    const vragen = punten([...Array(12).fill(100), ...Array(20).fill(200), ...Array(20).fill(300)]);
+    for (const id of ['a', 'b', 'c']) {
+      const volgorde = vragen.map((_, nr) => kwadraatVraag(id, nr, vragen));
+      expect(volgorde.slice(0, 10).every((i) => vragen[i].punten === 100)).toBe(true);
+      expect(new Set(volgorde).size).toBe(vragen.length);
+    }
+    // Elke leerling een andere volgorde.
+    expect(kwadraatVraag('a', 0, vragen) === kwadraatVraag('b', 0, vragen) && kwadraatVraag('a', 1, vragen) === kwadraatVraag('b', 1, vragen)).toBe(false);
+  });
+  it('te weinig vragen van 100: ook die van 200', () => {
+    const vragen = punten([...Array(4).fill(100), ...Array(8).fill(200), ...Array(20).fill(300)]);
+    const eerste = Array.from({ length: 10 }, (_, nr) => vragen[kwadraatVraag('x', nr, vragen)].punten);
+    expect(eerste.every((p) => p <= 200)).toBe(true);
+    expect(eerste.filter((p) => p === 100).length).toBeGreaterThan(0);
+  });
+});
+
+describe('wortels tegen gokken', () => {
+  it('elke tweede fout kost een wortel, nooit onder 0', () => {
+    let k = { ...nieuweKlimmer(), munten: 3 };
+    k = klim(k, false);
+    expect(k.munten).toBe(3);
+    k = klim(k, false);
+    expect(k.munten).toBe(2);
+    expect(k.laatste?.wortels).toBe(-1);
+    let leeg = nieuweKlimmer();
+    leeg = klim(klim(leeg, false), false);
+    expect(leeg.munten).toBe(0);
   });
 });

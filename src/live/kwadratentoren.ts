@@ -190,7 +190,8 @@ export const nieuweKlimmer = (): Klimmer => ({ hoogte: 0, hoogste: 0, munten: 0,
 
 /**
  * Een vraag beantwoord: de nieuwe toestand. Juist: een platform hoger, 1 wortel, +1 bij een reeks
- * vanaf REEKS op rij, +k bij een nieuw checkpoint k²; in een gouden minuut alles dubbel.
+ * vanaf REEKS op rij, +k bij een nieuw checkpoint k²; in een gouden minuut alles dubbel. Fout: twee
+ * platformen terug (niet onder het checkpoint) en elke tweede fout een wortel minder.
  */
 export function klim(k: Klimmer, juist: boolean, nr = 0, goud = false): Klimmer {
   if (juist) {
@@ -210,7 +211,9 @@ export function klim(k: Klimmer, juist: boolean, nr = 0, goud = false): Klimmer 
     };
   }
   const naar = Math.max(checkpointOnder(k.hoogste), k.hoogte - TERUG_BIJ_FOUT);
-  return { ...k, hoogte: naar, fout: k.fout + 1, reeks: 0, laatste: { soort: 'val', van: k.hoogte, naar, nr, wortels: 0, goud } };
+  // Tegen gokken: elke tweede fout kost een wortel (nooit onder 0).
+  const straf = (k.fout + 1) % 2 === 0 && k.munten > 0 ? 1 : 0;
+  return { ...k, hoogte: naar, munten: k.munten - straf, fout: k.fout + 1, reeks: 0, laatste: { soort: 'val', van: k.hoogte, naar, nr, wortels: -straf, goud } };
 }
 
 /** Een aankoop (of iets dat je al hebt opnieuw aandoen): null als het niet kan. */
@@ -254,7 +257,7 @@ export function kwadraatBeoordelingen(vragen: readonly Vraag[], antwoorden: read
       if (a.vraagNr < ACTIE_BASIS) {
         let juist = a.juist;
         if (juist === null) {
-          const v = vragen[vraagIndex(spelerId, a.vraagNr, vragen.length)];
+          const v = vragen[kwadraatVraag(spelerId, a.vraagNr, vragen)];
           juist = !!v && automatischJuist(v, a.antwoord);
           items.push({ id: a.id, juist, punten: juist ? 1 : 0, beloning: !juist && v ? JSON.stringify({ j: oplossingVan(v).antwoord }) : null });
         }
@@ -268,6 +271,37 @@ export function kwadraatBeoordelingen(vragen: readonly Vraag[], antwoorden: read
     }
   }
   return items;
+}
+
+/** Zoveel vragen eerst uit de gemakkelijkste (de laagste punten; zo nodig ook het level erboven). */
+export const MAKKELIJK_EERST = 10;
+const volgordes = new Map<string, number[]>();
+
+/**
+ * Welke vraag een leerling krijgt als vraag nr (per leerling een eigen willekeurige volgorde, zoals in
+ * de andere spellen), maar de eerste MAKKELIJK_EERST vragen zijn de gemakkelijkste: de laagste punten
+ * (bv. 100), en als die niet volstaan ook het volgende level (200). Na alle vragen gewoon opnieuw.
+ */
+export function kwadraatVraag(spelerId: string, nr: number, vragen: readonly { punten: number }[]): number {
+  const n = vragen.length;
+  if (nr >= n || n <= 1) return vraagIndex(spelerId, nr, n);
+  const punten = vragen.map((v) => v.punten);
+  const sleutel = `${spelerId}:${punten.join(',')}`;
+  let volgorde = volgordes.get(sleutel);
+  if (!volgorde) {
+    const basis = Array.from({ length: n }, (_, i) => vraagIndex(spelerId, i, n));
+    const levels = [...new Set(punten)].sort((a, b) => a - b);
+    let grens = levels[0];
+    for (const l of levels) {
+      grens = l;
+      if (punten.filter((p) => p <= l).length >= MAKKELIJK_EERST) break;
+    }
+    const eerst = basis.filter((i) => punten[i] <= grens).slice(0, MAKKELIJK_EERST);
+    volgorde = [...eerst, ...basis.filter((i) => !eerst.includes(i))];
+    if (volgordes.size > 2000) volgordes.clear();
+    volgordes.set(sleutel, volgorde);
+  }
+  return volgorde[nr];
 }
 
 /** Score in de resultaten: juist min 1 per 2 foute antwoorden (tegen gokken). */

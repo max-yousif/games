@@ -3,9 +3,9 @@ import { RichText } from '../components/RichText';
 import { tijdTekst } from '../lib/exportResults';
 import { speel } from '../lib/geluid';
 import { Blokje } from './Blokje';
-import { ACTIE_BASIS, vraagIndex } from './codekraker';
+import { ACTIE_BASIS } from './codekraker';
 import { Beantwoord, foutTekst } from './Invoer';
-import { basisUiterlijk, checkpointOnder, eindGoud, GELUID_EFFECT, goudNu, huidigNiveau, isCheckpoint, juistBij, klimmerUit, koopbaarVanaf, REEKS, titelVan, volgendCheckpoint, volgendNiveau, zichtbaarVoor, type Plek } from './kwadratentoren';
+import { basisUiterlijk, checkpointOnder, eindGoud, kwadraatVraag, GELUID_EFFECT, goudNu, huidigNiveau, isCheckpoint, juistBij, klimmerUit, koopbaarVanaf, REEKS, titelVan, volgendCheckpoint, volgendNiveau, zichtbaarVoor, type Plek } from './kwadratentoren';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 
 // Het horloge staat bij de accessoires, maar kan samen met een voorwerp in de hand.
@@ -90,7 +90,7 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
   const nr = laatste ? laatste.vraagNr + 1 : 0;
   const wacht = laatste?.juist === null;
   const vragen = sessie.vragen ?? [];
-  const v = vragen.length ? vragen[vraagIndex(spelerId ?? '', nr, vragen.length)] : null;
+  const v = vragen.length ? vragen[kwadraatVraag(spelerId ?? '', nr, vragen)] : null;
   const acties = eigen.filter((a) => a.vraagNr >= ACTIE_BASIS);
   const koopBezig = acties.some((a) => a.juist === null);
   const verstreken = sessie.vraagStart ? Math.max(0, nu - new Date(sessie.vraagStart).getTime()) : 0;
@@ -152,6 +152,7 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
               : k.laatste.naar === k.laatste.van
                 ? `✗ Fout, maar je checkpoint houdt je op platform ${k.laatste.naar}.`
                 : `✗ Fout: je valt naar platform ${k.laatste.naar}.`}
+            {!laatste.juist && k.laatste.wortels < 0 && ' −1 wortel (elke 2de fout).'}
             {juistWas && (
               <span className="font-normal">
                 {' '}

@@ -7,9 +7,9 @@ import { speel, useMuziek } from '../lib/geluid';
 import { beeindig } from '../lib/session';
 import type { Sessie, Vraag } from '../lib/types';
 import { Blokje } from './Blokje';
-import { ACTIE_BASIS, vraagIndex } from './codekraker';
+import { ACTIE_BASIS } from './codekraker';
 import { backend } from './config';
-import { basisUiterlijk, eindGoud, metStrafpunten, scoreVan, GELUID_EFFECT, GOUD_MS, goudNu, isCheckpoint, itemVan, klimmerUit, kwadraatBeoordelingen, rangschik, REEKS, titelVan, volgendCheckpoint, type Klimmer } from './kwadratentoren';
+import { basisUiterlijk, eindGoud, kwadraatVraag, metStrafpunten, scoreVan, GELUID_EFFECT, GOUD_MS, goudNu, isCheckpoint, itemVan, klimmerUit, kwadraatBeoordelingen, rangschik, REEKS, titelVan, volgendCheckpoint, type Klimmer } from './kwadratentoren';
 import { Wachtruimte } from './LiveHost';
 import { beurtenGelijk, schermNaam, synchroniseer } from './logic';
 import { ReactiesOpBord } from './Reacties';
@@ -167,7 +167,7 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   const sessieRef = useRef(sessie);
   sessieRef.current = sessie;
   // Elke tweede fout van een leerling kost 1 punt in de resultaten (tegen gokken).
-  const alsBeurten = (l: readonly LiveAntwoord[]) => metStrafpunten(l.filter((a) => a.vraagNr < ACTIE_BASIS && a.juist !== null)).map((a) => ({ ...a, vraagNr: vraagIndex(a.spelerId, a.vraagNr, vragen.length) }));
+  const alsBeurten = (l: readonly LiveAntwoord[]) => metStrafpunten(l.filter((a) => a.vraagNr < ACTIE_BASIS && a.juist !== null)).map((a) => ({ ...a, vraagNr: kwadraatVraag(a.spelerId, a.vraagNr, vragen) }));
   // Hoogstens om de 10 s: het bewaren van de hele sessie wordt duur als er veel antwoorden zijn (op het einde alles).
   const recent = useRef({ spelers, bekend });
   recent.current = { spelers, bekend };
