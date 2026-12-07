@@ -200,10 +200,11 @@ describe('het spel verlaten', () => {
     expect(k.hoogte).toBe(0);
     expect(wegStraf(k).hoogte).toBe(0);
   });
-  it('wordt altijd aanvaard bij het nakijken en telt mee in de toestand', () => {
+  it('wordt niet automatisch nagekeken (de leerkracht beslist); enkel een bevestigde straf telt', () => {
     const a = (vraagNr: number, antwoord: string, tijdMs: number) => ({ id: `${vraagNr}`, sessieId: 's', spelerId: 'x', vraagNr, antwoord, juist: null, punten: 0, tijdMs, poging: 1, beloning: null }) as unknown as import('../src/live/types').LiveAntwoord;
     const b = kwadraatBeoordelingen([], [a(ACTIE_BASIS, WEG_ACTIE, 10)]);
-    expect(b).toEqual([{ id: `${ACTIE_BASIS}`, juist: true, punten: 0 }]);
+    expect(b).toEqual([]);
     expect(klimmerUit([{ ...a(ACTIE_BASIS, WEG_ACTIE, 10), juist: true }]).weg).toBe(1);
+    expect(klimmerUit([{ ...a(ACTIE_BASIS, WEG_ACTIE, 10), juist: false }]).weg).toBe(0);
   });
 });

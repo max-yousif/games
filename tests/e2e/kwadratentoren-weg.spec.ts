@@ -22,9 +22,19 @@ test('kwadratentoren: wie het spel langer dan 5 s verlaat, gaat 5 platformen ter
   await verlaat(anna, 2000);
   await expect(anna.locator('[data-weg]')).toHaveCount(0);
 
-  // Langer dan 5 s weg: de melding en 5 platformen terug (ook onder checkpoint 4).
+  // Langer dan 5 s weg: de melding, en op het bord de vraag aan de leerkracht. Geen straf: niets.
   await verlaat(anna, 6000);
-  await expect(anna.locator('[data-weg]')).toContainText('EY, TIS HIER TE DOEN!');
+  await expect(anna.locator('[data-weg]')).toContainText('De leerkracht beslist over je straf');
+  const beslis = page.locator('[data-weg-beslis]');
+  await expect(beslis).toContainText('Anna verliet het spel');
+  await beslis.getByRole('button', { name: 'Geen straf' }).click();
+  await expect(beslis).toHaveCount(0);
+  await anna.locator('[data-weg]').click();
+  await expect(anna.locator('[data-platform-nu]')).toHaveText('Platform 6');
+
+  // Opnieuw weg, nu met straf: 5 platformen terug (ook onder checkpoint 4).
+  await verlaat(anna, 6000);
+  await beslis.getByRole('button', { name: 'Straf geven' }).click();
   await expect(anna.locator('[data-weg]')).toContainText('−5');
   await expect(anna.locator('[data-platform-nu]')).toHaveText('Platform 1');
   await expect(page.locator('[data-nieuws]')).toContainText('Anna verliet het spel');

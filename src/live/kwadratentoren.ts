@@ -161,7 +161,7 @@ export interface KoopActie {
   soort: 'koop';
   item: string;
 }
-/** Het spel verlaten (ander tabblad of programma, langer dan 5 s): WEG_STRAF platformen terug. */
+/** Het spel verlaten (ander tabblad of programma, langer dan 5 s): WEG_STRAF platformen terug, als de leerkracht bevestigt. */
 export const WEG_STRAF = 5;
 export const WEG_ACTIE = JSON.stringify({ soort: 'weg' });
 export const isWeg = (tekst: string) => tekst === WEG_ACTIE;
@@ -275,8 +275,8 @@ export function kwadraatBeoordelingen(vragen: readonly Vraag[], antwoorden: read
         }
         k = klim(k, juist, a.vraagNr, isGoud(a.tijdMs, goud));
       } else if (isWeg(a.antwoord)) {
-        if (a.juist === null) items.push({ id: a.id, juist: true, punten: 0 });
-        k = wegStraf(k);
+        // De leerkracht beslist op het bord: enkel een bevestigde straf telt.
+        if (a.juist) k = wegStraf(k);
       } else {
         const actie = leesKoop(a.antwoord);
         const na = actie && (a.juist === null || a.juist) ? koop(k, actie.item) : null;

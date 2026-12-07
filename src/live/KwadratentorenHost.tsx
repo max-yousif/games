@@ -9,7 +9,7 @@ import type { Sessie, Vraag } from '../lib/types';
 import { Blokje } from './Blokje';
 import { ACTIE_BASIS } from './codekraker';
 import { backend } from './config';
-import { basisUiterlijk, WEG_STRAF, eindGoud, kwadraatVraag, metStrafpunten, scoreVan, GELUID_EFFECT, GOUD_MS, goudNu, isCheckpoint, itemVan, klimmerUit, kwadraatBeoordelingen, rangschik, REEKS, titelVan, volgendCheckpoint, type Klimmer } from './kwadratentoren';
+import { basisUiterlijk, isWeg, WEG_STRAF, eindGoud, kwadraatVraag, metStrafpunten, scoreVan, GELUID_EFFECT, GOUD_MS, goudNu, isCheckpoint, itemVan, klimmerUit, kwadraatBeoordelingen, rangschik, REEKS, titelVan, volgendCheckpoint, type Klimmer } from './kwadratentoren';
 import { Wachtruimte } from './LiveHost';
 import { beurtenGelijk, schermNaam, synchroniseer } from './logic';
 import { ReactiesOpBord } from './Reacties';
@@ -224,6 +224,15 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
     vorigeStatus.current = server?.status;
   }, [server?.status]);
 
+  // Wie het spel verliet: de leerkracht beslist (−WEG_STRAF platformen of geen straf).
+  const wegOpen = bekend.filter((a) => a.juist === null && isWeg(a.antwoord)).sort((a, b) => a.tijdMs - b.tijdMs);
+  const beslisWeg = (a: LiveAntwoord, straffen: boolean) =>
+    actie(async () => {
+      const b: Beoordeling = { id: a.id, juist: straffen, punten: 0 };
+      await be.beoordeel(live.sessieId, [b]);
+      beslist.current.set(a.id, b);
+    });
+
   async function actie(f: () => Promise<void>) {
     setBezig(true);
     setFout(null);
@@ -291,6 +300,25 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
 
       {server.status === 'bezig' && (
         <div className="flex min-h-0 flex-1 flex-col gap-3">
+          {wegOpen.map((a) => {
+            const p = lijst.find((x) => x.id === a.spelerId);
+            if (!p) return null;
+            return (
+              <div key={a.id} className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-red-500 bg-red-50 px-4 py-2 text-red-900" data-weg-beslis>
+                <span className="text-lg">
+                  🙈 <strong>{p.naam}</strong> verliet het spel{p.k.weg > 0 ? ` (al ${p.k.weg}× gestraft)` : ''}. Straf: −{WEG_STRAF} platformen?
+                </span>
+                <span className="ml-auto flex gap-2">
+                  <Button variant="primary" disabled={bezig} onClick={() => void beslisWeg(a, true)}>
+                    Straf geven
+                  </Button>
+                  <Button disabled={bezig} onClick={() => void beslisWeg(a, false)}>
+                    Geen straf
+                  </Button>
+                </span>
+              </div>
+            );
+          })}
           <div className="flex flex-wrap items-center gap-4">
             <span className={`rounded-2xl px-5 py-2 font-mono text-4xl font-bold ${resterend !== null && resterend < 60000 ? 'bg-red-100 text-red-700' : 'bg-surface'}`}>
               ⏱ {tijdTekst(resterend !== null ? Math.max(0, resterend) : verstreken)}

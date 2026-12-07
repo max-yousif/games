@@ -6,7 +6,7 @@ import { Blokje } from './Blokje';
 import { ACTIE_BASIS } from './codekraker';
 import { useVolledigScherm, useWeg, WegScherm } from './WegControle';
 import { Beantwoord, foutTekst } from './Invoer';
-import { basisUiterlijk, checkpointOnder, eindGoud, WEG_ACTIE, WEG_STRAF, kwadraatVraag, GELUID_EFFECT, goudNu, huidigNiveau, isCheckpoint, juistBij, klimmerUit, koopbaarVanaf, REEKS, titelVan, volgendCheckpoint, volgendNiveau, zichtbaarVoor, type Plek } from './kwadratentoren';
+import { basisUiterlijk, checkpointOnder, eindGoud, isWeg, WEG_ACTIE, WEG_STRAF, kwadraatVraag, GELUID_EFFECT, goudNu, huidigNiveau, isCheckpoint, juistBij, klimmerUit, koopbaarVanaf, REEKS, titelVan, volgendCheckpoint, volgendNiveau, zichtbaarVoor, type Plek } from './kwadratentoren';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 
 // Het horloge staat bij de accessoires, maar kan samen met een voorwerp in de hand.
@@ -46,10 +46,20 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
   const uiterlijk = basisUiterlijk(spelerId ?? '');
   const plaats = sessie.stand.findIndex((r) => r.id === spelerId) + 1;
 
-  // Tijdens het spel: volledig scherm (bij de eerste klik, en opnieuw als het afgesloten werd) en
-  // wie langer dan WEG_MS in een ander tabblad of programma zit, gaat WEG_STRAF platformen terug.
+  // Tijdens het spel: volledig scherm (bij de eerste klik, en opnieuw als het afgesloten werd). Wie
+  // langer dan 5 s in een ander tabblad of programma zit, gaat WEG_STRAF platformen terug als de
+  // leerkracht het op het bord bevestigt.
   const bezig = sessie.status === 'bezig';
   const [wegTot, setWegTot] = useState(0);
+  const [wegStrafTot, setWegStrafTot] = useState(0);
+  const vorigWeg = useRef(k.weg);
+  useEffect(() => {
+    if (k.weg > vorigWeg.current) {
+      setWegTot(0);
+      setWegStrafTot(Date.now() + 4000);
+    }
+    vorigWeg.current = k.weg;
+  }, [k.weg]);
   const eigenRef = useRef(eigen);
   eigenRef.current = eigen;
   useVolledigScherm(bezig);
@@ -107,7 +117,8 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
   const vragen = sessie.vragen ?? [];
   const v = vragen.length ? vragen[kwadraatVraag(spelerId ?? '', nr, vragen)] : null;
   const acties = eigen.filter((a) => a.vraagNr >= ACTIE_BASIS);
-  const koopBezig = acties.some((a) => a.juist === null);
+  // Het verlaten van het spel beslist de leerkracht: daar hoeft de winkel niet op te wachten.
+  const koopBezig = acties.some((a) => a.juist === null && !isWeg(a.antwoord));
   const verstreken = sessie.vraagStart ? Math.max(0, nu - new Date(sessie.vraagStart).getTime()) : 0;
   const resterend = sessie.timer ? Math.max(0, sessie.timer * 1000 - verstreken) : null;
   const juistWas = laatste && laatste.juist === false ? juistBij(laatste) : null;
@@ -131,7 +142,12 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
   return (
     <div className="breed grid items-start gap-4 lg:grid-cols-[14rem_minmax(0,1fr)_17rem]">
       {nu < wegTot && (
-        <WegScherm straf={`−${WEG_STRAF}`} onSluit={() => setWegTot(0)}>
+        <WegScherm straf="🙈" onSluit={() => setWegTot(0)}>
+          <span className="text-2xl font-semibold">De leerkracht beslist over je straf.</span>
+        </WegScherm>
+      )}
+      {nu < wegStrafTot && (
+        <WegScherm straf={`−${WEG_STRAF}`} onSluit={() => setWegStrafTot(0)}>
           <span className="text-2xl font-semibold">platformen omdat je het spel verliet</span>
         </WegScherm>
       )}
