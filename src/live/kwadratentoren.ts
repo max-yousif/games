@@ -161,6 +161,14 @@ export interface KoopActie {
   soort: 'koop';
   item: string;
 }
+/** Het spel verlaten (ander tabblad of programma) langer dan WEG_MS: WEG_STRAF platformen terug. */
+export const WEG_MS = 5000;
+export const WEG_STRAF = 5;
+export const WEG_ACTIE = JSON.stringify({ soort: 'weg' });
+export const isWeg = (tekst: string) => tekst === WEG_ACTIE;
+/** De straf voor het verlaten: WEG_STRAF platformen terug (ook onder het checkpoint) en de reeks kwijt. */
+export const wegStraf = (k: Klimmer): Klimmer => ({ ...k, hoogte: Math.max(0, k.hoogte - WEG_STRAF), reeks: 0, weg: k.weg + 1 });
+
 export function leesKoop(tekst: string): KoopActie | null {
   try {
     const a = JSON.parse(tekst) as KoopActie;
@@ -182,11 +190,13 @@ export interface Klimmer {
   /** Juiste antwoorden op rij (een fout zet ze op nul) en de langste reeks. */
   reeks: number;
   besteReeks: number;
+  /** Hoe vaak de leerling het spel verliet (langer dan WEG_MS in een ander tabblad of programma). */
+  weg: number;
   /** Laatste gebeurtenis (voor de animatie en de melding): ook hoeveel wortels het opleverde. */
   laatste?: { soort: 'sprong' | 'val' | 'checkpoint'; van: number; naar: number; nr: number; wortels: number; goud: boolean };
 }
 
-export const nieuweKlimmer = (): Klimmer => ({ hoogte: 0, hoogste: 0, munten: 0, juist: 0, fout: 0, bezit: [], draagt: {}, reeks: 0, besteReeks: 0 });
+export const nieuweKlimmer = (): Klimmer => ({ hoogte: 0, hoogste: 0, munten: 0, juist: 0, fout: 0, bezit: [], draagt: {}, reeks: 0, besteReeks: 0, weg: 0 });
 
 /**
  * Een vraag beantwoord: de nieuwe toestand. Juist: een platform hoger, 1 wortel, +1 bij een reeks
@@ -210,7 +220,9 @@ export function klim(k: Klimmer, juist: boolean, nr = 0, goud = false): Klimmer 
       laatste: { soort: nieuwCheckpoint ? 'checkpoint' : 'sprong', van: k.hoogte, naar, nr, wortels, goud },
     };
   }
-  const naar = Math.max(checkpointOnder(k.hoogste), k.hoogte - TERUG_BIJ_FOUT);
+  // Niet onder het checkpoint (wie er door een straf al onder staat, valt gewoon verder).
+  const bodem = checkpointOnder(k.hoogste);
+  const naar = k.hoogte < bodem ? Math.max(0, k.hoogte - TERUG_BIJ_FOUT) : Math.max(bodem, k.hoogte - TERUG_BIJ_FOUT);
   // Tegen gokken: elke tweede fout kost een wortel (nooit onder 0).
   const straf = (k.fout + 1) % 2 === 0 && k.munten > 0 ? 1 : 0;
   return { ...k, hoogte: naar, munten: k.munten - straf, fout: k.fout + 1, reeks: 0, laatste: { soort: 'val', van: k.hoogte, naar, nr, wortels: -straf, goud } };
@@ -231,6 +243,7 @@ export function klimmerUit(antwoorden: readonly LiveAntwoord[], goud: readonly [
   for (const a of [...antwoorden].filter((x) => x.juist !== null).sort((x, y) => x.tijdMs - y.tijdMs || x.vraagNr - y.vraagNr)) {
     if (a.vraagNr < ACTIE_BASIS) k = klim(k, !!a.juist, a.vraagNr, isGoud(a.tijdMs, goud));
     else if (a.juist) {
+      if (isWeg(a.antwoord)) k = wegStraf(k);
       const actie = leesKoop(a.antwoord);
       if (actie) k = koop(k, actie.item) ?? k;
     }
@@ -262,6 +275,9 @@ export function kwadraatBeoordelingen(vragen: readonly Vraag[], antwoorden: read
           items.push({ id: a.id, juist, punten: juist ? 1 : 0, beloning: !juist && v ? JSON.stringify({ j: oplossingVan(v).antwoord }) : null });
         }
         k = klim(k, juist, a.vraagNr, isGoud(a.tijdMs, goud));
+      } else if (isWeg(a.antwoord)) {
+        if (a.juist === null) items.push({ id: a.id, juist: true, punten: 0 });
+        k = wegStraf(k);
       } else {
         const actie = leesKoop(a.antwoord);
         const na = actie && (a.juist === null || a.juist) ? koop(k, actie.item) : null;

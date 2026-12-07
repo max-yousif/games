@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Vraag } from '../src/lib/types';
 import { ACTIE_BASIS } from '../src/live/codekraker';
-import { checkpointOnder, eindGoud, kwadraatVraag, metStrafpunten, scoreVan, huidigNiveau, isGoud, juistBij, klim, klimmerUit, koop, kwadraatBeoordelingen, nieuweKlimmer, rangschik, volgendCheckpoint, volgendNiveau, WINKEL, zichtbaarVoor, type Klimmer } from '../src/live/kwadratentoren';
+import { checkpointOnder, eindGoud, kwadraatVraag, WEG_ACTIE, wegStraf, metStrafpunten, scoreVan, huidigNiveau, isGoud, juistBij, klim, klimmerUit, koop, kwadraatBeoordelingen, nieuweKlimmer, rangschik, volgendCheckpoint, volgendNiveau, WINKEL, zichtbaarVoor, type Klimmer } from '../src/live/kwadratentoren';
 import type { LiveAntwoord } from '../src/live/types';
 
 const vraag = (id: string): Vraag => ({ id, categorie: '', punten: 100, type: 'open', tekst: id, antwoord: 'Vier', opties: [], juisteOptie: 0, uitleg: '' });
@@ -183,5 +183,27 @@ describe('wortels tegen gokken', () => {
     let leeg = nieuweKlimmer();
     leeg = klim(klim(leeg, false), false);
     expect(leeg.munten).toBe(0);
+  });
+});
+
+describe('het spel verlaten', () => {
+  it('5 platformen terug, ook onder het checkpoint; daarna valt een fout gewoon verder', () => {
+    let k = nieuweKlimmer();
+    for (let i = 0; i < 6; i++) k = klim(k, true);
+    expect(k.hoogte).toBe(6);
+    k = wegStraf(k);
+    expect(k.hoogte).toBe(1);
+    expect(k.weg).toBe(1);
+    expect(k.reeks).toBe(0);
+    // Onder checkpoint 4: een fout brengt je niet terug naar boven.
+    k = klim(k, false);
+    expect(k.hoogte).toBe(0);
+    expect(wegStraf(k).hoogte).toBe(0);
+  });
+  it('wordt altijd aanvaard bij het nakijken en telt mee in de toestand', () => {
+    const a = (vraagNr: number, antwoord: string, tijdMs: number) => ({ id: `${vraagNr}`, sessieId: 's', spelerId: 'x', vraagNr, antwoord, juist: null, punten: 0, tijdMs, poging: 1, beloning: null }) as unknown as import('../src/live/types').LiveAntwoord;
+    const b = kwadraatBeoordelingen([], [a(ACTIE_BASIS, WEG_ACTIE, 10)]);
+    expect(b).toEqual([{ id: `${ACTIE_BASIS}`, juist: true, punten: 0 }]);
+    expect(klimmerUit([{ ...a(ACTIE_BASIS, WEG_ACTIE, 10), juist: true }]).weg).toBe(1);
   });
 });

@@ -9,7 +9,7 @@ import type { Sessie, Vraag } from '../lib/types';
 import { Blokje } from './Blokje';
 import { ACTIE_BASIS } from './codekraker';
 import { backend } from './config';
-import { basisUiterlijk, eindGoud, kwadraatVraag, metStrafpunten, scoreVan, GELUID_EFFECT, GOUD_MS, goudNu, isCheckpoint, itemVan, klimmerUit, kwadraatBeoordelingen, rangschik, REEKS, titelVan, volgendCheckpoint, type Klimmer } from './kwadratentoren';
+import { basisUiterlijk, WEG_STRAF, eindGoud, kwadraatVraag, metStrafpunten, scoreVan, GELUID_EFFECT, GOUD_MS, goudNu, isCheckpoint, itemVan, klimmerUit, kwadraatBeoordelingen, rangschik, REEKS, titelVan, volgendCheckpoint, type Klimmer } from './kwadratentoren';
 import { Wachtruimte } from './LiveHost';
 import { beurtenGelijk, schermNaam, synchroniseer } from './logic';
 import { ReactiesOpBord } from './Reacties';
@@ -130,7 +130,7 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   // daar betalen ze voor), anders een muntje. Plus het nieuws: checkpoints, reeksen en aankopen.
   const [dansers, setDansers] = useState<Record<string, number>>({});
   const [nieuws, setNieuws] = useState<{ id: number; tekst: string }[]>([]);
-  const vorigeStaat = useRef<Record<string, { cp: number; reeks: number; bezit: number }>>({});
+  const vorigeStaat = useRef<Record<string, { cp: number; reeks: number; bezit: number; weg: number }>>({});
   const nieuwsNr = useRef(0);
   useEffect(() => {
     const dans: Record<string, number> = {};
@@ -140,7 +140,7 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
     for (const p of lijst) {
       const cp = Math.floor(Math.sqrt(p.k.hoogste));
       const oud = vorigeStaat.current[p.id];
-      vorigeStaat.current[p.id] = { cp, reeks: p.k.reeks, bezit: p.k.bezit.length };
+      vorigeStaat.current[p.id] = { cp, reeks: p.k.reeks, bezit: p.k.bezit.length, weg: p.k.weg };
       if (!oud) continue;
       if (cp > oud.cp) {
         berichten.push(`🚩 ${p.naam} haalde checkpoint ${cp * cp} = ${cp}²!`);
@@ -149,6 +149,7 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
         if (effect) speel(effect);
         else muntje = true;
       }
+      if (p.k.weg > oud.weg) berichten.push(`🙈 ${p.naam} verliet het spel: −${WEG_STRAF} platformen`);
       if (p.k.reeks > oud.reeks && p.k.reeks >= REEKS && p.k.reeks % 5 === 0) berichten.push(`🔥 ${p.naam}: ${p.k.reeks} juist op rij!`);
       if (p.k.bezit.length > oud.bezit) {
         const item = itemVan(p.k.bezit.at(-1)!);
@@ -387,6 +388,7 @@ function Poppetje({ p, grootte, dans }: { p: Speler; grootte: number; dans?: str
       <Blokje huid={p.huid} shirt={p.shirt} draagt={p.k.draagt} hoogte={grootte} titel={p.naam} dans={dans} />
       <span className="-mt-1 max-w-full truncate rounded bg-black/75 px-1 text-[11px] leading-4 font-bold text-white">
         {p.k.reeks >= REEKS && '🔥'}
+        {p.k.weg > 0 && `🙈${p.k.weg} `}
         {p.naam}
       </span>
     </span>
