@@ -5,12 +5,13 @@ import { exporteerSessie, tijdTekst } from '../lib/exportResults';
 import { speel, useMuziek } from '../lib/geluid';
 import { beeindig, korteNaamVan, resultatenPerLeerling } from '../lib/session';
 import type { Sessie, Vraag } from '../lib/types';
-import { codekrakerBeoordelingen, codekrakerStand, codekrakerToestand, isActie, vraagIndex, type Toestand } from './codekraker';
+import { codekrakerBeoordelingen, codekrakerStand, codekrakerToestand, isActie, isWegActie, vraagIndex, wegStraf, type Toestand } from './codekraker';
 import { ReactiesOpBord } from './Reacties';
 import { backend } from './config';
 import { Wachtruimte } from './LiveHost';
 import { beurtenGelijk, leerlingenVan, synchroniseer } from './logic';
 import { LiveFout, type Beoordeling, type LiveAntwoord, type LiveSessie, type LiveSpeler, type StandRij } from './types';
+import { schermNaam } from './logic';
 import { bevestig } from '../lib/bevestig';
 
 const fmt = (n: number) => n.toLocaleString('nl-BE');
@@ -90,6 +91,13 @@ function CodekrakerActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
       }
     })();
   }, [antwoorden, vragen, be, live.sessieId, live.hacken, spelers, ronde]);
+
+  // Wie het spel verliet: de leerkracht beslist (straf = munten naar de laatsten, of geen straf).
+  const wegOpen = antwoorden.filter((a) => a.juist === null && isWegActie(a) && toestand.spelers.has(a.spelerId)).sort((a, b) => a.tijdMs - b.tijdMs);
+  async function beslisWeg(a: LiveAntwoord, straffen: boolean) {
+    const b = straffen ? wegStraf(toestand, a.spelerId) : null;
+    await actie(() => be.beoordeel(live.sessieId, [{ id: a.id, juist: straffen, punten: 0, beloning: b ? JSON.stringify(b) : null }]));
+  }
 
   // Stand opnieuw doorsturen als een firewall afloopt of iemand aansluit.
   const verstrekenRef = useRef(verstreken);
@@ -213,6 +221,27 @@ function CodekrakerActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
               ⏹ Beëindigen
             </Button>
           </div>
+          {wegOpen.map((a) => {
+            const p = toestand.spelers.get(a.spelerId)!;
+            const b = wegStraf(toestand, a.spelerId);
+            const naar = b.naar.map((n) => toestand.spelers.get(n.id)?.speler).filter((x): x is LiveSpeler => !!x).map(schermNaam);
+            return (
+              <div key={a.id} className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-red-500 bg-red-50 px-4 py-3 text-red-900" data-weg-beslis>
+                <span className="text-lg">
+                  🙈 <strong>{schermNaam(p.speler)}</strong> verliet het spel{p.wegStraffen > 0 ? ` (al ${p.wegStraffen}× gestraft)` : ''}. Straf: {b.procent}% = {b.straf.toLocaleString('nl-BE')} munten
+                  {naar.length > 0 && <> naar {naar.join(', ')}</>}?
+                </span>
+                <span className="ml-auto flex gap-2">
+                  <Button variant="primary" disabled={bezig} onClick={() => void beslisWeg(a, true)}>
+                    Straf geven
+                  </Button>
+                  <Button disabled={bezig} onClick={() => void beslisWeg(a, false)}>
+                    Geen straf
+                  </Button>
+                </span>
+              </div>
+            );
+          })}
           <div className="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
             <Ranglijst stand={stand} />
             <div className="rounded-2xl bg-gray-900 p-5 text-white shadow-sm">

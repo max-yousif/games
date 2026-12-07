@@ -4,6 +4,8 @@ import {
   codekrakerBeoordelingen,
   codekrakerStand,
   codekrakerToestand,
+  isWegActie,
+  wegStraf,
   leesBeloning,
   rolKist,
   vraagIndex,
@@ -205,5 +207,42 @@ describe('codekraker', () => {
     veel.forEach((s) => (t.spelers.get(s.id)!.munten = 0));
     t.spelers.get('P8')!.munten = 5000;
     expect(kiesKandidaten(t, t.spelers.get('P8')!, 0, () => 0)).toBeNull();
+  });
+});
+
+describe('het spel verlaten (Codekraker)', () => {
+  const vijf: LiveSpeler[] = ['A', 'B', 'C', 'D', 'E'].map((id) => ({ id, naam: id, bijnaam: null, verbonden: true }));
+  // Munten geven met een (nagekeken) kistje.
+  const kist = (id: string, bedrag: number, tijdMs: number): LiveAntwoord => ({
+    ...ant(id, ACTIE_BASIS + tijdMs, JSON.stringify({ soort: 'kist', vraag: 0, keuze: 0 }), tijdMs),
+    juist: true,
+    beloning: JSON.stringify({ uitkomst: 'munten', bedrag }),
+  });
+  const basis = [kist('A', 10_000, 1), kist('B', 5000, 2), kist('C', 3000, 3), kist('D', 1000, 4), kist('E', 0, 5)];
+
+  it('wordt niet automatisch nagekeken: de leerkracht beslist', () => {
+    const weg = ant('A', ACTIE_BASIS + 99, JSON.stringify({ soort: 'weg' }), 10);
+    expect(isWegActie(weg)).toBe(true);
+    expect(codekrakerBeoordelingen(vragen, { hacken: true }, vijf, [...basis, weg])).toEqual([]);
+  });
+
+  it('10 % de eerste keer, gelijk verdeeld onder de 3 laatsten; daarna 20 %', () => {
+    const t = codekrakerToestand(vijf, basis);
+    const b = wegStraf(t, 'A');
+    expect(b.procent).toBe(10);
+    expect(b.straf).toBe(1000);
+    expect(b.naar.map((n) => n.id)).toEqual(['E', 'D', 'C']);
+    expect(b.naar.reduce((s, n) => s + n.bedrag, 0)).toBe(1000);
+    // Bevestigd: de munten verschuiven, en de volgende keer is het meer.
+    const weg = { ...ant('A', ACTIE_BASIS + 99, JSON.stringify({ soort: 'weg' }), 10), juist: true, beloning: JSON.stringify(b) };
+    const na = codekrakerToestand(vijf, [...basis, weg]);
+    expect(na.spelers.get('A')!.munten).toBe(9000);
+    expect(na.spelers.get('E')!.munten).toBe(340);
+    expect(na.spelers.get('D')!.munten).toBe(1330);
+    expect(na.gebeurtenissen.at(-1)!.tekst).toMatch(/A verliet het spel/);
+    expect(wegStraf(na, 'A').procent).toBe(20);
+    // Geen straf (afgekeurd): niets verandert.
+    const geen = { ...weg, juist: false, beloning: null };
+    expect(codekrakerToestand(vijf, [...basis, geen]).spelers.get('A')!.munten).toBe(10_000);
   });
 });

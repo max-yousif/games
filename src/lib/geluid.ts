@@ -145,6 +145,17 @@ function ruis(c: AudioContext, doel: AudioNode, start: number, duur: number, gai
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
+/** Een alarm (sirene), ook als de geluidseffecten uit staan: voor wie het spel te lang verlaat. */
+export function alarm() {
+  const c = audio();
+  if (!c) return;
+  const uit = c.createGain();
+  uit.gain.value = 0.6;
+  uit.connect(c.destination);
+  const t = c.currentTime + 0.01;
+  for (let i = 0; i < 4; i++) noot(c, uit, { freq: i % 2 ? 660 : 990, start: t + i * 0.22, duur: 0.2, type: 'square', gain: 0.35 });
+}
+
 /** Een geluidseffect afspelen (als effecten aan staan). */
 export function speel(effect: Effect) {
   if (!instellingen.effecten || instellingen.volume <= 0) return;

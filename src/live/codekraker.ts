@@ -56,7 +56,9 @@ export type Actie =
   | { soort: 'wachtwoord'; woord: string }
   | { soort: 'kist'; vraag: number; keuze: number }
   | { soort: 'doel'; kist: number; doel: string }
-  | { soort: 'raad'; doelActie: number; woord: string };
+  | { soort: 'raad'; doelActie: number; woord: string }
+  /** Het spel verlaten: de leerkracht beslist op het bord over de straf. */
+  | { soort: 'weg' };
 
 export type Uitkomst = 'munten' | 'x2' | 'x3' | 'firewall' | 'hack' | 'pech';
 
@@ -142,7 +144,7 @@ export function leesBeloning<T>(b: string | null): T | null {
 export interface Gebeurtenis {
   tijdMs: number;
   tekst: string;
-  soort: 'hack' | 'mislukt' | 'groot' | 'firewall' | 'pech';
+  soort: 'hack' | 'mislukt' | 'groot' | 'firewall' | 'pech' | 'weg';
 }
 
 export interface SpelerToestand {
@@ -163,6 +165,8 @@ export interface SpelerToestand {
   /** Doelwit-acties met wachtwoordopties die nog geraden moeten worden. */
   openDoelen: { nr: number; doel: string }[];
   melding: { tekst: string; tijdMs: number } | null;
+  /** Hoe vaak de leerling al gestraft werd voor het verlaten van het spel. */
+  wegStraffen: number;
 }
 
 export interface Toestand {
@@ -182,7 +186,7 @@ export function codekrakerToestand(spelers: readonly LiveSpeler[], antwoorden: r
     spelers: new Map(
       spelers.map((s) => [
         s.id,
-        { speler: s, munten: 0, juist: 0, fout: 0, wachtwoord: null, wachtwoordRonde: 0, firewallTot: 0, mult: 1, openKisten: [], hackKansen: [], openDoelen: [], melding: null },
+        { speler: s, munten: 0, juist: 0, fout: 0, wachtwoord: null, wachtwoordRonde: 0, firewallTot: 0, mult: 1, openKisten: [], hackKansen: [], openDoelen: [], melding: null, wegStraffen: 0 },
       ]),
     ),
     gebeurtenissen: [],
@@ -236,6 +240,20 @@ function pasToe(t: Toestand, a: LiveAntwoord) {
       }
       break;
     }
+    case 'weg': {
+      const b = leesBeloning<WegBeloning>(a.beloning);
+      if (!b) break;
+      p.wegStraffen++;
+      p.munten = Math.max(0, p.munten - b.straf);
+      for (const n of b.naar) {
+        const q = t.spelers.get(n.id);
+        if (q) q.munten += n.bedrag;
+      }
+      p.melding = { tekst: `🙈 Straf voor het verlaten van het spel: −${fmt(b.straf)} munten`, tijdMs: a.tijdMs };
+      const namen = b.naar.map((n) => naamVan(t, n.id)).join(', ');
+      t.gebeurtenissen.push({ tijdMs: a.tijdMs, soort: 'weg', tekst: `🙈 ${schermNaam(p.speler)} verliet het spel: −${fmt(b.straf)}${namen ? ` voor ${namen}` : ''}` });
+      break;
+    }
     case 'raad': {
       const b = leesBeloning<RaadBeloning>(a.beloning);
       p.openDoelen = p.openDoelen.filter((o) => o.nr !== actie.doelActie);
@@ -257,6 +275,32 @@ function pasToe(t: Toestand, a: LiveAntwoord) {
       break;
     }
   }
+}
+
+/** De straf voor het verlaten van het spel (door de leerkracht bevestigd): munten naar de laatsten. */
+export interface WegBeloning {
+  /** Percentage van de munten (10 % de eerste keer, telkens 10 % meer, hoogstens 50 %). */
+  procent: number;
+  straf: number;
+  naar: { id: string; bedrag: number }[];
+}
+
+export const isWegActie = (a: Pick<LiveAntwoord, 'vraagNr' | 'antwoord'>) => isActie(a.vraagNr) && leesActie(a.antwoord)?.soort === 'weg';
+
+/** Hoeveel munten naar wie, als de leerkracht de straf bevestigt: gelijk verdeeld onder de 3 laatsten. */
+export function wegStraf(t: Toestand, spelerId: string): WegBeloning {
+  const p = t.spelers.get(spelerId);
+  const procent = Math.min(50, 10 * ((p?.wegStraffen ?? 0) + 1));
+  const straf = p ? Math.round((p.munten * procent) / 100 / 10) * 10 : 0;
+  const laatsten = [...t.spelers.values()]
+    .filter((x) => x.speler.id !== spelerId)
+    .sort((a, b) => a.munten - b.munten || a.speler.id.localeCompare(b.speler.id))
+    .slice(0, 3);
+  if (!laatsten.length || straf === 0) return { procent, straf, naar: [] };
+  const deel = Math.floor(straf / laatsten.length / 10) * 10;
+  // Wat niet gelijk te verdelen is, gaat naar de allerlaatste.
+  const naar = laatsten.map((x, i) => ({ id: x.speler.id, bedrag: deel + (i === 0 ? straf - deel * laatsten.length : 0) }));
+  return { procent, straf, naar };
 }
 
 const MUNTEN = [1000, 2500, 5000, 10_000, 25_000];
@@ -329,7 +373,8 @@ export function codekrakerBeoordelingen(
   const beoordeeldeLijst = antwoorden.filter((a) => a.juist !== null);
   // Een leerling die net aansloot en nog niet in de lijst staat: later nakijken, niet afkeuren.
   const bekend = new Set(spelers.map((s) => s.id));
-  const open = antwoorden.filter((a) => a.juist === null && bekend.has(a.spelerId)).sort((a, b) => a.tijdMs - b.tijdMs || a.vraagNr - b.vraagNr);
+  // Het verlaten van het spel kijkt de leerkracht zelf na (op het bord).
+  const open = antwoorden.filter((a) => a.juist === null && bekend.has(a.spelerId) && !isWegActie(a)).sort((a, b) => a.tijdMs - b.tijdMs || a.vraagNr - b.vraagNr);
   const uit: Beoordeling[] = [];
   // Eén keer de toestand opbouwen en daarna elke beslissing erop toepassen (niet telkens alles
   // opnieuw: bij een lang spel zijn dat duizenden antwoorden).
@@ -374,6 +419,9 @@ function beslis(a: LiveAntwoord, t: Toestand, vragen: readonly Vraag[], inst: Co
       // De 3 woorden waaruit het doelwit koos: het echte wachtwoord en 2 andere.
       return beoordeeld(a, true, { doel: actie.doel, doelNaam, opties: schud(wachtwoordOpties(doel.speler.id, doel.wachtwoordRonde), rand) } satisfies DoelBeloning);
     }
+    case 'weg':
+      // Niet automatisch: de leerkracht beslist op het bord (komt hier normaal niet).
+      return beoordeeld(a, false, null);
     case 'raad': {
       const open = p.openDoelen.find((o) => o.nr === actie.doelActie);
       const doel = open && t.spelers.get(open.doel);

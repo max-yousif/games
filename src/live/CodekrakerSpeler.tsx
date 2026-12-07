@@ -8,6 +8,7 @@ import {
   leesBeloning,
   vraagIndex,
   volgendeActieNr,
+  isWegActie,
   wachtwoordOpties,
   type Actie,
   type DoelBeloning,
@@ -105,7 +106,9 @@ export function CodekrakerSpeler({
   }
 
   // Wat moet de leerling nu doen?
-  const wacht = eigen.some((a) => a.juist === null);
+  // Het verlaten van het spel beslist de leerkracht: daar hoeft de leerling niet op te wachten.
+  const open = eigen.filter((a) => a.juist === null && !isWegActie(a));
+  const wacht = open.length > 0;
   const acties = eigen.filter((a) => isActie(a.vraagNr) && a.juist).sort((a, b) => a.vraagNr - b.vraagNr);
   const laatsteActie = acties.at(-1);
   const laatsteSoort = laatsteActie ? leesActie(laatsteActie.antwoord) : null;
@@ -150,7 +153,7 @@ export function CodekrakerSpeler({
       </Kaart>
     );
   } else if (wacht) {
-    const sinds = Math.max(0, verstreken - Math.min(...eigen.filter((a) => a.juist === null).map((a) => a.tijdMs)));
+    const sinds = Math.max(0, verstreken - Math.min(...open.map((a) => a.tijdMs)));
     inhoud = (
       <Kaart titel="⏳ Even geduld…">
         Wordt nagekeken.

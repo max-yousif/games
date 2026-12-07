@@ -19,6 +19,7 @@ import { plaatsVan, schermNaam } from './logic';
 import { LiveFout, type LiveAntwoord, type LiveBackend, type LiveSessie, type LiveSpeler, type SessieInfo } from './types';
 import { ReactieKnoppen } from './Reacties';
 import { WegControle } from './WegControle';
+import { isWegActie, volgendeActieNr } from './codekraker';
 import { VerbindingsBolletje } from './VerbindingsBolletje';
 import { bevestig } from '../lib/bevestig';
 
@@ -131,7 +132,8 @@ const STIL_MS = 12_000;
 function useBordStil(antwoorden: LiveAntwoord[], actief: boolean): boolean {
   const gezien = useRef(new Map<string, number>());
   const [nu, setNu] = useState(() => Date.now());
-  const open = actief ? antwoorden.filter((a) => a.juist === null) : [];
+  // Het verlaten van het spel kijkt de leerkracht zelf na: daar hoeft niemand op te wachten.
+  const open = actief ? antwoorden.filter((a) => a.juist === null && !isWegActie(a)) : [];
   useEffect(() => {
     if (!open.length) return;
     const id = window.setInterval(() => setNu(Date.now()), 2000);
@@ -342,8 +344,8 @@ function Spel({ be, deelname, onWeg }: { be: LiveBackend; deelname: Deelname; on
   }
 
   // Spellen in eigen tempo: volledig scherm, en wie het spel verlaat, moet even wachten.
-  const weg = (spel: ReactNode) => (
-    <WegControle be={be} sessieId={deelname.sessieId} spelerId={ik?.id ?? null} naam={ik ? schermNaam(ik) : deelname.naam} actief={sessie.status === 'bezig'}>
+  const weg = (spel: ReactNode, opWeg?: () => void) => (
+    <WegControle be={be} sessieId={deelname.sessieId} spelerId={ik?.id ?? null} naam={ik ? schermNaam(ik) : deelname.naam} actief={sessie.status === 'bezig'} opWeg={opWeg}>
       {spel}
     </WegControle>
   );
@@ -356,7 +358,13 @@ function Spel({ be, deelname, onWeg }: { be: LiveBackend; deelname: Deelname; on
   if (sessie.modus === 'escape' && sessie.territorium) return metMelding(bordStil, weg(<TerritoriumSpeler be={be} sessie={sessie} antwoorden={antwoorden} spelerId={ik?.id ?? null} nieuwSpel={nieuwSpel} />));
   if (sessie.modus === 'escape' && sessie.cluedo) return metMelding(bordStil, weg((sessie.teamspel ? <TeamspelSpeler be={be} sessie={sessie} antwoorden={antwoorden} spelerId={ik?.id ?? null} spel={(a, id) => <CluedoSpeler be={be} sessie={sessie} antwoorden={a} spelerId={id} nieuwSpel={nieuwSpel} />} /> : <CluedoSpeler be={be} sessie={sessie} antwoorden={antwoorden} spelerId={ik?.id ?? null} nieuwSpel={nieuwSpel} />)));
   if (sessie.modus === 'escape' && sessie.kwadratentoren) return metMelding(bordStil, <KwadratentorenSpeler be={be} sessie={sessie} antwoorden={antwoorden} spelerId={ik?.id ?? null} nieuwSpel={nieuwSpel} />);
-  if (sessie.modus === 'escape' && sessie.codekraker) return metMelding(bordStil, weg(<CodekrakerSpeler be={be} sessie={sessie} antwoorden={antwoorden} spelerId={ik?.id ?? null} nieuwSpel={nieuwSpel} />));
+  if (sessie.modus === 'escape' && sessie.codekraker) return metMelding(
+      bordStil,
+      weg(<CodekrakerSpeler be={be} sessie={sessie} antwoorden={antwoorden} spelerId={ik?.id ?? null} nieuwSpel={nieuwSpel} />, () => {
+        // Munten kwijt, maar pas als de leerkracht het op het bord bevestigt.
+        if (ik) void be.antwoord(deelname.sessieId, volgendeActieNr(antwoorden.filter((x) => x.spelerId === ik.id)), JSON.stringify({ soort: 'weg' })).catch(() => undefined);
+      }),
+    );
   if (sessie.modus === 'escape' && sessie.raadsel) return metMelding(bordStil, weg((sessie.teamspel ? <TeamspelSpeler be={be} sessie={sessie} antwoorden={antwoorden} spelerId={ik?.id ?? null} spel={(a, id) => <WhodunitSpeler be={be} sessie={sessie} antwoorden={a} spelerId={id} nieuwSpel={nieuwSpel} />} /> : <WhodunitSpeler be={be} sessie={sessie} antwoorden={antwoorden} spelerId={ik?.id ?? null} nieuwSpel={nieuwSpel} />)));
   if (sessie.modus === 'escape') return metMelding(bordStil, weg((sessie.teamspel ? <TeamspelSpeler be={be} sessie={sessie} antwoorden={antwoorden} spelerId={ik?.id ?? null} spel={(a, id) => <EscapeSpeler be={be} sessie={sessie} antwoorden={a} spelerId={id} nieuwSpel={nieuwSpel} />} /> : <EscapeSpeler be={be} sessie={sessie} antwoorden={antwoorden} spelerId={ik?.id ?? null} nieuwSpel={nieuwSpel} />)));
 

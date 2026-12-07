@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { speel } from '../lib/geluid';
+import { alarm, speel } from '../lib/geluid';
 import type { LiveBackend } from './types';
 
 /** Langer dan dit in een ander tabblad of programma = het spel verlaten. */
@@ -21,18 +21,30 @@ export function useVolledigScherm(actief: boolean) {
   }, [actief]);
 }
 
-/** Roept opWeg op wanneer de leerling terugkomt na meer dan WEG_MS in een ander tabblad of programma. */
+/**
+ * Roept opWeg op wanneer de leerling terugkomt na meer dan WEG_MS in een ander tabblad of programma.
+ * Zolang de leerling te lang weg is, gaat op de laptop een alarm af.
+ */
 export function useWeg(actief: boolean, opWeg: () => void) {
   const opWegRef = useRef(opWeg);
   opWegRef.current = opWeg;
   useEffect(() => {
     if (!actief) return;
     let sinds: number | null = null;
+    let sirene: number | null = null;
+    const stilte = () => {
+      if (sirene !== null) window.clearInterval(sirene);
+      sirene = null;
+    };
     const weg = () => {
       sinds ??= Date.now();
+      sirene ??= window.setInterval(() => {
+        if (sinds !== null && Date.now() - sinds > WEG_MS) alarm();
+      }, 1000);
     };
     const terug = () => {
       if (document.visibilityState !== 'visible' || !document.hasFocus() || sinds === null) return;
+      stilte();
       const duur = Date.now() - sinds;
       sinds = null;
       if (duur > WEG_MS) opWegRef.current();
@@ -42,6 +54,7 @@ export function useWeg(actief: boolean, opWeg: () => void) {
     window.addEventListener('blur', weg);
     window.addEventListener('focus', terug);
     return () => {
+      stilte();
       document.removeEventListener('visibilitychange', zicht);
       window.removeEventListener('blur', weg);
       window.removeEventListener('focus', terug);
@@ -66,7 +79,25 @@ const sleutel = (sessieId: string, spelerId: string) => `games.v1.weg.${sessieId
  * Tijdens een spel in eigen tempo: volledig scherm, en wie langer dan WEG_MS het spel verlaat, moet
  * 30 seconden wachten (ook na herladen) en verschijnt op het bord.
  */
-export function WegControle({ be, sessieId, spelerId, naam, actief, children }: { be: LiveBackend; sessieId: string; spelerId: string | null; naam: string; actief: boolean; children: ReactNode }) {
+export function WegControle({
+  be,
+  sessieId,
+  spelerId,
+  naam,
+  actief,
+  opWeg,
+  children,
+}: {
+  be: LiveBackend;
+  sessieId: string;
+  spelerId: string | null;
+  naam: string;
+  actief: boolean;
+  /** Een eigen straf (bv. munten, na bevestiging door de leerkracht) in plaats van 30 s wachten. */
+  opWeg?: () => void;
+  children: ReactNode;
+}) {
+  const [melding, setMelding] = useState(0);
   const [tot, setTot] = useState(() => {
     try {
       return spelerId ? Number(localStorage.getItem(sleutel(sessieId, spelerId)) ?? 0) : 0;
@@ -84,6 +115,14 @@ export function WegControle({ be, sessieId, spelerId, naam, actief, children }: 
 
   useVolledigScherm(actief);
   useWeg(actief && !!spelerId, () => {
+    speel('fout');
+    void be.reageer(sessieId, { emoji: WEG_EMOJI, naam }).catch(() => undefined);
+    if (opWeg) {
+      opWeg();
+      setMelding(Date.now() + 5000);
+      setNu(Date.now());
+      return;
+    }
     const einde = Date.now() + WACHT_MS;
     setTot(einde);
     setNu(Date.now());
@@ -92,13 +131,22 @@ export function WegControle({ be, sessieId, spelerId, naam, actief, children }: 
     } catch {
       // niet onthouden: geldt tot de pagina herladen wordt
     }
-    speel('fout');
-    void be.reageer(sessieId, { emoji: WEG_EMOJI, naam }).catch(() => undefined);
   });
+  const toonMelding = nu < melding;
+  useEffect(() => {
+    if (!toonMelding) return;
+    const id = window.setTimeout(() => setNu(Date.now()), melding - Date.now() + 50);
+    return () => window.clearTimeout(id);
+  }, [toonMelding, melding]);
 
   return (
     <>
       <div inert={wacht}>{children}</div>
+      {toonMelding && (
+        <WegScherm straf="🙈" onSluit={() => setMelding(0)}>
+          <span className="text-2xl font-semibold">De leerkracht beslist over je straf.</span>
+        </WegScherm>
+      )}
       {wacht && (
         <WegScherm straf={`${Math.ceil((tot - nu) / 1000)} s`}>
           <span className="text-2xl font-semibold">wachten omdat je het spel verliet</span>
