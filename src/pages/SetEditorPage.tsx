@@ -379,6 +379,7 @@ function VraagEditor({
             </label>
             <textarea
               id={`${id}-tekst`}
+              placeholder={v.type === 'invullen' ? 'De afgeleide van $x^2$ is [[2x]].' : undefined}
               className={`${inputClass} min-h-24 font-mono`}
               rows={Math.min(12, Math.max(3, v.tekst.split('\n').length + 1))}
               value={v.tekst}

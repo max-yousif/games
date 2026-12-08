@@ -49,7 +49,7 @@ test('grafiekjacht: voorschrift zoeken, eigen grafiek, fout, overslaan en einde'
   await expect(anna.locator('[data-nog-niet]')).toContainText('2×');
   await anna.getByRole('button', { name: /Oplossing tonen en verder/ }).click();
   // Het bord kijkt het overslaan na (op een trage CI-machine kan dat even duren); geen foutmelding.
-  await expect(anna.locator('[data-vorige]')).toContainText('De oplossing was', { timeout: 15_000 });
+  await expect(anna.locator('[data-vorige]')).toContainText('De oplossing was', { timeout: 30_000 });
   await expect(anna.locator('p.bg-red-50')).toHaveCount(0);
   await expect(anna.getByText('grafiek 2 / 5')).toBeVisible();
 

@@ -84,7 +84,7 @@ export default function App() {
             <a
               key={m.label}
               href={href(m.route)}
-              className={`hidden rounded-lg px-3 py-2 text-sm font-medium sm:inline-block ${
+              className={`inline-block rounded-lg px-3 py-2 text-sm font-medium gsm:hidden ${
                 actief(m.route) ? 'bg-[var(--accent-soft)] text-[var(--accent-tekst)]' : 'text-slate-600 hover:bg-slate-100'
               }`}
             >
@@ -95,8 +95,8 @@ export default function App() {
           <ThemaKnop className={store.account.beschikbaar ? '' : 'ml-auto'} />
         </nav>
       </header>
-      {/* Op de gsm: het menu als vaste balk onderaan, met grote knoppen. */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-slate-200 bg-surface pb-[env(safe-area-inset-bottom)] sm:hidden" aria-label="Menu">
+      {/* Op de gsm (en tablet): het menu als vaste balk onderaan, met grote knoppen. */}
+      <nav className="fixed inset-x-0 bottom-0 z-30 hidden grid-cols-4 border-t border-slate-200 bg-surface pb-[env(safe-area-inset-bottom)] gsm:grid" aria-label="Menu">
         {MENU.map((m) => (
           <a
             key={m.label}
@@ -109,7 +109,7 @@ export default function App() {
           </a>
         ))}
       </nav>
-      <main className="mx-auto max-w-6xl px-4 pt-5 pb-28 sm:px-6 sm:py-8">
+      <main className="mx-auto max-w-6xl px-4 pt-5 pb-8 sm:px-6 sm:pt-8 gsm:pb-28">
         <Suspense fallback={laden}>
         {route.pagina === 'start' && <StartPage store={store} />}
         {route.pagina === 'sets' && <SetsPage store={store} />}

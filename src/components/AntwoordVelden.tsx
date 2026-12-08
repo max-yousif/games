@@ -1,6 +1,5 @@
 import type { Vraag } from '../lib/types';
-import { gatenVan, LETTERS, WAAR_ONWAAR } from '../lib/vraagtypes';
-import { GatSymbool } from './RichText';
+import { LETTERS, WAAR_ONWAAR } from '../lib/vraagtypes';
 import { Button, inputClass, labelClass } from './ui';
 
 type Wijzig = (f: (v: Vraag) => Vraag) => void;
@@ -83,28 +82,9 @@ export function AntwoordVelden({ vraag: v, onChange }: { vraag: Vraag; onChange:
       );
     case 'meerkeuze':
       return <MeerkeuzeVelden vraag={v} onChange={onChange} />;
-    case 'invullen': {
-      const gaten = gatenVan(v.tekst);
-      return (
-        <div className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
-          <p>
-            Zet in de vraag elk te vullen stuk tussen dubbele vierkante haken: <code>{'De afgeleide van $x^2$ is [[2x]].'}</code> Meerdere juiste antwoorden scheid je met{' '}
-            <code>|</code>, bv. <code>{'[[0,5|1/2]]'}</code>. Gaten mogen ook in Python-code staan, niet binnen een formule <code>$…$</code>.
-          </p>
-          {gaten.length > 0 && (
-            <ul className="mt-2 space-y-1">
-              {gaten.map((g, i) => (
-                <li key={i} className="flex items-center gap-2">
-                  <GatSymbool nr={i} />
-                  <span className="font-mono">{g.join('  of  ') || '(leeg)'}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="mt-2">Leerlingen zien elk gat als een gekleurd symbool (★, ●, ▲ …), niet als een cijfer.</p>
-        </div>
-      );
-    }
+    case 'invullen':
+      // De gaten staan in de tekst zelf ([[antwoord]]); het voorbeeld toont hoe leerlingen ze zien.
+      return null;
     case 'ordenen':
       return (
         <div>
