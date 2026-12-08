@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { AccountKnop } from './components/Account';
 import { ThemaKnop } from './components/ThemaKnop';
 import { StartPage } from './pages/StartPage';
@@ -25,6 +25,52 @@ const MENU: { route: Route; label: string; icoon: string }[] = [
   { route: { pagina: 'klassen' }, label: 'Klassen', icoon: '👥' },
   { route: { pagina: 'resultaten' }, label: 'Resultaten', icoon: '📊' },
 ];
+
+/** Lijnicoontjes voor het menu op de gsm (24 × 24). */
+const MENU_ICONEN: Record<string, ReactNode> = {
+  Spelen: <path d="M7 9.5v5M4.5 12h5M15.5 11h.01M18 13.5h.01M8.5 6h7a5.5 5.5 0 0 1 5.4 6.6l-.8 4.1a2.3 2.3 0 0 1-4 1L14.5 16h-5l-1.6 1.7a2.3 2.3 0 0 1-4-1l-.8-4.1A5.5 5.5 0 0 1 8.5 6Z" />,
+  Vragensets: (
+    <>
+      <path d="M6 3.5h9l3.5 3.5v13.5H6z" />
+      <path d="M14.5 3.5V7h4M9 11.5h6M9 15h6" />
+    </>
+  ),
+  Klassen: (
+    <>
+      <circle cx="9" cy="8.5" r="3.2" />
+      <path d="M3.5 19.5c.8-3.2 3-5 5.5-5s4.7 1.8 5.5 5M16 5.5a3 3 0 0 1 0 6M18 14.8c1.4.7 2.3 2.4 2.7 4.7" />
+    </>
+  ),
+  Resultaten: <path d="M4 20.5h16M7 17V11M12 17V6.5M17 17v-8" />,
+};
+
+/** Het menu op de gsm: de lens schuift mee naar de actieve tab (geen lens op een andere pagina). */
+function GlasMenu({ actief }: { actief: number }) {
+  const [klaar, setKlaar] = useState(false);
+  useEffect(() => {
+    // Pas na de eerste weergave animeren, anders schuift de lens bij het laden binnen.
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => setKlaar(true)));
+    return () => cancelAnimationFrame(id);
+  }, []);
+  return (
+    <nav
+      className={`glass-nav ${klaar ? 'is-ready' : ''}`}
+      aria-label="Menu"
+      data-active={actief < 0 ? 'none' : actief}
+      style={{ '--tabs': MENU.length, '--slot': Math.max(0, actief) } as CSSProperties}
+    >
+      <span className="glass-nav__lens" aria-hidden="true" />
+      {MENU.map((m, i) => (
+        <a key={m.label} href={href(m.route)} className="glass-nav__tab" aria-current={i === actief ? 'page' : undefined} onClick={() => navigator.vibrate?.(6)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            {MENU_ICONEN[m.label]}
+          </svg>
+          <span>{m.label}</span>
+        </a>
+      ))}
+    </nav>
+  );
+}
 
 export default function App() {
   const route = useRoute();
@@ -95,20 +141,8 @@ export default function App() {
           <ThemaKnop className={store.account.beschikbaar ? '' : 'ml-auto'} />
         </nav>
       </header>
-      {/* Op de gsm (en tablet): het menu als vaste balk onderaan, met grote knoppen. */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 hidden grid-cols-4 border-t border-slate-200 bg-surface pb-[env(safe-area-inset-bottom)] gsm:grid" aria-label="Menu">
-        {MENU.map((m) => (
-          <a
-            key={m.label}
-            href={href(m.route)}
-            className={`flex flex-col items-center gap-0.5 py-2 text-xs font-medium ${actief(m.route) ? 'text-[var(--accent-tekst)]' : 'text-slate-500'}`}
-            aria-current={actief(m.route) ? 'page' : undefined}
-          >
-            <span className={`rounded-full px-4 py-0.5 text-xl leading-7 ${actief(m.route) ? 'bg-[var(--accent-soft)]' : ''}`}>{m.icoon}</span>
-            {m.label}
-          </a>
-        ))}
-      </nav>
+      {/* Op de gsm (en tablet): het menu als zwevende glazen balk onderaan. */}
+      <GlasMenu actief={MENU.findIndex((m) => actief(m.route))} />
       <main className="mx-auto max-w-6xl px-4 pt-5 pb-8 sm:px-6 sm:pt-8 gsm:pb-28">
         <Suspense fallback={laden}>
         {route.pagina === 'start' && <StartPage store={store} />}
