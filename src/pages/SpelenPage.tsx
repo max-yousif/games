@@ -618,20 +618,20 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
           ].map((groep) => (
             <div key={groep.titel} className="mb-5 last:mb-0">
               <h3 className="mb-2 text-sm font-semibold tracking-wide text-slate-500 uppercase">{groep.titel}</h3>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3">
                 {SPELLEN.filter((s) => groep.types.includes(s.type)).map((s) => (
                   <button
                     key={s.type}
                     type="button"
                     aria-label={s.naam}
                     onClick={() => kiesSpel(s.type)}
-                    className={`rounded-xl border-2 p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md ${spel === s.type ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-slate-200 bg-surface hover:border-slate-300'}`}
+                    className={`rounded-xl border-2 p-3 text-left transition hover:-translate-y-0.5 hover:shadow-md sm:p-4 ${spel === s.type ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-slate-200 bg-surface hover:border-slate-300'}`}
                   >
-                    <div className="flex items-center gap-3">
-                      <span className="text-3xl">{s.icoon}</span>
-                      <span className="text-lg font-semibold">{s.naam}</span>
+                    <div className="flex items-center gap-2 sm:gap-3">
+                      <span className="text-2xl sm:text-3xl">{s.icoon}</span>
+                      <span className="leading-tight font-semibold sm:text-lg">{s.naam}</span>
                     </div>
-                    <div className="mt-1 text-sm text-slate-600">{s.tekst}</div>
+                    <div className="mt-1 text-xs text-slate-600 sm:text-sm">{s.tekst}</div>
                   </button>
                 ))}
               </div>
@@ -705,13 +705,13 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
                   className={`flex h-full w-full flex-col overflow-hidden rounded-xl border-2 text-left transition hover:-translate-y-0.5 hover:shadow-md disabled:opacity-50 ${gekozen ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-slate-200 bg-surface hover:border-slate-300'}`}
                 >
                   {s.cover ? (
-                    <img src={s.cover} alt="" className="aspect-[16/6] w-full object-cover" />
+                    <img src={s.cover} alt="" className="hidden aspect-[16/6] w-full object-cover sm:block" />
                   ) : (
-                    <div className="flex aspect-[16/6] w-full items-center justify-center bg-slate-100 text-4xl" aria-hidden>
+                    <div className="hidden aspect-[16/6] w-full items-center justify-center bg-slate-100 text-4xl sm:flex" aria-hidden>
                       {VAK_ICONEN[s.vak] ?? '📚'}
                     </div>
                   )}
-                  <div className="p-3">
+                  <div className="p-3 pr-20 sm:pr-3">
                     <div className="font-semibold">{s.titel}</div>
                     <div className="mt-1 text-sm text-slate-500">
                       {[s.leerjaar, vakkenVan(s).map((v) => VAK_LABELS[v]).join(', '), opgaven ? `${opgaven} opgaven` : `${n} vragen`].filter(Boolean).join(' · ')}

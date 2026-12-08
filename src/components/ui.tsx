@@ -26,7 +26,7 @@ export function useUitklap<T extends HTMLElement = HTMLDivElement>(open: boolean
 
 export function Section({ step, title, children, aside }: { step?: number; title: string; children: ReactNode; aside?: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-surface p-5 shadow-sm sm:p-6">
+    <section className="rounded-2xl border border-slate-200 bg-surface p-4 shadow-sm sm:p-6">
       <div className="mb-4 flex flex-wrap items-center gap-3">
         {step !== undefined && (
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-sm font-bold text-white">
@@ -118,14 +118,14 @@ export function FileButton({ accept, onFile, children, variant = 'secondary' }: 
 
 export function PageHeader({ title, children, back }: { title: string; children?: ReactNode; back?: { href: string; label: string } }) {
   return (
-    <div className="mb-6">
+    <div className="mb-4 sm:mb-6">
       {back && (
         <a href={back.href} className="mb-2 inline-block text-sm text-slate-500 hover:text-slate-800">
           ← {back.label}
         </a>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold">{title}</h1>
+        <h1 className="text-xl font-bold sm:text-2xl">{title}</h1>
         <div className="ml-auto flex flex-wrap gap-2">{children}</div>
       </div>
     </div>

@@ -51,6 +51,7 @@ export function SetsPage({ store }: { store: Store }) {
   // Filter en sortering (onthouden in deze browser). jaar: 0 = alle, -1 = zonder jaar.
   const [filter, setFilter] = useState(leesFilter);
   const [zoek, setZoek] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   // Eén menu (⋯) tegelijk open; klikken ernaast of Esc sluit het.
   const [menu, setMenu] = useState<string | null>(null);
   // Samenvoegen: de set die opgaat in een andere (die je daarna kiest).
@@ -75,6 +76,7 @@ export function SetsPage({ store }: { store: Store }) {
     }
   }, [filter]);
   const zet = (f: Partial<typeof filter>) => setFilter((x) => ({ ...x, ...f }));
+  const actieveFilters = (filter.jaar !== 0 ? 1 : 0) + (filter.vak ? 1 : 0) + (filter.bron ? 1 : 0);
   const zoekterm = zoek.trim().toLowerCase();
   // Eigen sets en die van collega's die met jou delen (die kan je enkel spelen).
   const vanWie = new Map(store.gedeeld.map((g) => [g.set.id, g.van]));
@@ -140,17 +142,26 @@ export function SetsPage({ store }: { store: Store }) {
       </PageHeader>
 
       {/* Filters */}
-      <div className="sticky top-0 z-10 -mx-2 mb-4 space-y-3 rounded-2xl border border-slate-200 bg-surface/95 p-3 shadow-sm backdrop-blur">
+      <div className="mb-4 rounded-2xl border border-slate-200 bg-surface/95 p-3 shadow-sm backdrop-blur sm:sticky sm:top-0 sm:z-10 sm:-mx-2">
         <div className="flex flex-wrap items-center gap-3">
           <input
             type="search"
-            className={`${inputClass} max-w-xs`}
+            className={`${inputClass} min-w-0 flex-1 sm:max-w-xs sm:flex-none`}
             placeholder="🔍 Zoek op titel, onderwerp…"
             value={zoek}
             onChange={(e) => setZoek(e.target.value)}
             aria-label="Zoek een vragenset"
           />
-          <label className="ml-auto flex items-center gap-2 text-sm text-slate-600">
+          {/* Op de gsm: de filters achter een knop (anders nemen ze het halve scherm in). */}
+          <button
+            type="button"
+            className={`shrink-0 rounded-lg border px-3 py-2 text-sm font-medium sm:hidden ${actieveFilters ? 'border-[var(--accent)] text-[var(--accent-tekst)]' : 'border-slate-300 text-slate-700'}`}
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen((o) => !o)}
+          >
+            Filter{actieveFilters ? ` (${actieveFilters})` : ''} {filtersOpen ? '▴' : '▾'}
+          </button>
+          <label className={`${filtersOpen ? 'flex' : 'hidden'} ml-auto items-center gap-2 text-sm text-slate-600 sm:flex`}>
             Sorteren
             <select className={`${inputClass} w-auto`} value={filter.sortering} onChange={(e) => zet({ sortering: e.target.value as Sortering })}>
               <option value="gewijzigd">laatst gewijzigd</option>
@@ -159,6 +170,7 @@ export function SetsPage({ store }: { store: Store }) {
             </select>
           </label>
         </div>
+        <div className={`${filtersOpen ? 'mt-3 space-y-3' : 'hidden'} sm:mt-3 sm:block sm:space-y-3`}>
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Leerjaar">
           <span className="w-14 text-sm font-semibold text-slate-500">Jaar</span>
           <button type="button" className={chip(filter.jaar === 0)} aria-pressed={filter.jaar === 0} onClick={() => zet({ jaar: 0 })}>
@@ -204,6 +216,7 @@ export function SetsPage({ store }: { store: Store }) {
             ))}
           </div>
         )}
+        </div>
       </div>
 
       <p className="mb-2 text-sm text-slate-500">
@@ -255,7 +268,7 @@ export function SetsPage({ store }: { store: Store }) {
                   {categorieen.length > 0 && ` · ${categorieen.join(', ')}`}
                 </div>
               </div>
-              <div className="w-40 shrink-0 text-sm text-slate-500">
+              <div className="hidden w-40 shrink-0 text-sm text-slate-500 sm:block">
                 {van
                   ? ''
                   : s.statistiek?.gespeeld

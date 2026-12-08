@@ -39,12 +39,12 @@ export function StartPage({ store }: { store: Store }) {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5 sm:space-y-8">
       <div className="flex flex-wrap items-start gap-4">
-        <div>
+        <div className="hidden sm:block">
           <h1 className="text-3xl font-bold">Klasspelen</h1>
         </div>
-        <a href={href({ pagina: 'live', demo: false })} className="ml-auto rounded-xl border-2 border-[var(--accent)] px-5 py-3 font-semibold text-[var(--accent-tekst)] hover:bg-[var(--accent-soft)]">
+        <a href={href({ pagina: 'live', demo: false })} className="w-full rounded-xl border-2 border-[var(--accent)] px-5 py-3 text-center font-semibold text-[var(--accent-tekst)] hover:bg-[var(--accent-soft)] sm:ml-auto sm:w-auto">
           💻 Leerling? Live meespelen
         </a>
       </div>
@@ -74,11 +74,11 @@ export function StartPage({ store }: { store: Store }) {
         </Section>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {TEGELS.map((t) => (
-          <a key={t.titel} href={t.href} className="rounded-2xl border border-slate-200 bg-surface p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-            <div className="text-4xl">{t.icoon}</div>
-            <div className="mt-3 text-lg font-semibold">{t.titel}</div>
+          <a key={t.titel} href={t.href} className="rounded-2xl border border-slate-200 bg-surface p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-6">
+            <div className="text-3xl sm:text-4xl">{t.icoon}</div>
+            <div className="mt-2 font-semibold sm:mt-3 sm:text-lg">{t.titel}</div>
           </a>
         ))}
       </div>
