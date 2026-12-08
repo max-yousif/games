@@ -106,7 +106,7 @@ export function GeluidMenu({ className = '' }: { className?: string }) {
         title="Muziek en geluid"
         className="rounded-lg bg-surface px-3 py-2 text-sm font-medium shadow-sm hover:bg-slate-50"
       >
-        {stil ? '🔇' : '🔊'} Geluid
+        {stil ? '🔇' : '🔊'}<span className="hidden md:inline"> Geluid</span>
       </button>
       {open && (
         <div className="uitklap absolute right-0 z-50 mt-2 max-h-[80vh] w-80 space-y-3 overflow-y-auto rounded-xl border border-slate-200 bg-surface p-4 text-sm shadow-lg">

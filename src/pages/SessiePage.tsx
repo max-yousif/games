@@ -102,34 +102,30 @@ export function SessiePage({ id, store }: { id: string; store: Store }) {
   return (
     <CoverContext.Provider value={covers}>
     <div className="flex h-screen flex-col bg-slate-100">
-      <header className="flex items-center gap-3 px-6 py-3">
-        <div className="min-w-0">
-          <div className="truncate text-xl font-bold">{sessie.setTitel}</div>
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 sm:flex-nowrap sm:px-6 sm:py-3">
+        <div className="min-w-0 basis-full sm:flex-1 sm:basis-auto">
+          <div className="truncate text-lg font-bold sm:text-xl">{sessie.setTitel}</div>
           <div className="text-sm text-slate-500">
             {SPEL_NAMEN[sessie.spelType]} · {sessie.klasNaam}
           </div>
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
           {(isLive || opLaptops) && !sessie.live?.afgesloten && <VerbindingsBolletje />}
           {!isLive && !opLaptops && (
-            <ToolKnop onClick={() => store.bewaarSessie(ongedaanMaken(sessie))} disabled={!kanOngedaan} title="Laatste beurt ongedaan maken">
-              ↶ Ongedaan maken
-            </ToolKnop>
+            <ToolKnop onClick={() => store.bewaarSessie(ongedaanMaken(sessie))} disabled={!kanOngedaan} title="Laatste beurt ongedaan maken" icoon="↶" tekst="Ongedaan maken" />
           )}
           <GeluidMenu />
-          <ToolKnop onClick={() => (volScherm ? document.exitFullscreen() : document.documentElement.requestFullscreen())}>
-            {volScherm ? '⤡ Venster' : '⤢ Volledig scherm'}
-          </ToolKnop>
+          <ToolKnop onClick={() => (volScherm ? document.exitFullscreen() : document.documentElement.requestFullscreen())} icoon={volScherm ? '⤡' : '⤢'} tekst={volScherm ? 'Venster' : 'Volledig scherm'} />
           {!sessie.beeindigd && (
             <ToolKnop
               onClick={async () => (!liveLoopt || (await bevestig('Pauzeren? Tot je terugkeert, wordt er niets nagekeken en wachten de leerlingen.', { ja: 'Pauzeren' }))) && ga({ pagina: 'start' })}
               title="Het spel blijft bewaard; je kan het later hervatten"
-            >
-              ⏸ Pauzeren
-            </ToolKnop>
+              icoon="⏸"
+              tekst="Pauzeren"
+            />
           )}
           {!sessie.beeindigd && !isLive && (
-            <ToolKnop onClick={() => void bevestig('Het spel beëindigen en de eindstand tonen?', { ja: 'Beëindigen' }).then((ok) => ok && store.bewaarSessie(beeindig(sessie)))}>⏹ Stoppen</ToolKnop>
+            <ToolKnop onClick={() => void bevestig('Het spel beëindigen en de eindstand tonen?', { ja: 'Beëindigen' }).then((ok) => ok && store.bewaarSessie(beeindig(sessie)))} icoon="⏹" tekst="Stoppen" />
           )}
         </div>
       </header>
@@ -174,6 +170,12 @@ export function SessiePage({ id, store }: { id: string; store: Store }) {
   );
 }
 
-function ToolKnop(props: ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button type="button" {...props} className="rounded-lg bg-surface px-3 py-2 text-sm font-medium shadow-sm hover:bg-slate-50 disabled:opacity-40" />;
+/** Knop in de bovenbalk; op een gsm of klein scherm enkel het icoon. */
+function ToolKnop({ icoon, tekst, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { icoon: string; tekst: string }) {
+  return (
+    <button type="button" {...props} aria-label={`${icoon} ${tekst}`} className="rounded-lg bg-surface px-3 py-2 text-sm font-medium whitespace-nowrap shadow-sm hover:bg-slate-50 disabled:opacity-40">
+      {icoon}
+      <span className="hidden md:inline"> {tekst}</span>
+    </button>
+  );
 }

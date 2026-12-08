@@ -34,7 +34,10 @@ export function QuizBord({ sessie, onUpdate, onKies }: { sessie: Sessie; onUpdat
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 px-6 pb-6">
-      <div className="grid min-h-0 flex-1 auto-rows-fr gap-3" style={{ gridTemplateColumns: `repeat(${Math.min(kolommen.length, 4)}, minmax(0, 1fr))` }}>
+      {/* Hoogstens 4 kolommen (2 op een gsm); bij veel categorieën scrolt het bord. */}
+      <div
+        className={`grid min-h-0 flex-1 auto-rows-[minmax(7rem,1fr)] gap-2 overflow-y-auto sm:gap-3 ${kolommen.length === 1 ? 'grid-cols-1' : 'grid-cols-2'} ${kolommen.length >= 3 ? 'md:grid-cols-3' : ''} ${kolommen.length >= 4 ? 'xl:grid-cols-4' : ''}`}
+      >
         {kolommen.map((k) => {
           const vrij = k.vakken.filter((x) => x.vrij).length;
           return (
@@ -44,13 +47,18 @@ export function QuizBord({ sessie, onUpdate, onKies }: { sessie: Sessie; onUpdat
               aria-label={k.categorie}
               disabled={vrij === 0}
               onClick={() => setCategorie(k.categorie)}
-              className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-2xl bg-indigo-700 p-4 text-center text-white shadow-md transition hover:-translate-y-0.5 hover:bg-indigo-600 disabled:translate-y-0 disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none"
+              className="flex min-w-0 flex-col items-center justify-center gap-2 rounded-2xl bg-indigo-700 p-3 text-center sm:p-4 text-white shadow-md transition hover:-translate-y-0.5 hover:bg-indigo-600 disabled:translate-y-0 disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none"
               data-categorie={k.categorie}
             >
-              <span className="text-3xl leading-tight font-bold">{k.categorie}</span>
+              <span className="max-w-full text-lg leading-tight font-bold hyphens-auto [overflow-wrap:anywhere] sm:text-2xl xl:text-3xl">{k.categorie}</span>
               <span className="flex flex-wrap justify-center gap-1.5">
                 {bordNiveaus(k.vakken).map((n) => (
-                  <span key={n.punten} className={`rounded-full px-2.5 py-0.5 font-mono text-base font-bold ${n.vrij ? 'bg-amber-300 text-black' : 'bg-black/20 text-white/60 line-through'}`}>
+                  // Vaste kleuren: in de donkere modus mag het geel niet mee omkeren.
+                  <span
+                    key={n.punten}
+                    className={`rounded-full px-2 py-0.5 font-mono text-sm font-bold sm:px-2.5 sm:text-base ${n.vrij ? 'text-black' : 'bg-black/20 text-white/60 line-through'}`}
+                    style={n.vrij ? { background: '#fcd34d' } : undefined}
+                  >
                     {n.punten}
                     {n.vrij > 1 && <span className="ml-1 text-xs font-semibold opacity-70">×{n.vrij}</span>}
                   </span>
