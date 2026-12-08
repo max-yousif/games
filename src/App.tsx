@@ -19,11 +19,11 @@ const LiveSpelerPage = lazy(() => import('./live/LiveSpelerPage').then((m) => ({
 
 const laden = <div className="p-10 text-center text-slate-400">Laden…</div>;
 
-const MENU: { route: Route; label: string }[] = [
-  { route: { pagina: 'spelen' }, label: 'Spelen' },
-  { route: { pagina: 'sets' }, label: 'Vragensets' },
-  { route: { pagina: 'klassen' }, label: 'Klassen' },
-  { route: { pagina: 'resultaten' }, label: 'Resultaten' },
+const MENU: { route: Route; label: string; icoon: string }[] = [
+  { route: { pagina: 'spelen' }, label: 'Spelen', icoon: '🎮' },
+  { route: { pagina: 'sets' }, label: 'Vragensets', icoon: '📝' },
+  { route: { pagina: 'klassen' }, label: 'Klassen', icoon: '👥' },
+  { route: { pagina: 'resultaten' }, label: 'Resultaten', icoon: '📊' },
 ];
 
 export default function App() {
@@ -66,6 +66,8 @@ export default function App() {
       </Suspense>
     );
 
+  const actief = (r: Route) => route.pagina === r.pagina || (r.pagina === 'sets' && (route.pagina === 'set' || route.pagina === 'importeren'));
+
   return (
     <div className="min-h-screen">
       {VOORSTEL && (
@@ -74,7 +76,7 @@ export default function App() {
         </div>
       )}
       <header className="border-b border-slate-200 bg-surface">
-        <nav className="mx-auto flex max-w-6xl items-center gap-1 px-6 py-3">
+        <nav className="mx-auto flex max-w-6xl items-center gap-1 px-4 py-3 sm:px-6">
           <a href={href({ pagina: 'start' })} className="mr-4 text-lg font-bold">
             🎲 Klasspelen
           </a>
@@ -82,10 +84,8 @@ export default function App() {
             <a
               key={m.label}
               href={href(m.route)}
-              className={`rounded-lg px-3 py-2 text-sm font-medium ${
-                route.pagina === m.route.pagina || (m.route.pagina === 'sets' && (route.pagina === 'set' || route.pagina === 'importeren'))
-                  ? 'bg-[var(--accent-soft)] text-[var(--accent-tekst)]'
-                  : 'text-slate-600 hover:bg-slate-100'
+              className={`hidden rounded-lg px-3 py-2 text-sm font-medium sm:inline-block ${
+                actief(m.route) ? 'bg-[var(--accent-soft)] text-[var(--accent-tekst)]' : 'text-slate-600 hover:bg-slate-100'
               }`}
             >
               {m.label}
@@ -95,7 +95,21 @@ export default function App() {
           <ThemaKnop className={store.account.beschikbaar ? '' : 'ml-auto'} />
         </nav>
       </header>
-      <main className="mx-auto max-w-6xl px-6 py-8">
+      {/* Op de gsm: het menu als vaste balk onderaan, met grote knoppen. */}
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-slate-200 bg-surface pb-[env(safe-area-inset-bottom)] sm:hidden" aria-label="Menu">
+        {MENU.map((m) => (
+          <a
+            key={m.label}
+            href={href(m.route)}
+            className={`flex flex-col items-center gap-0.5 py-2 text-xs font-medium ${actief(m.route) ? 'text-[var(--accent-tekst)]' : 'text-slate-500'}`}
+            aria-current={actief(m.route) ? 'page' : undefined}
+          >
+            <span className={`rounded-full px-4 py-0.5 text-xl leading-7 ${actief(m.route) ? 'bg-[var(--accent-soft)]' : ''}`}>{m.icoon}</span>
+            {m.label}
+          </a>
+        ))}
+      </nav>
+      <main className="mx-auto max-w-6xl px-4 pt-5 pb-28 sm:px-6 sm:py-8">
         <Suspense fallback={laden}>
         {route.pagina === 'start' && <StartPage store={store} />}
         {route.pagina === 'sets' && <SetsPage store={store} />}

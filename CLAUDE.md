@@ -10,7 +10,8 @@ Stack: React 19 + TypeScript + Vite + Tailwind 4, Vitest (unit, `tests/`), Playw
 ## Afspraken (altijd)
 
 - Alles in het **Nederlands** (Vlaams), ook de UI. Kort en duidelijk, geen overbodige tekst of uitleg in de UI.
-- Leerlingen spelen op **laptops**; het bord staat op de projector. Geen gsm-lay-out, geen groepsspel op één laptop, geen demo-optie.
+- Leerlingen spelen op **laptops**; het bord staat op de projector. Geen gsm-lay-out voor leerlingen, geen groepsspel op één laptop, geen demo-optie.
+- De pagina's van de leerkracht (vragensets, klassen, spelen, resultaten) moeten ook vlot werken op een **gsm** (menu onderaan, geen zijwaarts scrollen).
 - Enkel **3e tot 6e jaar**.
 - **Nakijken gebeurt op de laptop van de leerkracht** (host), niet op de server.
 - Resultaten worden enkel bewaard als de leerkracht expliciet op "💾 Resultaten bewaren" klikt.

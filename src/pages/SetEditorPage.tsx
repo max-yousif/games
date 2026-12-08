@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { AntwoordVelden } from '../components/AntwoordVelden';
 import { RichText } from '../components/RichText';
 import { Button, FileButton, inputClass, labelClass, Notice, PageHeader } from '../components/ui';
@@ -10,7 +10,7 @@ import { CluedoThemaEditor } from '../components/CluedoThemaEditor';
 import { RaadselEditor } from '../components/RaadselEditor';
 import { VakKeuze } from '../components/VakKeuze';
 import { JaarKeuze } from '../components/JaarKeuze';
-import { jaarTekst, jarenVanSet } from './SetsPage';
+import { jaarTekst, jarenVanSet, VAK_LABELS } from './SetsPage';
 import { nieuwRaadsel } from '../live/whodunit';
 import { kaartenUitVragen, moderniseer, STANDAARD_THEMA } from '../live/cluedo';
 import { ga, href } from '../lib/route';
@@ -21,6 +21,8 @@ import { bevestig } from '../lib/bevestig';
 
 export function SetEditorPage({ id, store }: { id: string; store: Store }) {
   const set = store.sets.find((s) => s.id === id);
+  // Eén vraag tegelijk open om te bewerken; de andere staan als korte regel in de lijst.
+  const [open, setOpen] = useState<string | null>(null);
 
   if (!set) {
     return (
@@ -44,6 +46,12 @@ export function SetEditorPage({ id, store }: { id: string; store: Store }) {
     });
 
   const categorieen = [...new Set(set.vragen.map((v) => v.categorie.trim()).filter(Boolean))];
+  const onvolledig = set.vragen.filter((v) => vraagProblemen(v).length > 0).length;
+  function voegToe() {
+    const v = nieuweVraag(set!.vragen.at(-1));
+    update((s) => ({ ...s, vragen: [...s.vragen, v] }));
+    setOpen(v.id);
+  }
 
   return (
     <div>
@@ -53,7 +61,13 @@ export function SetEditorPage({ id, store }: { id: string; store: Store }) {
         </a>
       </PageHeader>
 
-      <div className="mb-6 grid gap-4 rounded-2xl border border-slate-200 bg-surface p-5 shadow-sm md:grid-cols-[2fr_1fr_1fr]">
+      <details className="group mb-6 rounded-2xl border border-slate-200 bg-surface shadow-sm" open={set.vragen.length === 0}>
+        <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 sm:px-5">
+          <span className="font-semibold">Gegevens</span>
+          <span className="min-w-0 flex-1 truncate text-sm text-slate-500">{[jaarTekst(jarenVanSet(set)), vakkenVan(set).map((v) => VAK_LABELS[v]).join(', '), set.beschrijving].filter(Boolean).join(' · ')}</span>
+          <span className="text-slate-400 transition group-open:rotate-180">▾</span>
+        </summary>
+      <div className="grid gap-4 border-t border-slate-200 p-4 sm:p-5 md:grid-cols-[2fr_1fr_1fr]">
         <div>
           <label className={labelClass}>Titel</label>
           <input className={inputClass} value={set.titel} onChange={(e) => update((s) => ({ ...s, titel: e.target.value }))} />
@@ -72,8 +86,9 @@ export function SetEditorPage({ id, store }: { id: string; store: Store }) {
         </div>
         <CoverKiezer cover={set.cover} onChange={(cover) => update((s) => ({ ...s, cover }))} />
       </div>
+      </details>
 
-      <details className="mb-6 rounded-xl border border-slate-200 bg-surface px-5 py-3 text-sm text-slate-700">
+      <details className="mb-6 rounded-xl border border-slate-200 bg-surface px-4 py-3 text-sm text-slate-700 sm:px-5">
         <summary className="cursor-pointer font-medium">Hoe typ ik formules en code?</summary>
         <ul className="mt-3 list-disc space-y-1 pl-5">
           <li>
@@ -98,25 +113,42 @@ export function SetEditorPage({ id, store }: { id: string; store: Store }) {
         ))}
       </datalist>
 
-      <div className="space-y-4">
-        {set.vragen.map((v, i) => (
-          <VraagEditor
-            key={v.id}
-            nr={i + 1}
-            vraag={v}
-            onChange={(f) => updateVraag(v.id, f)}
-            onUp={i > 0 ? () => verplaats(i, -1) : undefined}
-            onDown={i < set.vragen.length - 1 ? () => verplaats(i, 1) : undefined}
-            onDuplicate={() =>
-              update((s) => ({ ...s, vragen: [...s.vragen.slice(0, i + 1), kopieVraag(v), ...s.vragen.slice(i + 1)] }))
-            }
-            onDelete={() => update((s) => ({ ...s, vragen: s.vragen.filter((x) => x.id !== v.id) }))}
-          />
-        ))}
+      <div className="mb-2 flex flex-wrap items-baseline gap-x-3">
+        <h2 className="text-lg font-semibold">Vragen ({set.vragen.length})</h2>
+        {onvolledig > 0 && <span className="text-sm text-amber-700">⚠ {onvolledig} onvolledig</span>}
+        {set.vragen.length > 0 && !open && <span className="text-sm text-slate-500">Klik op een vraag om ze te bewerken.</span>}
       </div>
+      {set.vragen.length > 0 && (
+        <div className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-surface shadow-sm">
+          {set.vragen.map((v, i) =>
+            open === v.id ? (
+              <VraagEditor
+                key={v.id}
+                nr={i + 1}
+                vraag={v}
+                onChange={(f) => updateVraag(v.id, f)}
+                onSluit={() => setOpen(null)}
+                onUp={i > 0 ? () => verplaats(i, -1) : undefined}
+                onDown={i < set.vragen.length - 1 ? () => verplaats(i, 1) : undefined}
+                onDuplicate={() => {
+                  const kopie = kopieVraag(v);
+                  update((s) => ({ ...s, vragen: [...s.vragen.slice(0, i + 1), kopie, ...s.vragen.slice(i + 1)] }));
+                  setOpen(kopie.id);
+                }}
+                onDelete={() => {
+                  update((s) => ({ ...s, vragen: s.vragen.filter((x) => x.id !== v.id) }));
+                  setOpen(null);
+                }}
+              />
+            ) : (
+              <VraagRij key={v.id} nr={i + 1} vraag={v} onOpen={() => setOpen(v.id)} />
+            ),
+          )}
+        </div>
+      )}
 
       <div className="mt-6 flex flex-wrap gap-2">
-        <Button variant="primary" onClick={() => update((s) => ({ ...s, vragen: [...s.vragen, nieuweVraag(s.vragen.at(-1))] }))}>
+        <Button variant="primary" onClick={voegToe}>
           + Vraag toevoegen
         </Button>
         <a href={href({ pagina: 'importeren', setId: set.id })} className="rounded-lg border border-slate-300 bg-surface px-4 py-2 text-sm font-medium hover:bg-slate-50">
@@ -199,10 +231,39 @@ export function SetEditorPage({ id, store }: { id: string; store: Store }) {
   );
 }
 
+/** Een vraag als korte regel: categorie, punten, type en de tekst (klik = bewerken). */
+function VraagRij({ nr, vraag: v, onOpen }: { nr: number; vraag: Vraag; onOpen: () => void }) {
+  const problemen = vraagProblemen(v);
+  const type = VRAAG_TYPES.find((t) => t.type === v.type);
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={onOpen}
+      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onOpen())}
+      className="flex cursor-pointer items-start gap-3 px-3 py-3 hover:bg-slate-50 sm:px-4"
+      data-vraag-rij
+    >
+      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-600">{nr}</span>
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-xs text-slate-500">{[v.categorie.trim() || 'Zonder categorie', `${v.punten} punten`, type && `${type.icoon} ${type.naam}`].filter(Boolean).join(' · ')}</div>
+        <div className="mt-0.5 line-clamp-2 overflow-hidden">{v.tekst.trim() ? <RichText text={v.tekst} /> : <span className="text-slate-400 italic">Lege vraag</span>}</div>
+      </div>
+      {problemen.length > 0 && (
+        <span className="mt-0.5 shrink-0 text-amber-600" title={problemen.join(' ')}>
+          ⚠
+        </span>
+      )}
+      <span className="mt-0.5 shrink-0 text-slate-400">▾</span>
+    </div>
+  );
+}
+
 function VraagEditor({
   nr,
   vraag: v,
   onChange,
+  onSluit,
   onUp,
   onDown,
   onDuplicate,
@@ -211,75 +272,113 @@ function VraagEditor({
   nr: number;
   vraag: Vraag;
   onChange: (f: (v: Vraag) => Vraag) => void;
+  onSluit: () => void;
   onUp?: () => void;
   onDown?: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
 }) {
   const problemen = vraagProblemen(v);
+  const id = useId();
+  // Bewerken of bekijken zoals de leerlingen de vraag zien (niet allebei tegelijk: dat is onoverzichtelijk).
+  const [voorbeeld, setVoorbeeld] = useState(false);
+  const tab = (actief: boolean) => `rounded-md px-3 py-1.5 text-sm font-medium ${actief ? 'bg-surface text-[var(--accent-tekst)] shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
   return (
-    <div className="rounded-2xl border border-slate-200 bg-surface p-5 shadow-sm">
-      <div className="mb-4 flex flex-wrap items-end gap-3">
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-600">{nr}</span>
-        <div className="w-56">
-          <label className={labelClass}>Categorie</label>
-          <input className={inputClass} list="categorieen" value={v.categorie} onChange={(e) => onChange((x) => ({ ...x, categorie: e.target.value }))} />
+    <div className="bg-slate-50 p-3 sm:p-5" data-vraag-open>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--accent)] text-sm font-bold text-white">{nr}</span>
+        <div className="flex rounded-lg bg-slate-100 p-1" role="group" aria-label="Weergave">
+          <button type="button" className={tab(!voorbeeld)} aria-pressed={!voorbeeld} onClick={() => setVoorbeeld(false)}>
+            ✏️ Bewerken
+          </button>
+          <button type="button" className={tab(voorbeeld)} aria-pressed={voorbeeld} onClick={() => setVoorbeeld(true)}>
+            👁 Voorbeeld
+          </button>
         </div>
-        <div className="w-28">
-          <label className={labelClass}>Punten</label>
-          <input
-            type="number"
-            min={0}
-            step={50}
-            className={inputClass}
-            value={v.punten}
-            onChange={(e) => onChange((x) => ({ ...x, punten: Math.max(0, Number(e.target.value) || 0) }))}
-          />
-        </div>
-        <div className="w-52">
-          <label className={labelClass}>Type</label>
-          <select
-            className={inputClass}
-            value={v.type}
-            onChange={(e) => {
-              const type = e.target.value as VraagType;
-              onChange((x) => ({
-                ...x,
-                type,
-                juisteOptie: type === 'waaronwaar' ? Math.min(x.juisteOptie, 1) : x.juisteOptie,
-                opties: type === 'meerkeuze' && x.opties.length < 2 ? ['', '', '', ''] : x.opties,
-                paren: x.paren ?? [['', ''], ['', ''], ['', '']],
-              }));
-            }}
-          >
-            {VRAAG_TYPES.map((t) => (
-              <option key={t.type} value={t.type}>
-                {t.icoon} {t.naam}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="ml-auto flex gap-1">
-          <Button variant="ghost" onClick={onUp} disabled={!onUp} title="Omhoog">
+        <div className="ml-auto flex items-center gap-1">
+          <Button variant="ghost" onClick={onUp} disabled={!onUp} title="Omhoog" aria-label="Omhoog">
             ↑
           </Button>
-          <Button variant="ghost" onClick={onDown} disabled={!onDown} title="Omlaag">
+          <Button variant="ghost" onClick={onDown} disabled={!onDown} title="Omlaag" aria-label="Omlaag">
             ↓
           </Button>
-          <Button variant="ghost" onClick={onDuplicate} title="Dupliceren">
+          <Button variant="ghost" onClick={onDuplicate} title="Dupliceren" aria-label="Dupliceren">
             ⧉
           </Button>
-          <Button variant="ghost" onClick={onDelete} title="Verwijderen" className="text-red-600">
+          <Button variant="ghost" onClick={onDelete} title="Verwijderen" aria-label="Verwijderen" className="text-red-600">
             🗑
           </Button>
+          <Button onClick={onSluit}>Klaar</Button>
         </div>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      {voorbeeld ? (
+        <div className="rounded-xl border border-slate-200 bg-surface p-4" data-voorbeeld>
+          {v.tekst.trim() ? <VraagWeergave vraag={v} getoond /> : <p className="text-slate-400 italic">Typ een vraag…</p>}
+          {!isKeuzeVraag(v) && juistAntwoord(v).trim() && (
+            <div className="mt-3 rounded-lg bg-emerald-100 px-3 py-2">
+              <RichText text={juistAntwoord(v)} />
+            </div>
+          )}
+          {v.uitleg.trim() && <RichText text={v.uitleg} className="mt-2 text-sm text-slate-600" />}
+        </div>
+      ) : (
         <div className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_7rem_minmax(0,13rem)]">
+            <div>
+              <label className={labelClass} htmlFor={`${id}-cat`}>
+                Categorie
+              </label>
+              <input id={`${id}-cat`} className={inputClass} list="categorieen" value={v.categorie} onChange={(e) => onChange((x) => ({ ...x, categorie: e.target.value }))} />
+            </div>
+            <div>
+              <label className={labelClass} htmlFor={`${id}-punten`}>
+                Punten
+              </label>
+              <input
+                id={`${id}-punten`}
+                type="number"
+                min={0}
+                step={50}
+                inputMode="numeric"
+                className={inputClass}
+                value={v.punten}
+                onChange={(e) => onChange((x) => ({ ...x, punten: Math.max(0, Number(e.target.value) || 0) }))}
+              />
+            </div>
+            <div>
+              <label className={labelClass} htmlFor={`${id}-type`}>
+                Type
+              </label>
+              <select
+                id={`${id}-type`}
+                className={inputClass}
+                value={v.type}
+                onChange={(e) => {
+                  const type = e.target.value as VraagType;
+                  onChange((x) => ({
+                    ...x,
+                    type,
+                    juisteOptie: type === 'waaronwaar' ? Math.min(x.juisteOptie, 1) : x.juisteOptie,
+                    opties: type === 'meerkeuze' && x.opties.length < 2 ? ['', '', '', ''] : x.opties,
+                    paren: x.paren ?? [['', ''], ['', ''], ['', '']],
+                  }));
+                }}
+              >
+                {VRAAG_TYPES.map((t) => (
+                  <option key={t.type} value={t.type}>
+                    {t.icoon} {t.naam}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
           <div>
-            <label className={labelClass}>{v.type === 'waaronwaar' ? 'Stelling' : v.type === 'invullen' ? 'Tekst met [[gaten]]' : 'Vraag'}</label>
+            <label className={labelClass} htmlFor={`${id}-tekst`}>
+              {v.type === 'waaronwaar' ? 'Stelling' : v.type === 'invullen' ? 'Tekst met [[gaten]]' : 'Vraag'}
+            </label>
             <textarea
+              id={`${id}-tekst`}
               className={`${inputClass} min-h-24 font-mono`}
               rows={Math.min(12, Math.max(3, v.tekst.split('\n').length + 1))}
               value={v.tekst}
@@ -288,23 +387,14 @@ function VraagEditor({
           </div>
           <AntwoordVelden vraag={v} onChange={onChange} />
           <div>
-            <label className={labelClass}>Uitleg bij het antwoord (optioneel)</label>
-            <input className={`${inputClass} font-mono`} value={v.uitleg} onChange={(e) => onChange((x) => ({ ...x, uitleg: e.target.value }))} />
+            <label className={labelClass} htmlFor={`${id}-uitleg`}>
+              Uitleg bij het antwoord (optioneel)
+            </label>
+            <input id={`${id}-uitleg`} className={`${inputClass} font-mono`} value={v.uitleg} onChange={(e) => onChange((x) => ({ ...x, uitleg: e.target.value }))} />
           </div>
         </div>
-
-        <div className="rounded-xl bg-slate-50 p-4">
-          <div className="mb-2 text-xs font-semibold tracking-wide text-slate-400 uppercase">Voorbeeld</div>
-          {v.tekst.trim() ? <VraagWeergave vraag={v} getoond /> : <p className="text-slate-400 italic">Typ een vraag…</p>}
-          {!isKeuzeVraag(v) && juistAntwoord(v).trim() && (
-            <div className="mt-3 rounded-lg bg-emerald-100 px-3 py-2">
-              <RichText text={juistAntwoord(v)} />
-            </div>
-          )}
-          {v.uitleg.trim() && <RichText text={v.uitleg} className="mt-2 text-sm text-slate-600" />}
-          {problemen.length > 0 && <p className="mt-3 text-sm text-amber-700">⚠ {problemen.join(' ')}</p>}
-        </div>
-      </div>
+      )}
+      {problemen.length > 0 && <p className="mt-3 text-sm text-amber-700">⚠ {problemen.join(' ')}</p>}
     </div>
   );
 }

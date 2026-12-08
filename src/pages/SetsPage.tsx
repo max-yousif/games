@@ -218,7 +218,7 @@ export function SetsPage({ store }: { store: Store }) {
           const van = vanWie.get(s.id);
           return (
             <li key={s.id} data-set className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:gap-4">
-              <a href={href(van ? { pagina: 'spelen', setId: s.id } : { pagina: 'set', id: s.id })} className="shrink-0" tabIndex={-1} aria-hidden>
+              <a href={href(van ? { pagina: 'spelen', setId: s.id } : { pagina: 'set', id: s.id })} className="hidden shrink-0 sm:block" tabIndex={-1} aria-hidden>
                 {s.cover ? (
                   <img src={s.cover} alt="" className="aspect-video w-28 rounded-lg object-cover" />
                 ) : (

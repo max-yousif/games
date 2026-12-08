@@ -563,11 +563,11 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
     .filter((s) => !zoekterm || `${s.titel} ${s.leerjaar} ${vakkenVan(s).map((v) => VAK_LABELS[v]).join(' ')} ${s.beschrijving}`.toLowerCase().includes(zoekterm))
     .sort((a, b) => b.gewijzigd.localeCompare(a.gewijzigd));
 
-  const stappen: { nr: Stap; titel: string; waarde: string | null; kan: boolean }[] = [
+  const stappen: { nr: Stap; titel: string; kort?: string; waarde: string | null; kan: boolean }[] = [
     { nr: 1, titel: 'Spel', waarde: spelInfo ? `${spelInfo.icoon} ${spelInfo.naam}` : null, kan: true },
     { nr: 2, titel: 'Klas', waarde: klasGekozen ? (klas ? `${klas.naam} (${klas.leerlingen.length})` : 'Zonder klas') : null, kan: spel !== null },
-    { nr: 3, titel: 'Vragenset', waarde: zonderSet ? 'niet nodig' : (set?.titel ?? null), kan: spel !== null && klasGekozen && !zonderSet },
-    { nr: 4, titel: 'Instellingen en start', waarde: null, kan: spel !== null && (set !== null || zonderSet) && klasGekozen },
+    { nr: 3, titel: 'Vragenset', kort: 'Set', waarde: zonderSet ? 'niet nodig' : (set?.titel ?? null), kan: spel !== null && klasGekozen && !zonderSet },
+    { nr: 4, titel: 'Instellingen en start', kort: 'Start', waarde: null, kan: spel !== null && (set !== null || zonderSet) && klasGekozen },
   ];
 
   const kanStarten = zonderSet
@@ -581,7 +581,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
       </PageHeader>
 
       {/* Stappen: wat al gekozen is, staat erbij; klik om het te wijzigen. */}
-      <ol className="grid gap-2 sm:grid-cols-4" aria-label="Stappen">
+      <ol className="grid grid-cols-4 gap-1.5 sm:gap-2" aria-label="Stappen">
         {stappen.map((st) => (
           <li key={st.nr}>
             <button
@@ -589,7 +589,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
               disabled={!st.kan}
               onClick={() => setStap(st.nr)}
               aria-current={stap === st.nr ? 'step' : undefined}
-              className={`flex w-full items-center gap-3 rounded-xl border-2 px-3 py-2 text-left transition disabled:opacity-40 ${
+              className={`flex h-full w-full flex-col items-center gap-1 rounded-xl border-2 px-1 py-1.5 text-center transition disabled:opacity-40 sm:flex-row sm:gap-3 sm:px-3 sm:py-2 sm:text-left ${
                 stap === st.nr ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-slate-200 bg-surface hover:border-slate-300'
               }`}
             >
@@ -598,9 +598,12 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
               >
                 {st.waarde ? '✓' : st.nr}
               </span>
-              <span className="min-w-0">
-                <span className="block text-xs font-semibold tracking-wide text-slate-500 uppercase">{st.titel}</span>
-                <span className="block truncate font-semibold">{st.waarde ?? (st.nr === 4 ? '' : 'kies…')}</span>
+              <span className="w-full min-w-0">
+                <span className="block text-[11px] font-semibold tracking-wide text-slate-500 uppercase sm:text-xs">
+                  <span className="sm:hidden">{st.kort ?? st.titel}</span>
+                  <span className="hidden sm:inline">{st.titel}</span>
+                </span>
+                <span className="hidden truncate font-semibold sm:block">{st.waarde ?? (st.nr === 4 ? '' : 'kies…')}</span>
               </span>
             </button>
           </li>
