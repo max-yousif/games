@@ -1,10 +1,11 @@
 @import 'tailwindcss';
-/* Gsm en tablet: een smal scherm of een aanraakscherm (ook in de desktopweergave van de browser). */
+/* Gsm en tablet: een smal scherm, of een aanraakscherm zonder muis of touchpad (ook in de desktopweergave
+   van de browser). Een laptop met aanraakscherm heeft een touchpad en krijgt dus het gewone menu. */
 @custom-variant gsm {
   @media (max-width: 639.98px) {
     @slot;
   }
-  @media (pointer: coarse) {
+  @media (pointer: coarse) and (any-hover: none) {
     @slot;
   }
 }
@@ -395,7 +396,7 @@ body {
 
 /*
  * Menu op de gsm: een zwevende glazen tabbalk; een helderdere "lens" schuift mee naar de actieve tab.
- * Enkel op een smal scherm of een aanraakscherm (zoals de variant gsm: in Tailwind).
+ * Enkel op een smal scherm of een aanraakscherm zonder muis (zoals de variant gsm: in Tailwind).
  */
 .glass-nav {
   --nav-accent: var(--accent-tekst);
@@ -438,7 +439,7 @@ body {
   backdrop-filter: blur(24px) saturate(1.8);
   transform: translateX(-50%);
 }
-@media (max-width: 639.98px), (pointer: coarse) {
+@media (max-width: 639.98px), (pointer: coarse) and (any-hover: none) {
   .glass-nav {
     display: grid;
   }
