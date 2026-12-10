@@ -141,7 +141,7 @@ export default function App() {
           <ThemaKnop className={store.account.beschikbaar ? '' : 'ml-auto'} />
         </nav>
       </header>
-      {/* Op de gsm (en tablet): het menu als zwevende glazen balk onderaan. */}
+      {/* Op de gsm: het menu als zwevende glazen balk onderaan. */}
       <GlasMenu actief={MENU.findIndex((m) => actief(m.route))} />
       <main className="mx-auto max-w-6xl px-4 pt-5 pb-8 sm:px-6 sm:pt-8 gsm:pb-28">
         <Suspense fallback={laden}>

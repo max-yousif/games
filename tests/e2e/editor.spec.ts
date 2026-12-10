@@ -48,16 +48,16 @@ test('gsm: menu onderaan, geen zijwaarts scrollen', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Vragensets' })).toBeVisible();
 });
 
-test.describe('gsm in desktopweergave (breed, maar aanraakscherm)', () => {
-  test.use({ viewport: { width: 980, height: 1800 }, isMobile: true, hasTouch: true });
-  test('ook dan het menu onderaan', async ({ page }) => {
-    await page.goto('#/sets');
-    await expect(page.getByRole('navigation', { name: 'Menu' })).toBeVisible();
-  });
-});
-
 test('pc: het menu bovenaan, niet onderaan', async ({ page }) => {
   await page.goto('#/sets');
   await expect(page.getByRole('navigation', { name: 'Menu' })).toBeHidden();
   await expect(page.locator('header').getByRole('link', { name: 'Klassen' })).toBeVisible();
+});
+
+test.describe('laptop met aanraakscherm', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, hasTouch: true, isMobile: true });
+  test('het menu bovenaan, niet onderaan', async ({ page }) => {
+    await page.goto('#/sets');
+    await expect(page.getByRole('navigation', { name: 'Menu' })).toBeHidden();
+  });
 });
