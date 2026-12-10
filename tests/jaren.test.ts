@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { jarenVan } from '../src/pages/SetsPage';
+import { jarenVan, leerjaarTekst, urenVan, urenVanSet } from '../src/pages/SetsPage';
 
 describe('leerjaar herkennen', () => {
   it('jaren uit vrije tekst', () => {
@@ -45,5 +45,21 @@ describe('jaren van een vragenset', () => {
     expect(jaarTekst([6, 5])).toBe('5e–6e jaar');
     expect(jaarTekst([3, 5])).toBe('3e, 5e jaar');
     expect(jaarTekst([])).toBe('');
+  });
+});
+
+describe('uren per week', () => {
+  it('uit de tekst van het leerjaar', () => {
+    expect(urenVan('3e jaar (5 u)')).toEqual([5]);
+    expect(urenVan('5e–6e jaar, 6 uur')).toEqual([6]);
+    expect(urenVan('humane (3/5 u)')).toEqual([3, 5]);
+    expect(urenVan('6e jaar Humane wetenschappen')).toEqual([]);
+    expect(urenVan('4e jaar')).toEqual([]);
+  });
+  it('aangeduid gaat voor de tekst; de tekst onder de set', () => {
+    expect(urenVanSet({ uren: [3], leerjaar: '3e jaar (5 u)' })).toEqual([3]);
+    expect(urenVanSet({ leerjaar: '3e jaar (5 u)' })).toEqual([5]);
+    expect(leerjaarTekst([5, 6], [6])).toBe('5e–6e jaar (6 u)');
+    expect(leerjaarTekst([3], [])).toBe('3e jaar');
   });
 });

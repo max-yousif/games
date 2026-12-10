@@ -9,8 +9,8 @@ import { juistAntwoord, kopieVraag, nieuweVraag, speelbareVragen, vakkenVan, vra
 import { CluedoThemaEditor } from '../components/CluedoThemaEditor';
 import { RaadselEditor } from '../components/RaadselEditor';
 import { VakKeuze } from '../components/VakKeuze';
-import { JaarKeuze } from '../components/JaarKeuze';
-import { jaarTekst, jarenVanSet, VAK_LABELS } from './SetsPage';
+import { JaarKeuze, UrenKeuze } from '../components/JaarKeuze';
+import { jarenVanSet, leerjaarTekst, urenVanSet, VAK_LABELS } from './SetsPage';
 import { nieuwRaadsel } from '../live/whodunit';
 import { kaartenUitVragen, moderniseer, STANDAARD_THEMA } from '../live/cluedo';
 import { ga, href } from '../lib/route';
@@ -64,7 +64,7 @@ export function SetEditorPage({ id, store }: { id: string; store: Store }) {
       <details className="group mb-6 rounded-2xl border border-slate-200 bg-surface shadow-sm" open={set.vragen.length === 0}>
         <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 sm:px-5">
           <span className="font-semibold">Gegevens</span>
-          <span className="min-w-0 flex-1 truncate text-sm text-slate-500">{[jaarTekst(jarenVanSet(set)), vakkenVan(set).map((v) => VAK_LABELS[v]).join(', '), set.beschrijving].filter(Boolean).join(' · ')}</span>
+          <span className="min-w-0 flex-1 truncate text-sm text-slate-500">{[leerjaarTekst(jarenVanSet(set), urenVanSet(set)), vakkenVan(set).map((v) => VAK_LABELS[v]).join(', '), set.beschrijving].filter(Boolean).join(' · ')}</span>
           <span className="text-slate-400 transition group-open:rotate-180">▾</span>
         </summary>
       <div className="grid gap-4 border-t border-slate-200 p-4 sm:p-5 md:grid-cols-[2fr_1fr_1fr]">
@@ -78,7 +78,11 @@ export function SetEditorPage({ id, store }: { id: string; store: Store }) {
         </div>
         <div>
           <span className={labelClass}>Leerjaar (één of meer)</span>
-          <JaarKeuze jaren={jarenVanSet(set)} onChange={(jaren) => update((s) => ({ ...s, jaren, leerjaar: jaarTekst(jaren) }))} />
+          <JaarKeuze jaren={jarenVanSet(set)} onChange={(jaren) => update((s) => ({ ...s, jaren, leerjaar: leerjaarTekst(jaren, urenVanSet(s)) }))} />
+        </div>
+        <div>
+          <span className={labelClass}>Uren per week (optioneel)</span>
+          <UrenKeuze uren={urenVanSet(set)} onChange={(uren) => update((s) => ({ ...s, uren, leerjaar: leerjaarTekst(jarenVanSet(s), uren) }))} />
         </div>
         <div className="md:col-span-2">
           <label className={labelClass}>Beschrijving (optioneel)</label>

@@ -19,7 +19,7 @@ test('vragenset kiezen: filteren op jaar én vak; het vak wordt onthouden', asyn
   // Samen met een jaar: Python is voor het 4e jaar, niet voor het 3e.
   await page.getByRole('group', { name: 'Leerjaar' }).getByRole('button', { name: '3e jaar' }).click();
   await expect(python).toHaveCount(0);
-  await expect(page.getByText('Geen vragenset voor dit jaar en vak.')).toBeVisible();
+  await expect(page.getByText('Geen vragenset met deze filters.')).toBeVisible();
   await page.getByRole('group', { name: 'Leerjaar' }).getByRole('button', { name: '4e jaar' }).click();
   await expect(python).toBeVisible();
 

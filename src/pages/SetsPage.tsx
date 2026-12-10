@@ -24,6 +24,19 @@ export function jarenVan(leerjaar: string): number[] {
 /** De leerjaren van een vragenset: aangeduid, of (oudere sets) uit de tekst. */
 export const jarenVanSet = (s: Pick<Vragenset, 'jaren' | 'leerjaar'>): number[] => s.jaren ?? jarenVan(s.leerjaar);
 
+/** De lesuren per week in een vrije tekst: "3e jaar (5 u)" = [5], "6 uur" = [6], "3/5 u" = [3, 5]. */
+export function urenVan(leerjaar: string): number[] {
+  const uren = new Set<number>();
+  for (const m of leerjaar.toLowerCase().matchAll(/\b(\d(?:\s*\/\s*\d)*)\s*(?:u|uur)\b/g)) for (const d of m[1].split('/')) uren.add(Number(d.trim()));
+  return [...uren].filter((u) => u >= 1 && u <= 9).sort((a, b) => a - b);
+}
+
+/** De lesuren per week van een vragenset: aangeduid, of (oudere sets) uit de tekst. */
+export const urenVanSet = (s: Pick<Vragenset, 'uren' | 'leerjaar'>): number[] => s.uren ?? urenVan(s.leerjaar);
+
+/** De tekst onder een vragenset: jaren en uren, bv. "3e jaar (5 u)" of "5e–6e jaar (6 u)". */
+export const leerjaarTekst = (jaren: readonly number[], uren: readonly number[]) => [jaarTekst(jaren), uren.length ? `(${uren.join('/')} u)` : ''].filter(Boolean).join(' ');
+
 /** Tekst bij de aangeduide jaren: "3e jaar", "5e–6e jaar", "3e, 5e jaar". */
 export function jaarTekst(jaren: readonly number[]): string {
   const j = [...jaren].sort((a, b) => a - b);
@@ -37,11 +50,11 @@ const FILTER_SLEUTEL = 'games.v1.setfilter';
 
 type Bron = '' | 'eigen' | 'gedeeld';
 
-function leesFilter(): { jaar: number | 0 | -1; vak: Vak | ''; sortering: Sortering; bron: Bron } {
+function leesFilter(): { jaar: number | 0 | -1; vak: Vak | ''; uren: number; sortering: Sortering; bron: Bron } {
   try {
-    return { jaar: 0, vak: '', sortering: 'gewijzigd', bron: '', ...JSON.parse(localStorage.getItem(FILTER_SLEUTEL) ?? '{}') };
+    return { jaar: 0, vak: '', uren: 0, sortering: 'gewijzigd', bron: '', ...JSON.parse(localStorage.getItem(FILTER_SLEUTEL) ?? '{}') };
   } catch {
-    return { jaar: 0, vak: '', sortering: 'gewijzigd', bron: '' };
+    return { jaar: 0, vak: '', uren: 0, sortering: 'gewijzigd', bron: '' };
   }
 }
 
@@ -76,19 +89,23 @@ export function SetsPage({ store }: { store: Store }) {
     }
   }, [filter]);
   const zet = (f: Partial<typeof filter>) => setFilter((x) => ({ ...x, ...f }));
-  const actieveFilters = (filter.jaar !== 0 ? 1 : 0) + (filter.vak ? 1 : 0) + (filter.bron ? 1 : 0);
   const zoekterm = zoek.trim().toLowerCase();
   // Eigen sets en die van collega's die met jou delen (die kan je enkel spelen).
   const vanWie = new Map(store.gedeeld.map((g) => [g.set.id, g.van]));
   const bron: Bron = vanWie.size ? filter.bron : '';
   const alle = [...store.sets, ...store.gedeeld.map((g) => g.set)];
   const jarenPerSet = new Map(alle.map((s) => [s.id, jarenVanSet(s)]));
+  // Uren per week: enkel een filter als er sets met verschillende uren zijn.
+  const urenOpties = [...new Set(alle.flatMap((s) => urenVanSet(s)))].sort((a, b) => a - b);
+  const urenFilter = urenOpties.length > 1 && urenOpties.includes(filter.uren) ? filter.uren : 0;
+  const telUren = (u: number) => alle.filter((s) => urenVanSet(s).includes(u)).length;
   const sets = alle
     .filter((s) => {
       if (bron && (bron === 'gedeeld') !== vanWie.has(s.id)) return false;
       const jaren = jarenPerSet.get(s.id)!;
       if (filter.jaar === -1 ? jaren.length > 0 : filter.jaar !== 0 && !jaren.includes(filter.jaar)) return false;
       if (filter.vak && !vakkenVan(s).includes(filter.vak)) return false;
+      if (urenFilter && !urenVanSet(s).includes(urenFilter)) return false;
       if (!zoekterm) return true;
       const categorieen = s.vragen.map((v) => v.categorie).join(' ');
       return `${s.titel} ${s.beschrijving} ${s.leerjaar} ${vakkenVan(s).map((v) => VAK_LABELS[v]).join(' ')} ${categorieen}`.toLowerCase().includes(zoekterm);
@@ -102,6 +119,7 @@ export function SetsPage({ store }: { store: Store }) {
     );
   const telJaar = (j: number) => alle.filter((s) => (j === -1 ? jarenPerSet.get(s.id)!.length === 0 : jarenPerSet.get(s.id)!.includes(j))).length;
   const vakken = (Object.keys(VAK_LABELS) as Vak[]).filter((v) => alle.some((s) => vakkenVan(s).includes(v)));
+  const actieveFilters = (filter.jaar !== 0 ? 1 : 0) + (filter.vak ? 1 : 0) + (urenFilter ? 1 : 0) + (filter.bron ? 1 : 0);
 
   function nieuw() {
     const s = nieuweSet();
@@ -187,6 +205,19 @@ export function SetsPage({ store }: { store: Store }) {
             </button>
           )}
         </div>
+        {urenOpties.length > 1 && (
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Uren">
+            <span className="w-14 text-sm font-semibold text-slate-500">Uren</span>
+            <button type="button" className={chip(urenFilter === 0)} aria-pressed={urenFilter === 0} onClick={() => zet({ uren: 0 })}>
+              Alle uren
+            </button>
+            {urenOpties.map((u) => (
+              <button key={u} type="button" className={chip(urenFilter === u)} aria-pressed={urenFilter === u} onClick={() => zet({ uren: u })}>
+                {u} u ({telUren(u)})
+              </button>
+            ))}
+          </div>
+        )}
         {vanWie.size > 0 && (
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Van">
             <span className="w-14 text-sm font-semibold text-slate-500">Van</span>

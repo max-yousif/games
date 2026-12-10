@@ -24,7 +24,7 @@ import { korteNamen, naamVolgordeVan } from '../lib/students';
 import type { Store } from '../lib/store';
 import type { CluedoThema, Leerling, Sessie, SpelType, Team, Vak, Vraag, Vragenset } from '../lib/types';
 import { VraagKeuze } from '../components/VraagKeuze';
-import { jarenVanSet, VAK_LABELS } from './SetsPage';
+import { jarenVanSet, urenVanSet, VAK_LABELS } from './SetsPage';
 import { klasJaar } from './KlassenPage';
 import { BOM_TIJDEN, nieuweBom, type BomTijd } from '../lib/bom';
 import { bewaarInstellingen, leesInstellingen } from '../lib/instellingen';
@@ -77,6 +77,7 @@ const LIVE_SPELLEN: SpelType[] = ['live', 'kwadratentoren', 'escape', 'codekrake
 const RAADSEL_SPELLEN: SpelType[] = ['escape', 'cluedo', 'whodunit'];
 const VAK_ICONEN: Partial<Record<string, string>> = { wiskunde: '📐', python: '🐍', ict: '💻', andere: '📚' };
 const VAK_SLEUTEL = 'games.v1.spelvak';
+const UREN_SLEUTEL = 'games.v1.speluren';
 
 const ESCAPE_MINUTEN = [null, 10, 15, 20, 30, 40, 45, 60];
 const AANTAL_GRAFIEKEN = [5, 8, 10, 12, 15];
@@ -147,6 +148,22 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
       return '';
     }
   });
+  // Uren per week (0 = alle), onthouden zoals het vak.
+  const [uren, setUrenState] = useState(() => {
+    try {
+      return Number(localStorage.getItem(UREN_SLEUTEL) ?? 0) || 0;
+    } catch {
+      return 0;
+    }
+  });
+  const setUren = (u: number) => {
+    setUrenState(u);
+    try {
+      localStorage.setItem(UREN_SLEUTEL, String(u));
+    } catch {
+      // niet onthouden
+    }
+  };
   const setVak = (v: Vak | '') => {
     setVakState(v);
     try {
@@ -554,12 +571,16 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   const vakkenInSets = (Object.keys(VAK_LABELS) as Vak[]).filter((v) => alleSets.some((s) => vakkenVan(s).includes(v)));
   // Een onthouden vak zonder vragensets (of maar één vak: dan geen knoppen) filtert niet.
   const vakFilter = vak && vakkenInSets.length > 1 && vakkenInSets.includes(vak) ? vak : '';
+  const urenInSets = [...new Set(alleSets.flatMap((s) => urenVanSet(s)))].sort((a, b) => a - b);
+  const urenFilter = urenInSets.length > 1 && urenInSets.includes(uren) ? uren : 0;
   // Vragensets: zoeken op titel, leerjaar of vak; recent gewijzigde eerst.
   const zoekterm = zoek.trim().toLowerCase();
   const sets = [...alleSets]
     // Sets zonder jaar passen bij elke klas.
     .filter((s) => !jaar || jarenVanSet(s).length === 0 || jarenVanSet(s).includes(jaar))
     .filter((s) => !vakFilter || vakkenVan(s).includes(vakFilter))
+    // Sets zonder uren passen bij elk aantal uren (zoals sets zonder jaar).
+    .filter((s) => !urenFilter || urenVanSet(s).length === 0 || urenVanSet(s).includes(urenFilter))
     .filter((s) => !zoekterm || `${s.titel} ${s.leerjaar} ${vakkenVan(s).map((v) => VAK_LABELS[v]).join(' ')} ${s.beschrijving}`.toLowerCase().includes(zoekterm))
     .sort((a, b) => b.gewijzigd.localeCompare(a.gewijzigd));
 
@@ -673,6 +694,21 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
               </button>
             ))}
           </div>
+          {urenInSets.length > 1 && (
+            <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Uren">
+              {[0, ...urenInSets].map((u) => (
+                <button
+                  key={u}
+                  type="button"
+                  aria-pressed={urenFilter === u}
+                  onClick={() => setUren(u)}
+                  className={`rounded-full border px-3 py-1 text-sm font-medium ${urenFilter === u ? 'border-[var(--accent)] bg-[var(--accent)] text-white' : 'border-slate-300 bg-surface text-slate-700 hover:bg-slate-50'}`}
+                >
+                  {u ? `${u} u` : 'Alle uren'}
+                </button>
+              ))}
+            </div>
+          )}
           {vakkenInSets.length > 1 && (
             <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Vak">
               {(['', ...vakkenInSets] as (Vak | '')[]).map((v) => (
@@ -736,7 +772,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
                 Maak eerst een <a className="underline" href={href({ pagina: 'sets' })}>vragenset</a>.
               </Notice>
             ) : (
-              sets.length === 0 && <p className="text-slate-500">{zoek ? `Geen vragenset gevonden voor “${zoek}”.` : 'Geen vragenset voor dit jaar en vak.'}</p>
+              sets.length === 0 && <p className="text-slate-500">{zoek ? `Geen vragenset gevonden voor “${zoek}”.` : 'Geen vragenset met deze filters.'}</p>
             )}
           </div>
         </Section>

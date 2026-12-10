@@ -61,6 +61,8 @@ export interface Vragenset {
   vakken?: Vak[];
   /** Leerjaren (1-6). Ontbreekt bij oudere sets: dan afgeleid uit de tekst `leerjaar`. */
   jaren?: number[];
+  /** Lesuren per week (bv. 3 u in humane, 5 u in het 3e jaar). Ontbreekt: afgeleid uit de tekst `leerjaar`. */
+  uren?: number[];
   leerjaar: string;
   vragen: Vraag[];
   /** Id van een voorbeeldset, zodat die niet dubbel toegevoegd wordt. */
