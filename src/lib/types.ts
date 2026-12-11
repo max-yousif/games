@@ -97,6 +97,8 @@ export interface Klas {
   naamVolgorde?: NaamVolgorde;
   /** Leerjaar (1-7), zelf gekozen; 0 = geen jaar. Ontbreekt: afgeleid uit de naam (3A = 3). */
   jaar?: number;
+  /** Lesuren per week van het vak in deze klas (bv. 3 in humane, 6 in wiskunde-wetenschappen); ontbreekt = niet aangeduid. */
+  uren?: number;
 }
 
 /** Cluedo: de kaarten waaruit de oplossing getrokken wordt. */

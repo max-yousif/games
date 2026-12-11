@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { LEERJAREN } from '../components/JaarKeuze';
+import { LEERJAREN, UREN } from '../components/JaarKeuze';
 import { Button, FileButton, inputClass, labelClass, Notice, PageHeader } from '../components/ui';
 import { newId } from '../lib/ids';
 import { readSpreadsheet, UnsupportedFileError } from '../lib/importFile';
@@ -68,7 +68,10 @@ export function KlassenPage({ store }: { store: Store }) {
         className="flex w-full flex-col rounded-2xl border-2 border-slate-200 bg-surface p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[var(--accent)] hover:shadow-md"
       >
         <div className="flex items-baseline justify-between gap-2">
-          <span className="text-2xl font-bold">{k.naam || 'Naamloze klas'}</span>
+          <span className="text-2xl font-bold">
+            {k.naam || 'Naamloze klas'}
+            {k.uren ? <span className="ml-2 text-sm font-medium text-slate-500">{k.uren} u</span> : null}
+          </span>
           <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-sm font-semibold text-[var(--accent-tekst)]">👥 {k.leerlingen.length}</span>
         </div>
         <div className="mt-2 line-clamp-2 text-sm text-slate-600">
@@ -192,6 +195,19 @@ function KlasEditor({
               </option>
             ))}
             <option value="0">geen jaar</option>
+          </select>
+        </div>
+        <div className="w-32">
+          <label className={labelClass} htmlFor="klasuren">
+            Uren per week
+          </label>
+          <select id="klasuren" className={inputClass} value={klas.uren ?? 0} onChange={(e) => onChange((k) => ({ ...k, uren: Number(e.target.value) || undefined }))}>
+            <option value={0}>–</option>
+            {UREN.map((u) => (
+              <option key={u} value={u}>
+                {u} u
+              </option>
+            ))}
           </select>
         </div>
         <div className="pb-2 text-sm text-slate-500">

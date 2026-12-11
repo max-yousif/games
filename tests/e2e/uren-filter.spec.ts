@@ -28,3 +28,28 @@ test('vragensets filteren op uren per week (vragensets en spelen)', async ({ pag
   await expect(page.getByRole('button', { name: /^Statistiek, kansen en groei/ })).toHaveCount(0);
   controleer();
 });
+
+test('een klas met uren per week: bij Spelen staat de urenfilter meteen goed', async ({ page }) => {
+  const controleer = geenFouten(page);
+  await page.goto('#/sets');
+  await page.locator('[data-set]').filter({ hasText: 'Statistiek, kansen en groei' }).getByRole('link', { name: 'Bewerken' }).click();
+  await page.getByText('Gegevens', { exact: true }).click();
+  await page.getByRole('group', { name: 'Uren per week' }).getByRole('button', { name: '3 u' }).click();
+
+  await page.goto('#/klassen');
+  await page.getByRole('button', { name: '+ Nieuwe klas' }).click();
+  await page.getByLabel('Naam van de klas').fill('6HW');
+  await page.getByLabel('Uren per week').selectOption('3');
+  await page.getByPlaceholder(/Peeters Anna/).fill('Leerling Een\nLeerling Twee');
+  await page.getByRole('button', { name: '✓ 2 leerlingen toevoegen' }).click();
+  await page.getByRole('button', { name: '← Alle klassen' }).click();
+  await expect(page.getByRole('button', { name: /^6HW/ })).toContainText('3 u');
+
+  await page.goto('#/spelen');
+  await page.getByRole('button', { name: 'Quizbord', exact: true }).click();
+  await page.locator('[data-klas]').first().click();
+  await expect(page.getByRole('group', { name: 'Uren' }).getByRole('button', { name: '3 u' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: /^Statistiek, kansen en groei/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Algebra: merkwaardige producten/ })).toHaveCount(0);
+  controleer();
+});

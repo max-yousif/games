@@ -561,8 +561,10 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
     setAfwezig([]);
     const k = store.klassen.find((x) => x.id === id);
     verdeel(k?.leerlingen ?? [], spel ? laadInstellingen(spel, id) : aantalTeams, []);
-    // Vragensets meteen gefilterd op het jaar van de klas.
+    // Vragensets meteen gefilterd op het jaar en de uren van de klas.
     setJaar(k ? (klasJaar(k) ?? 0) : 0);
+    // En op de uren van de klas (zonder uren: alle uren, zoals bij het jaar).
+    setUren(k?.uren ?? 0);
     if (gekozenSet) setUit(leesVraagKeuze(gekozenSet, id));
     setStap(set || zonderSet ? 4 : 3);
   }
@@ -794,7 +796,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
                 >
                   <div className="text-2xl font-bold">{k.naam}</div>
                   <div className="text-sm text-slate-500">
-                    {k.leerlingen.length} leerlingen{klasJaar(k) ? ` · ${klasJaar(k)}e jaar` : ''}
+                    {k.leerlingen.length} leerlingen{klasJaar(k) ? ` · ${klasJaar(k)}e jaar` : ''}{k.uren ? ` · ${k.uren} u` : ''}
                   </div>
                 </button>
               ))}
