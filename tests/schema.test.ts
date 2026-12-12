@@ -107,7 +107,7 @@ describe('supabase-schema', () => {
     expect(await fout(als(ANNA, `insert into live_vragen (sessie_id, data) values ($1, '{}')`, [sessieId]))).toContain('row-level security');
     expect(await fout(als(ANNA, `update live_vragen set data = '{}' where sessie_id = $1`, [sessieId]))).not.toBe('geen fout');
     expect((await als<{ data: { vragen: unknown[] } }>(LEERKRACHT, 'select data from live_vragen where sessie_id = $1', [sessieId]))[0].data.vragen).toHaveLength(1);
-    expect((await als<{ live_schema_versie: number }>(ANNA, 'select live_schema_versie()'))[0].live_schema_versie).toBe(4);
+    expect((await als<{ live_schema_versie: number }>(ANNA, 'select live_schema_versie()'))[0].live_schema_versie).toBe(5);
   });
 
   it('laat geen antwoord toe als er geen vraag loopt', async () => {
@@ -384,5 +384,18 @@ describe('supabase-schema: leerkrachten en cloudopslag', () => {
     await als(BERT, 'select * from live_deelnemen($1, $2)', [s2.code, 'Bert']);
     await als(BERT, 'select live_antwoord($1, $2, $3)', [s2.id, 0, '7']);
     await als(LEERKRACHT, 'delete from live_sessies where id = $1', [s2.id]);
+  });
+  it('elke functie heeft een vaste search_path; de deelfunctie enkel voor aangemelde gebruikers', async () => {
+    // Wat de beveiligingscontrole van Supabase (Advisors) anders aanduidt.
+    const zonder = await db.query<{ proname: string }>(
+      `select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname = 'public' and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')`,
+    );
+    expect(zonder.rows).toEqual([]);
+    const [r] = (await db.query<{ anon: boolean; aangemeld: boolean }>(
+      `select has_function_privilege('anon', 'public.leerkracht_deelt_met_mij(uuid)', 'execute') as anon,
+              has_function_privilege('authenticated', 'public.leerkracht_deelt_met_mij(uuid)', 'execute') as aangemeld`,
+    )).rows;
+    expect(r).toEqual({ anon: false, aangemeld: true });
   });
 });

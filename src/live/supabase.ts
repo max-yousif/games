@@ -20,8 +20,11 @@ const CODES: FoutCode[] = [
 ];
 
 /** Zet een databasefout om naar een LiveFout met een Nederlandstalige uitleg. */
-export function vertaal(error: { message?: string; code?: string } | null): never {
+export function vertaal(error: { message?: string; code?: string; status?: number } | null): never {
   const msg = error?.message ?? '';
+  // Supabase laat standaard 30 nieuwe (anonieme) aanmeldingen per uur toe per IP-adres, en op
+  // school delen alle laptops één adres (Authentication → Rate Limits).
+  if (error?.status === 429 || error?.code === 'over_request_rate_limit' || /rate limit/i.test(msg)) throw new LiveFout('te_veel_laptops');
   // Functie of kolom bestaat nog niet: het schema werd niet opnieuw uitgevoerd na een update.
   if (error?.code === 'PGRST202' || error?.code === 'PGRST205' || error?.code === '42P01' || error?.code === '42883' || /could not find the function/i.test(msg)) throw new LiveFout('schema_oud');
   const code = CODES.find((c) => msg.includes(c));

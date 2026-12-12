@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, FileButton, Notice, Section } from '../components/ui';
-import { BackupError, downloadJson, leesBestand, maakBackup, voegSamen } from '../lib/backup';
+import { BackupError, backupLater, backupNodig, downloadJson, laatsteBackup, leesBestand, maakBackup, onthoudBackup, voegSamen } from '../lib/backup';
 import { beeindigSpel } from '../lib/beeindigen';
 import { datumTekst, SPEL_NAMEN } from '../lib/exportResults';
 import { href } from '../lib/route';
@@ -19,6 +19,15 @@ export function StartPage({ store }: { store: Store }) {
   const [melding, setMelding] = useState<{ tone: 'ok' | 'warn'; tekst: string } | null>(null);
   const aangemeld = !!store.account.leerkracht;
   const lopend = store.sessies.filter((s) => !s.beeindigd).sort((a, b) => b.gestart.localeCompare(a.gestart));
+  const eigenData = store.sets.some((s) => !s.voorbeeld) || store.klassen.length > 0 || store.sessies.some(isBewaard);
+  const [herinner, setHerinner] = useState(() => backupNodig());
+  const laatste = laatsteBackup();
+
+  function downloadBackup() {
+    downloadJson(`klasspelen-backup-${new Date().toISOString().slice(0, 10)}.json`, maakBackup(store.sets, store.klassen, store.sessies.filter(isBewaard)));
+    onthoudBackup();
+    setHerinner(false);
+  }
 
   async function importeer(file: File) {
     try {
@@ -74,6 +83,27 @@ export function StartPage({ store }: { store: Store }) {
         </Section>
       )}
 
+      {eigenData && herinner && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" data-backup-herinnering>
+          <span>💾 {laatste === null ? 'Nog geen back-up gemaakt.' : `Laatste back-up: ${new Date(laatste).toLocaleDateString('nl-BE')}.`}</span>
+          <Button className="ml-auto" onClick={downloadBackup}>
+            Back-up downloaden
+          </Button>
+          <button
+            type="button"
+            className="cursor-pointer rounded-lg px-2 py-1 hover:bg-amber-100"
+            aria-label="Later"
+            title="Later"
+            onClick={() => {
+              backupLater();
+              setHerinner(false);
+            }}
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {TEGELS.map((t) => (
           <a key={t.titel} href={t.href} className="rounded-2xl border border-slate-200 bg-surface p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-6">
@@ -106,11 +136,7 @@ export function StartPage({ store }: { store: Store }) {
             )}
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button
-              onClick={() => downloadJson(`klasspelen-backup-${new Date().toISOString().slice(0, 10)}.json`, maakBackup(store.sets, store.klassen, store.sessies.filter(isBewaard)))}
-            >
-              Back-up downloaden
-            </Button>
+            <Button onClick={downloadBackup}>Back-up downloaden</Button>
             <FileButton accept=".json,application/json" onFile={importeer}>
               Back-up of vragenset terugzetten…
             </FileButton>

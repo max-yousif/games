@@ -48,6 +48,51 @@ export function voegSamen<T extends { id: string }>(bestaand: readonly T[], nieu
   return [...bestaand.filter((b) => !ids.has(b.id)), ...nieuw];
 }
 
+// Het gratis Supabase-plan maakt geen back-ups: daarom af en toe een herinnering. Hoort bij het
+// account in deze browser (wordt vergeten als een ander account aanmeldt).
+const GEMAAKT = 'games.v1.backup';
+const LATER = 'games.v1.backup-later';
+const DAG = 24 * 3600 * 1000;
+
+function leesTijd(sleutel: string): number | null {
+  try {
+    const t = Date.parse(localStorage.getItem(sleutel) ?? '');
+    return Number.isNaN(t) ? null : t;
+  } catch {
+    return null;
+  }
+}
+
+function zetTijd(sleutel: string) {
+  try {
+    localStorage.setItem(sleutel, new Date().toISOString());
+  } catch {
+    // geen opslag
+  }
+}
+
+export const laatsteBackup = () => leesTijd(GEMAAKT);
+export const onthoudBackup = () => zetTijd(GEMAAKT);
+/** Herinnering een week uitstellen. */
+export const backupLater = () => zetTijd(LATER);
+
+/** Nog nooit of meer dan 30 dagen geen back-up, en niet net uitgesteld. */
+export function backupNodig(nu = Date.now()): boolean {
+  const gemaakt = laatsteBackup();
+  const later = leesTijd(LATER);
+  if (later !== null && nu - later < 7 * DAG) return false;
+  return gemaakt === null || nu - gemaakt > 30 * DAG;
+}
+
+export function vergeetBackup(): void {
+  try {
+    localStorage.removeItem(GEMAAKT);
+    localStorage.removeItem(LATER);
+  } catch {
+    // geen opslag
+  }
+}
+
 export function downloadJson(bestandsnaam: string, data: unknown): void {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);

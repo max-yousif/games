@@ -206,6 +206,7 @@ export type FoutCode =
   | 'al_opgelost'
   | 'wacht'
   | 'te_snel'
+  | 'te_veel_laptops'
   | 'bijnaam_bezet'
   | 'geen_speler'
   | 'niet_aangemeld'
@@ -226,6 +227,7 @@ export const FOUT_TEKST: Record<FoutCode, string> = {
   al_opgelost: 'Dit is al beantwoord.',
   wacht: 'Even wachten voor je opnieuw probeert.',
   te_snel: 'Even rustig: te veel antwoorden na elkaar. Probeer het over een paar seconden opnieuw.',
+  te_veel_laptops: 'Te veel nieuwe laptops na elkaar op dit netwerk. Probeer het over enkele minuten opnieuw.',
   bijnaam_bezet: 'Die bijnaam kan niet: het is de naam van een klasgenoot of iemand anders gebruikt hem al.',
   geen_speler: 'Je bent niet (meer) aangemeld in dit spel.',
   niet_aangemeld: 'Aanmelden is mislukt. Herlaad de pagina.',

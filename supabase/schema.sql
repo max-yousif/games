@@ -167,7 +167,7 @@ alter table public.leerkracht_items enable row level security;
 
 -- De tijd van de server, zodat toestellen enkel nieuwere wijzigingen hoeven op te halen.
 create or replace function public.leerkracht_items_tijd() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = public as $$
 begin
   new.bijgewerkt := clock_timestamp();
   return new;
@@ -200,6 +200,8 @@ create or replace function public.leerkracht_deelt_met_mij(p_eigenaar uuid) retu
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from leerkracht_delen where eigenaar = p_eigenaar and lezer = auth.uid());
 $$;
+revoke all on function public.leerkracht_deelt_met_mij(uuid) from public, anon;
+grant execute on function public.leerkracht_deelt_met_mij(uuid) to authenticated;
 
 -- Gedeelde vragensets enkel lezen (de regel items_eigen blijft de enige om te schrijven).
 drop policy if exists items_gedeeld on public.leerkracht_items;
@@ -401,7 +403,7 @@ $$;
 -- Een lichte aanroep om het gratis Supabase-project wakker te houden (zie .github/workflows).
 create or replace function public.live_ping()
 returns timestamptz
-language sql stable as $$
+language sql stable set search_path = public as $$
   select now();
 $$;
 
@@ -466,7 +468,7 @@ $$;
 -- Versie van dit schema (de controle-workflow kijkt of de database bij is).
 create or replace function public.live_schema_versie()
 returns int
-language sql stable as $$ select 4 $$;
+language sql stable set search_path = public as $$ select 5 $$;
 grant execute on function public.live_schema_versie() to anon, authenticated;
 
 -- ---------- Functies voor de leerkracht ----------

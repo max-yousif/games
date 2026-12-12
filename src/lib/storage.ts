@@ -47,6 +47,8 @@ export function vergeetKeuzes(): void {
   try {
     localStorage.removeItem('games.v1.vraagkeuze');
     localStorage.removeItem('games.v1.instellingen');
+    localStorage.removeItem('games.v1.backup');
+    localStorage.removeItem('games.v1.backup-later');
   } catch {
     // geen opslag
   }

@@ -53,7 +53,7 @@ jobs:
           fi
 
           roep POST /rest/v1/rpc/live_schema_versie "$TOKEN" '{}'
-          if [ "$CODE" = 200 ] && [ "$BODY" -ge 4 ] 2>/dev/null; then
+          if [ "$CODE" = 200 ] && [ "$BODY" -ge 5 ] 2>/dev/null; then
             ok "Schema is bij (versie $BODY)"
           else
             fout "Schema is oud: voer supabase/schema.sql opnieuw uit ($CODE $BODY)"

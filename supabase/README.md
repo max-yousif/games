@@ -62,8 +62,28 @@ Zonder Supabase werken ze enkel lokaal in één browser (voor ontwikkelen en tes
    `main`). Daarna staat bij *Spelen → Live quiz / Escape room* de demo-optie niet meer
    standaard aan.
 
+8. **Aanmeldlimiet verhogen**: Supabase laat standaard maar **30 nieuwe anonieme aanmeldingen
+   per uur per IP-adres** toe, en op school delen alle laptops één adres. **Authentication →
+   Rate Limits** → zet de limiet voor anonieme gebruikers (*anonymous users*) op bv. **300** per
+   uur en klik op **Save**. (Wordt de limiet toch bereikt, dan zien leerlingen "Te veel nieuwe
+   laptops na elkaar op dit netwerk".)
+9. **Je accounts beveiligen**: zet tweestapsverificatie aan voor je Supabase-account
+   (**Account → Security → Multi-factor authentication**, bewaar de herstelcodes) en voor je
+   GitHub-account (**Settings → Password and authentication**). Wie daar binnenraakt, kan de site
+   en de database aanpassen.
+
+**Back-ups**: het gratis plan van Supabase maakt geen back-ups. Download daarom af en toe een
+back-up op de startpagina van de site (*💾 Back-up downloaden*); na 30 dagen herinnert de site je
+eraan.
+
+**Beveiligingscontrole van Supabase**: **Advisors → Security Advisor** toont mogelijke problemen.
+Meldingen over anonieme gebruikers (*anonymous access*) zijn normaal: zo spelen leerlingen mee, en
+de regels in de database beperken wat ze kunnen.
+
 **Na een update van de website** met wijzigingen aan `schema.sql`: voer het script opnieuw uit
-in de SQL Editor (het bewaart bestaande gegevens). Laatste wijziging: meldingen voor het bord
+in de SQL Editor (het bewaart bestaande gegevens). Laatste wijziging (versie 5): een vaste
+`search_path` voor elke functie en de deelfunctie enkel voor aangemelde gebruikers (wat de
+Security Advisor aanduidt). Daarvoor: meldingen voor het bord
 (`live_meldingen`, bv. "verliet het spel", met de naam van de server zodat niemand een klasgenoot
 kan laten verdenken) en een limiet van 20 antwoorden per 10 seconden per leerling. Daarvoor: de vragen van een live spel
 apart (`live_vragen`), zodat ze maar één keer naar elke laptop gaan in plaats van bij elke wijziging
