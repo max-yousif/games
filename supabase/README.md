@@ -64,8 +64,8 @@ Zonder Supabase werken ze enkel lokaal in één browser (voor ontwikkelen en tes
 
 8. **Aanmeldlimiet verhogen**: Supabase laat standaard maar **30 nieuwe anonieme aanmeldingen
    per uur per IP-adres** toe, en op school delen alle laptops één adres. **Authentication →
-   Rate Limits** → zet de limiet voor anonieme gebruikers (*anonymous users*) op bv. **300** per
-   uur en klik op **Save**. (Wordt de limiet toch bereikt, dan zien leerlingen "Te veel nieuwe
+   Rate Limits** → zet de limiet voor anonieme gebruikers (*anonymous users*) op bv. **100** per
+   uur (vier klassen met nieuwe laptops per uur) en klik op **Save**. (Wordt de limiet toch bereikt, dan zien leerlingen "Te veel nieuwe
    laptops na elkaar op dit netwerk".)
 9. **Je accounts beveiligen**: zet tweestapsverificatie aan voor je Supabase-account
    (**Account → Security → Multi-factor authentication**, bewaar de herstelcodes) en voor je
