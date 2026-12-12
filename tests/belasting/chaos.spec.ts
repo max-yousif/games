@@ -74,7 +74,10 @@ function bronVanBericht(tekst: string): string {
 /** Van welke bron een opvraging komt: de tabel of functie in de URL. */
 function bronVanUrl(url: string): string {
   const m = url.match(/\/(rest|auth)\/v1\/(rpc\/)?([a-z_]+)/);
-  return m ? `opvragen ${m[2] ? 'rpc ' : ''}${m[3]}` : 'opvragen andere';
+  if (!m) return 'opvragen andere';
+  // De cloudopslag van de leerkracht: eigen items (synchroniseren) of gedeelde sets van een collega.
+  if (m[3] === 'leerkracht_items') return url.includes('eigenaar=in.') ? 'opvragen leerkracht_items (gedeelde sets)' : url.includes('bijgewerkt=gt.') ? 'opvragen leerkracht_items (eigen, enkel nieuw)' : 'opvragen leerkracht_items (eigen, alles)';
+  return `opvragen ${m[2] ? 'rpc ' : ''}${m[3]}`;
 }
 
 /** Telt wat een laptop van de server ontvangt (zonder de website zelf), ook per bron. */
@@ -82,6 +85,8 @@ function telVerkeer(p: Page, teller: { bytes: number; perBron: Record<string, nu
   const tel = (bron: string, n: number) => {
     teller.bytes += n;
     teller.perBron[bron] = (teller.perBron[bron] ?? 0) + n;
+    // Ook hoe vaak (in "bytes" van 1024 per keer, zodat het per minuut als aantal leesbaar is).
+    teller.perBron[`${bron} (aantal keer)`] = (teller.perBron[`${bron} (aantal keer)`] ?? 0) + 1024;
   };
   p.on('websocket', (ws) =>
     ws.on('framereceived', (f) => {
