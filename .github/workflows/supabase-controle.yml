@@ -53,7 +53,7 @@ jobs:
           fi
 
           roep POST /rest/v1/rpc/live_schema_versie "$TOKEN" '{}'
-          if [ "$CODE" = 200 ] && [ "$BODY" -ge 5 ] 2>/dev/null; then
+          if [ "$CODE" = 200 ] && [ "$BODY" -ge 6 ] 2>/dev/null; then
             ok "Schema is bij (versie $BODY)"
           else
             fout "Schema is oud: voer supabase/schema.sql opnieuw uit ($CODE $BODY)"
@@ -69,6 +69,13 @@ jobs:
               fout "Tabel $tabel: $CODE $BODY (voer supabase/schema.sql opnieuw uit)"
             fi
           done
+
+          roep POST /rest/v1/rpc/kluis_schrijf "$TOKEN" '{"p_id":"controle","p_data":"x"}'
+          if [ "$CODE" = 404 ]; then
+            ok "De oude kluis is afgesloten"
+          else
+            fout "Een leerling kan nog in de oude kluis schrijven ($CODE): voer supabase/schema.sql opnieuw uit"
+          fi
 
           roep POST /rest/v1/live_sessies "$TOKEN" '{"code":"CONTROLE","titel":"controle"}'
           if grep -q "row-level security" <<<"$BODY"; then

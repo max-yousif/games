@@ -107,7 +107,7 @@ describe('supabase-schema', () => {
     expect(await fout(als(ANNA, `insert into live_vragen (sessie_id, data) values ($1, '{}')`, [sessieId]))).toContain('row-level security');
     expect(await fout(als(ANNA, `update live_vragen set data = '{}' where sessie_id = $1`, [sessieId]))).not.toBe('geen fout');
     expect((await als<{ data: { vragen: unknown[] } }>(LEERKRACHT, 'select data from live_vragen where sessie_id = $1', [sessieId]))[0].data.vragen).toHaveLength(1);
-    expect((await als<{ live_schema_versie: number }>(ANNA, 'select live_schema_versie()'))[0].live_schema_versie).toBe(5);
+    expect((await als<{ live_schema_versie: number }>(ANNA, 'select live_schema_versie()'))[0].live_schema_versie).toBe(6);
   });
 
   it('laat geen antwoord toe als er geen vraag loopt', async () => {
@@ -397,5 +397,8 @@ describe('supabase-schema: leerkrachten en cloudopslag', () => {
               has_function_privilege('authenticated', 'public.leerkracht_deelt_met_mij(uuid)', 'execute') as aangemeld`,
     )).rows;
     expect(r).toEqual({ anon: false, aangemeld: true });
+    // De trigger om op te ruimen hoort niet bij de API.
+    const [o] = (await db.query<{ ok: boolean }>(`select has_function_privilege('authenticated', 'public.live_opruimen()', 'execute') as ok`)).rows;
+    expect(o.ok).toBe(false);
   });
 });

@@ -468,7 +468,7 @@ $$;
 -- Versie van dit schema (de controle-workflow kijkt of de database bij is).
 create or replace function public.live_schema_versie()
 returns int
-language sql stable set search_path = public as $$ select 5 $$;
+language sql stable set search_path = public as $$ select 6 $$;
 grant execute on function public.live_schema_versie() to anon, authenticated;
 
 -- ---------- Functies voor de leerkracht ----------
@@ -508,7 +508,15 @@ begin
 end;
 $$;
 
-revoke all on function public.live_is_host(uuid), public.live_is_speler(uuid), public.live_nieuwe_code(), public.live_opruimen(), public.live_is_leerkracht() from public, anon;
+-- De oude kluis (van vóór de leerkrachtaccounts) wordt niet meer gebruikt: niemand mag die nog
+-- lezen of erin schrijven.
+drop function if exists public.kluis_lees(text);
+drop function if exists public.kluis_schrijf(text, text);
+
+-- Supabase geeft aangemelde gebruikers standaard toegang tot elke nieuwe functie; de trigger
+-- om op te ruimen hoort niet bij de API.
+revoke all on function public.live_opruimen() from public, anon, authenticated;
+revoke all on function public.live_is_host(uuid), public.live_is_speler(uuid), public.live_nieuwe_code(), public.live_is_leerkracht() from public, anon;
 grant execute on function public.live_is_host(uuid), public.live_is_speler(uuid), public.live_nieuwe_code(), public.live_is_leerkracht() to authenticated;
 revoke all on function public.live_sessie_info(text), public.live_deelnemen(text, text), public.live_antwoord(uuid, int, text),
   public.live_bijnaam(uuid, text), public.live_verlaten(uuid),

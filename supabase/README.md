@@ -77,11 +77,18 @@ back-up op de startpagina van de site (*💾 Back-up downloaden*); na 30 dagen h
 eraan.
 
 **Beveiligingscontrole van Supabase**: **Advisors → Security Advisor** toont mogelijke problemen.
-Meldingen over anonieme gebruikers (*anonymous access*) zijn normaal: zo spelen leerlingen mee, en
-de regels in de database beperken wat ze kunnen.
+Deze waarschuwingen zijn normaal:
+- *Anonymous Access Policies*: zo spelen leerlingen mee; de regels in de database beperken wat ze
+  zien. In de tabellen van de leerkracht zien ze niets.
+- *Signed-In Users Can Execute SECURITY DEFINER Function*: de functies van de live spellen. Elke
+  functie controleert zelf wie ze oproept (bv. enkel het bord kan nakijken).
+- *Leaked Password Protection Disabled*: kan enkel op een betalend plan; gebruik een sterk, uniek
+  wachtwoord.
 
 **Na een update van de website** met wijzigingen aan `schema.sql`: voer het script opnieuw uit
-in de SQL Editor (het bewaart bestaande gegevens). Laatste wijziging (versie 5): een vaste
+in de SQL Editor (het bewaart bestaande gegevens). Laatste wijziging (versie 6): de functies van
+de oude kluis (`kluis_lees`, `kluis_schrijf`) zijn weg, zodat niemand er nog in kan schrijven.
+Daarvoor (versie 5): een vaste
 `search_path` voor elke functie en de deelfunctie enkel voor aangemelde gebruikers (wat de
 Security Advisor aanduidt). Daarvoor: meldingen voor het bord
 (`live_meldingen`, bv. "verliet het spel", met de naam van de server zodat niemand een klasgenoot
