@@ -175,6 +175,8 @@ export interface LiveInfo {
   afgesloten: boolean;
   /** Escape room: de geheime code (enkel bij de leerkracht). */
   escapeCode?: string;
+  /** Teams: de geheime sleutel waarmee het bord de gedeelde voortgang ondertekent (blijft op deze laptop). */
+  teamSleutel?: JsonWebKey;
   /** Escape room: tijd tot ontsnappen (ms) per leerlingnaam. */
   ontsnapt?: Record<string, number>;
   /** Codekraker: munten per leerlingnaam op het einde. */

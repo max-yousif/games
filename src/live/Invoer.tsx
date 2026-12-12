@@ -10,7 +10,7 @@ const OPTIE_KLEUREN = ['bg-red-500', 'bg-blue-500', 'bg-amber-500', 'bg-emerald-
 export const foutTekst = (e: unknown) => (e instanceof LiveFout ? e.message : 'Er ging iets mis. Controleer de internetverbinding en probeer opnieuw.');
 
 export function AntwoordTekst({ vraag, antwoord }: { vraag: PubliekeVraag; antwoord: string }) {
-  return <RichText text={antwoordWeergave(vraag, antwoord)} className="inline font-semibold" />;
+  return <RichText text={antwoordWeergave(vraag, antwoord)} className="inline font-semibold" beperkt />;
 }
 
 const volgordeVan = (aantal: number, zaad: string | undefined) => {

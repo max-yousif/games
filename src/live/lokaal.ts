@@ -103,6 +103,23 @@ export function lokaalBackend(uid: string = tabbladId(), opslag: Opslag = browse
       return () => kanaal.close();
     },
 
+    async meld(sessieId, soort) {
+      // Zoals de server: de naam van de eigen speler, niet wat de laptop zegt.
+      const p = lees().spelers.find((x) => x.sessieId === sessieId && x.uid === uid);
+      if (!p) throw new LiveFout('geen_speler');
+      const kanaal = new BroadcastChannel(`klasspelen-meldingen-${sessieId}`);
+      kanaal.postMessage({ naam: p.bijnaam ?? p.naam, soort });
+      kanaal.close();
+    },
+
+    volgMeldingen(sessieId, cb) {
+      const kanaal = new BroadcastChannel(`klasspelen-meldingen-${sessieId}`);
+      kanaal.onmessage = (e: MessageEvent) => {
+        if (typeof e.data?.naam === 'string' && e.data.soort === 'weg') cb({ naam: e.data.naam, soort: 'weg' });
+      };
+      return () => kanaal.close();
+    },
+
     async reageer(sessieId, reactie) {
       // Andere tabbladen van deze browser (het bord) ontvangen de reactie.
       const kanaal = new BroadcastChannel(`klasspelen-reacties-${sessieId}`);

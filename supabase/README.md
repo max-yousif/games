@@ -63,7 +63,9 @@ Zonder Supabase werken ze enkel lokaal in één browser (voor ontwikkelen en tes
    standaard aan.
 
 **Na een update van de website** met wijzigingen aan `schema.sql`: voer het script opnieuw uit
-in de SQL Editor (het bewaart bestaande gegevens). Laatste wijziging: de vragen van een live spel
+in de SQL Editor (het bewaart bestaande gegevens). Laatste wijziging: meldingen voor het bord
+(`live_meldingen`, bv. "verliet het spel", met de naam van de server zodat niemand een klasgenoot
+kan laten verdenken) en een limiet van 20 antwoorden per 10 seconden per leerling. Daarvoor: de vragen van een live spel
 apart (`live_vragen`), zodat ze maar één keer naar elke laptop gaan in plaats van bij elke wijziging
 van de stand (veel minder dataverkeer). Zonder die tabel werkt alles nog zoals vroeger. Daarvoor:
 vragensets delen (`leerkracht_delen`). Daarvoor: leerkrachtaccounts

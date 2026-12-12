@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Button } from '../components/ui';
 import { speel } from '../lib/geluid';
 import type { Sessie } from '../lib/types';
 import { schermNaam } from './logic';
+import { onderteken } from './handtekening';
 import { maxPerTeam, verwerkKeuzes, vulAan } from './teamkeuze';
 import { isKeuzeNr, naarTeam, samenvatting, teamId, teamKleur, teamNaam, teamSpelers, type TeamspelLive } from './teamspel';
 import { aantalTouwTeams } from './touwtrek';
@@ -95,19 +96,24 @@ export function useTeamspel(opts: {
   const gezonden = useRef<string[]>([]);
   const perTeamRef = useRef(perTeam);
   perTeamRef.current = perTeam;
+  // Ondertekend door het bord (oudere spellen zonder sleutel: zoals vroeger, zonder handtekening).
+  const zend = useCallback(
+    async (team: number, json: string) => be.zendTeam(live.sessieId, team, live.teamSleutel ? await onderteken(live.teamSleutel, json) : JSON.parse(json)),
+    [be, live.sessieId, live.teamSleutel],
+  );
   useEffect(() => {
     if (server?.status !== 'bezig') return;
     perTeam.forEach((json, i) => {
       if (gezonden.current[i] === json) return;
       gezonden.current[i] = json;
-      void be.zendTeam(live.sessieId, i, JSON.parse(json)).catch(() => (gezonden.current[i] = ''));
+      zend(i, json).catch(() => (gezonden.current[i] = ''));
     });
-  }, [perTeam, server?.status, be, live.sessieId]);
+  }, [perTeam, server?.status, zend]);
   useEffect(() => {
     if (server?.status !== 'bezig' || !t) return;
-    const id = window.setInterval(() => perTeamRef.current.forEach((json, i) => void be.zendTeam(live.sessieId, i, JSON.parse(json)).catch(() => {})), 8000);
+    const id = window.setInterval(() => perTeamRef.current.forEach((json, i) => void zend(i, json).catch(() => {})), 8000);
     return () => window.clearInterval(id);
-  }, [server?.status, t, be, live.sessieId]);
+  }, [server?.status, t, zend]);
 
   /** Starten: willekeurige teams en meteen spelen, of eerst laten kiezen. */
   async function start(gewoon: () => Promise<void>) {

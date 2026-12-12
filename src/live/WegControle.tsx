@@ -83,7 +83,6 @@ export function WegControle({
   be,
   sessieId,
   spelerId,
-  naam,
   actief,
   opWeg,
   children,
@@ -91,7 +90,6 @@ export function WegControle({
   be: LiveBackend;
   sessieId: string;
   spelerId: string | null;
-  naam: string;
   actief: boolean;
   /** Een eigen straf (bv. munten, na bevestiging door de leerkracht) in plaats van 30 s wachten. */
   opWeg?: () => void;
@@ -116,7 +114,8 @@ export function WegControle({
   useVolledigScherm(actief);
   useWeg(actief && !!spelerId, () => {
     speel('fout');
-    void be.reageer(sessieId, { emoji: WEG_EMOJI, naam }).catch(() => undefined);
+    // Via de server (die de naam zelf invult): niemand kan zo een klasgenoot laten verdenken.
+    void be.meld(sessieId, 'weg').catch(() => undefined);
     if (opWeg) {
       opWeg();
       setMelding(Date.now() + 5000);

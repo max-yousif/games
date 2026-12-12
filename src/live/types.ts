@@ -169,6 +169,13 @@ export const REACTIES = [
   { emoji: '🐐', naam: 'geit' },
 ] as const;
 
+export type MeldingSoort = 'weg';
+/** Een melding voor het bord; de naam komt van de server (niet te vervalsen door een leerling). */
+export interface Melding {
+  naam: string;
+  soort: MeldingSoort;
+}
+
 /** Een reactie van een leerling (wordt niet bewaard, enkel doorgestuurd naar het bord). */
 export interface Reactie {
   emoji: string;
@@ -178,8 +185,7 @@ export interface Reactie {
 
 export function isGeldigeReactie(r: unknown): r is Reactie {
   const x = r as Partial<Reactie> | null;
-  // 🙈 = een leerling verliet het spel (geen knop, de laptop stuurt het zelf).
-  return !!x && typeof x.naam === 'string' && (REACTIES.some((e) => e.emoji === x.emoji) || x.emoji === '🙈');
+  return !!x && typeof x.naam === 'string' && REACTIES.some((e) => e.emoji === x.emoji);
 }
 
 export interface Beoordeling {
@@ -199,6 +205,7 @@ export type FoutCode =
   | 'te_laat'
   | 'al_opgelost'
   | 'wacht'
+  | 'te_snel'
   | 'bijnaam_bezet'
   | 'geen_speler'
   | 'niet_aangemeld'
@@ -218,6 +225,7 @@ export const FOUT_TEKST: Record<FoutCode, string> = {
   te_laat: 'Te laat: de tijd was om.',
   al_opgelost: 'Dit is al beantwoord.',
   wacht: 'Even wachten voor je opnieuw probeert.',
+  te_snel: 'Even rustig: te veel antwoorden na elkaar. Probeer het over een paar seconden opnieuw.',
   bijnaam_bezet: 'Die bijnaam kan niet: het is de naam van een klasgenoot of iemand anders gebruikt hem al.',
   geen_speler: 'Je bent niet (meer) aangemeld in dit spel.',
   niet_aangemeld: 'Aanmelden is mislukt. Herlaad de pagina.',
@@ -295,4 +303,8 @@ export interface LiveBackend {
   // Reacties: niet bewaard, rechtstreeks doorgestuurd (Supabase Realtime of tussen tabbladen).
   reageer(sessieId: string, reactie: Reactie): Promise<void>;
   volgReacties(sessieId: string, cb: (r: Reactie) => void): () => void;
+
+  // Meldingen voor het bord (bv. "verliet het spel"): via de server, die zelf de naam invult.
+  meld(sessieId: string, soort: MeldingSoort): Promise<void>;
+  volgMeldingen(sessieId: string, cb: (m: Melding) => void): () => void;
 }

@@ -68,7 +68,7 @@ export function Antwoorden({
               <div key={g.sleutel} className={`flex items-center gap-3 rounded-xl border-2 bg-surface px-4 py-2 ${g.juist ? 'border-emerald-400' : 'border-red-200'}`}>
                 <span className="font-mono text-xl font-bold">{g.antwoorden.length}×</span>
                 <div className="min-w-0 flex-1">
-                  <RichText text={antwoordWeergave(publiek, g.tekst)} className="truncate font-mono text-xl" />
+                  <RichText text={antwoordWeergave(publiek, g.tekst)} className="max-h-24 truncate overflow-hidden font-mono text-xl" beperkt />
                   <div className="truncate text-sm text-slate-500">{g.antwoorden.map((a) => naam(a.spelerId)).join(', ')}</div>
                 </div>
                 <button type="button" disabled={bezig} onClick={() => onZetGroep(g, true)} className={`rounded-lg px-3 py-1.5 text-lg ${g.juist ? 'bg-emerald-600 text-white' : 'bg-slate-100 hover:bg-emerald-100'}`}>

@@ -90,7 +90,6 @@ export function ReactieRegen({ be, sessieId }: { be: LiveBackend; sessieId: stri
   useEffect(
     () =>
       be.volgReacties(sessieId, (r) => {
-        if (r.emoji === WEG_EMOJI) return;
         const nu = Date.now();
         if (nu - (laatstePerNaam.current.get(r.naam) ?? 0) < WACHTTIJD - 500) return;
         laatstePerNaam.current.set(r.naam, nu);
@@ -121,8 +120,8 @@ function WegMeldingen({ be, sessieId }: { be: LiveBackend; sessieId: string }) {
   const volgnummer = useRef(0);
   useEffect(
     () =>
-      be.volgReacties(sessieId, (r) => {
-        if (r.emoji !== WEG_EMOJI) return;
+      be.volgMeldingen(sessieId, (r) => {
+        if (r.soort !== 'weg') return;
         const keer = (teller.current.get(r.naam) ?? 0) + 1;
         teller.current.set(r.naam, keer);
         const m = { id: volgnummer.current++, naam: r.naam, keer };

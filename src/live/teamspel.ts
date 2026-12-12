@@ -15,6 +15,8 @@ export interface TeamspelInstellingen {
   versie: 1;
   groep: number;
   zelfKiezen: boolean;
+  /** De publieke sleutel van het bord: enkel ondertekende voortgang wordt aanvaard (zie handtekening.ts). */
+  sleutel?: JsonWebKey;
 }
 
 /** Voor alle laptops (in de oplossing): de fase, wie in welk team zit, en tijdens het kiezen de keuze. */

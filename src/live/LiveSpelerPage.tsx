@@ -345,7 +345,7 @@ function Spel({ be, deelname, onWeg }: { be: LiveBackend; deelname: Deelname; on
 
   // Spellen in eigen tempo: volledig scherm, en wie het spel verlaat, moet even wachten.
   const weg = (spel: ReactNode, opWeg?: () => void) => (
-    <WegControle be={be} sessieId={deelname.sessieId} spelerId={ik?.id ?? null} naam={ik ? schermNaam(ik) : deelname.naam} actief={sessie.status === 'bezig'} opWeg={opWeg}>
+    <WegControle be={be} sessieId={deelname.sessieId} spelerId={ik?.id ?? null} actief={sessie.status === 'bezig'} opWeg={opWeg}>
       {spel}
     </WegControle>
   );

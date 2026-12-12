@@ -107,7 +107,7 @@ describe('supabase-schema', () => {
     expect(await fout(als(ANNA, `insert into live_vragen (sessie_id, data) values ($1, '{}')`, [sessieId]))).toContain('row-level security');
     expect(await fout(als(ANNA, `update live_vragen set data = '{}' where sessie_id = $1`, [sessieId]))).not.toBe('geen fout');
     expect((await als<{ data: { vragen: unknown[] } }>(LEERKRACHT, 'select data from live_vragen where sessie_id = $1', [sessieId]))[0].data.vragen).toHaveLength(1);
-    expect((await als<{ live_schema_versie: number }>(ANNA, 'select live_schema_versie()'))[0].live_schema_versie).toBe(3);
+    expect((await als<{ live_schema_versie: number }>(ANNA, 'select live_schema_versie()'))[0].live_schema_versie).toBe(4);
   });
 
   it('laat geen antwoord toe als er geen vraag loopt', async () => {
@@ -354,5 +354,35 @@ describe('supabase-schema: leerkrachten en cloudopslag', () => {
     // Leerlingen zien niets.
     expect(await als(ANNA, `select id from leerkracht_items`)).toEqual([]);
     expect(await als(ANNA, 'select * from leerkracht_delen')).toEqual([]);
+  });
+
+  it('meldingen (verliet het spel): de naam komt van de server, enkel het bord leest ze', async () => {
+    const [s3] = await als<{ id: string; code: string }>(LEERKRACHT, `insert into live_sessies (titel, vrije_naam, modus, aantal_vragen) values ('Weg', true, 'escape', 100) returning id, code`);
+    await als(ANNA, 'select * from live_deelnemen($1, $2)', [s3.code, 'Anna']);
+    await als(BERT, 'select * from live_deelnemen($1, $2)', [s3.code, 'Bert']);
+    await als(ANNA, `select live_bijnaam($1, 'Pi')`, [s3.id]);
+    await als(ANNA, 'select live_melding($1, $2)', [s3.id, 'weg']);
+    // Nog eens meteen: hoogstens één per 5 seconden.
+    await als(ANNA, 'select live_melding($1, $2)', [s3.id, 'weg']);
+    const m = await als<{ naam: string; soort: string }>(LEERKRACHT, 'select naam, soort from live_meldingen where sessie_id = $1', [s3.id]);
+    expect(m).toEqual([{ naam: 'Pi', soort: 'weg' }]);
+    // Leerlingen lezen niets, schrijven niet rechtstreeks, en wie niet meedoet, kan niets melden.
+    expect(await als(BERT, 'select * from live_meldingen')).toEqual([]);
+    expect(await fout(als(BERT, `insert into live_meldingen (sessie_id, speler_id, naam, soort) values ($1, $1, 'Anna', 'weg')`, [s3.id]))).not.toBe('geen fout');
+    expect(await fout(als(VREEMDE, 'select live_melding($1, $2)', [s3.id, 'weg']))).toContain('geen_speler');
+    expect(await fout(als(BERT, 'select live_melding($1, $2)', [s3.id, 'iets anders']))).not.toBe('geen fout');
+    await als(LEERKRACHT, 'delete from live_sessies where id = $1', [s3.id]);
+  });
+
+  it('hoogstens 20 antwoorden per 10 seconden per leerling', async () => {
+    const [s2] = await als<{ id: string; code: string }>(LEERKRACHT, `insert into live_sessies (titel, vrije_naam, modus, aantal_vragen) values ('Snel', true, 'escape', 100) returning id, code`);
+    await als(LEERKRACHT, 'select live_start_escape($1)', [s2.id]);
+    await als(ANNA, 'select * from live_deelnemen($1, $2)', [s2.code, 'Snelle Anna']);
+    for (let i = 0; i < 20; i++) await als(ANNA, 'select live_antwoord($1, $2, $3)', [s2.id, i, '7']);
+    expect(await fout(als(ANNA, 'select live_antwoord($1, $2, $3)', [s2.id, 20, '7']))).toContain('te_snel');
+    // Een andere leerling heeft er geen last van.
+    await als(BERT, 'select * from live_deelnemen($1, $2)', [s2.code, 'Bert']);
+    await als(BERT, 'select live_antwoord($1, $2, $3)', [s2.id, 0, '7']);
+    await als(LEERKRACHT, 'delete from live_sessies where id = $1', [s2.id]);
   });
 });

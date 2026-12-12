@@ -280,6 +280,42 @@ create policy vragen_maken on public.live_vragen for insert to authenticated
   with check (public.live_is_host(sessie_id));
 grant select, insert on public.live_vragen to authenticated;
 
+-- Meldingen van een laptop voor het bord, bv. "verliet het spel". De naam vult de server zelf in
+-- (niet de leerling), zodat niemand een klasgenoot kan laten verdenken. Enkel het bord leest ze.
+create table if not exists public.live_meldingen (
+  id bigint generated always as identity primary key,
+  sessie_id uuid not null references public.live_sessies (id) on delete cascade,
+  speler_id uuid not null references public.live_spelers (id) on delete cascade,
+  naam text not null,
+  soort text not null check (soort in ('weg')),
+  aangemaakt timestamptz not null default now()
+);
+create index if not exists live_meldingen_sessie on public.live_meldingen (sessie_id);
+alter table public.live_meldingen enable row level security;
+drop policy if exists melding_lezen on public.live_meldingen;
+create policy melding_lezen on public.live_meldingen for select to authenticated
+  using (public.live_is_host(sessie_id));
+grant select on public.live_meldingen to authenticated;
+
+-- Een melding van de eigen laptop (hoogstens één per 5 seconden per leerling).
+create or replace function public.live_melding(p_sessie uuid, p_soort text)
+returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  p live_spelers;
+begin
+  select * into p from live_spelers where sessie_id = p_sessie and uid = auth.uid();
+  if not found then raise exception 'geen_speler'; end if;
+  if exists (select 1 from live_meldingen where speler_id = p.id and aangemaakt > now() - interval '5 seconds') then return; end if;
+  insert into live_meldingen (sessie_id, speler_id, naam, soort) values (p_sessie, p.id, coalesce(p.bijnaam, p.naam), p_soort);
+end;
+$$;
+revoke all on function public.live_melding(uuid, text) from public, anon;
+grant execute on function public.live_melding(uuid, text) to authenticated;
+
+-- Snel tellen hoeveel antwoorden een leerling net gaf (limiet in live_antwoord).
+create index if not exists live_antwoorden_speler_tijd on public.live_antwoorden (speler_id, aangemaakt);
+
 -- Spelers en antwoorden worden enkel via de functies hieronder toegevoegd.
 
 -- ---------- Functies voor leerlingen ----------
@@ -385,6 +421,11 @@ begin
   if not found then raise exception 'onbekende_sessie'; end if;
   select * into p from live_spelers where sessie_id = p_sessie and uid = auth.uid();
   if not found then raise exception 'geen_speler'; end if;
+  -- Hoogstens 20 antwoorden per 10 seconden: ruim voor snelle leerlingen, maar een script dat
+  -- duizenden antwoorden stuurt, kan het bord zo niet overspoelen.
+  if (select count(*) from live_antwoorden where speler_id = p.id and aangemaakt > now() - interval '10 seconds') >= 20 then
+    raise exception 'te_snel';
+  end if;
   ms := greatest(0, floor(extract(epoch from (now() - s.vraag_start)) * 1000))::int;
 
   if s.modus = 'escape' then
@@ -425,7 +466,7 @@ $$;
 -- Versie van dit schema (de controle-workflow kijkt of de database bij is).
 create or replace function public.live_schema_versie()
 returns int
-language sql stable as $$ select 3 $$;
+language sql stable as $$ select 4 $$;
 grant execute on function public.live_schema_versie() to anon, authenticated;
 
 -- ---------- Functies voor de leerkracht ----------
@@ -490,6 +531,9 @@ begin
     end if;
     if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'live_antwoorden') then
       alter publication supabase_realtime add table public.live_antwoorden;
+    end if;
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'live_meldingen') then
+      alter publication supabase_realtime add table public.live_meldingen;
     end if;
   end if;
 end;

@@ -24,18 +24,31 @@ function metGaten(tekst: string): ReactNode {
   return delen.map((d, i) => (i % 2 === 1 ? <GatSymbool key={i} nr={Number(d) - 1} /> : d));
 }
 
-function Formule({ tex, blok }: { tex: string; blok: boolean }) {
-  const html = useMemo(() => katex.renderToString(tex, { displayMode: blok, throwOnError: false }), [tex, blok]);
+/**
+ * Grenzen voor formules die leerlingen zelf typen (antwoorden op het bord): geen reuzentekst, geen
+ * enorme vormen (bv. \rule{100em}{100em}) en geen eindeloze macro's.
+ */
+const BEPERKT = {
+  maxSize: 3,
+  maxExpand: 50,
+  macros: Object.fromEntries(['\\Huge', '\\huge', '\\LARGE', '\\Large', '\\large'].map((m) => [m, ''])),
+};
+
+function Formule({ tex, blok, beperkt }: { tex: string; blok: boolean; beperkt?: boolean }) {
+  const html = useMemo(() => katex.renderToString(tex, { displayMode: blok, throwOnError: false, ...(beperkt ? BEPERKT : {}) }), [tex, blok, beperkt]);
   return blok ? <div className="my-2 overflow-x-auto" dangerouslySetInnerHTML={{ __html: html }} /> : <span dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
-/** Toont tekst met $formules$, `code` en ```codeblokken```; regeleindes blijven behouden. */
-export function RichText({ text, className = '' }: { text: string; className?: string }) {
+/**
+ * Toont tekst met $formules$, `code` en ```codeblokken```; regeleindes blijven behouden. Met `beperkt`
+ * (wat een leerling zelf typte) gelden grenzen voor de formules.
+ */
+export function RichText({ text, className = '', beperkt = false }: { text: string; className?: string; beperkt?: boolean }) {
   const stukken = useMemo(() => splitsTekst(text), [text]);
   return (
     <div className={`rich-text ${className}`}>
       {stukken.map((s, i) => {
-        if (s.soort === 'formule') return <Formule key={i} tex={s.tex} blok={s.blok} />;
+        if (s.soort === 'formule') return <Formule key={i} tex={s.tex} blok={s.blok} beperkt={beperkt} />;
         if (s.soort === 'code' && s.blok)
           return (
             <pre key={i} className="my-2 overflow-x-auto rounded-lg bg-gray-900 px-4 py-3 text-left font-mono text-[0.85em] leading-snug text-gray-100">

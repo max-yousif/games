@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { foutTekst } from './Invoer';
 import { isKeuzeNr, samenvoegen, teamId, teamKleur, teamNaam, volgendeKeuzeNr } from './teamspel';
+import { isEcht, isGetekend } from './handtekening';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 
 /**
@@ -24,15 +25,29 @@ export function TeamspelSpeler({
   const team = live && spelerId ? live.teamVan[spelerId] : undefined;
   const [fout, setFout] = useState<string | null>(null);
 
-  // De gedeelde voortgang van het team (van het bord, via het kanaal van het team).
+  // De gedeelde voortgang van het team (van het bord, via het kanaal van het team). Met een sleutel
+  // enkel wat het bord ondertekende: een leerling kan zo geen valse voortgang naar een team sturen.
   const [gedeeld, setGedeeld] = useState<LiveAntwoord[]>([]);
+  // Als tekst: de sessie komt bij elke wijziging als nieuw object binnen (anders telkens opnieuw volgen).
+  const sleutelTekst = sessie.teamspel?.sleutel ? JSON.stringify(sessie.teamspel.sleutel) : '';
   useEffect(() => {
+    const sleutel = sleutelTekst ? (JSON.parse(sleutelTekst) as JsonWebKey) : null;
     setGedeeld([]);
     if (team === undefined) return;
+    let volgnummer = 0;
     return be.volgTeam(sessie.id, team, (data) => {
-      if (Array.isArray(data)) setGedeeld(data as LiveAntwoord[]);
+      if (!sleutel) {
+        if (Array.isArray(data)) setGedeeld(data as LiveAntwoord[]);
+        return;
+      }
+      const nr = ++volgnummer;
+      void isEcht(sleutel, data).then((echt) => {
+        if (!echt || nr !== volgnummer || !isGetekend(data)) return;
+        const lijst = JSON.parse(data.t) as unknown;
+        if (Array.isArray(lijst)) setGedeeld(lijst as LiveAntwoord[]);
+      });
     });
-  }, [be, sessie.id, team]);
+  }, [be, sessie.id, team, sleutelTekst]);
   const eigen = useMemo(() => antwoorden.filter((a) => a.spelerId === spelerId), [antwoorden, spelerId]);
   const samen = useMemo(() => (team === undefined ? [] : samenvoegen(gedeeld, eigen, teamId(team))), [gedeeld, eigen, team]);
 

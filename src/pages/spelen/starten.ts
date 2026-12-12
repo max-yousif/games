@@ -8,6 +8,7 @@ import { alsVragen, maakDoelen, publiek } from '../../live/grafiekjacht';
 import { maakEscapeCode } from '../../live/escape';
 import { publiekRaadsel } from '../../live/whodunit';
 import { publiekeVraag } from '../../live/logic';
+import { maakSleutelpaar } from '../../live/handtekening';
 import { beginTeambord } from '../../live/teambord';
 import { gebalanceerd } from '../../lib/questions';
 import { shuffle } from '../../lib/random';
@@ -130,6 +131,8 @@ export async function startLive({ spel, set, bronSets, vragen, liveAantal, klas,
   const spelTimer = escape ? (k.escapeMinuten ? k.escapeMinuten * 60 : null) : challenger ? null : k.timer;
   // Op de server enkel voornamen; de koppeling met de klaslijst blijft hier.
   const namen: Record<string, string[]> = metNamen ? Object.fromEntries(leerlingen.map((l) => [kortNaam(l), [l.id]])) : {};
+  // In teams: het bord ondertekent de gedeelde voortgang (het geheime deel blijft op deze laptop).
+  const teamSleutels = inTeams ? await maakSleutelpaar() : null;
   const server = await backend(soort).maakSessie({
     titel: spelSet.titel,
     namen: Object.keys(namen),
@@ -150,7 +153,7 @@ export async function startLive({ spel, set, bronSets, vragen, liveAantal, klas,
     puzzel: puzzel ? { versie: 1, ...raster(k.stukjes, verhouding), verhouding } : undefined,
     challenger: challenger ? { versie: 1, harten: k.harten, perBeurt: k.perBeurt, klasTijd: k.klasTijd } : undefined,
     touwtrek: touwtrek ? { versie: 1, rondeSec: k.rondeSec } : undefined,
-    teamspel: inTeams ? { versie: 1, groep: k.teamGrootte, zelfKiezen: k.zelfKiezen } : undefined,
+    teamspel: inTeams ? { versie: 1, groep: k.teamGrootte, zelfKiezen: k.zelfKiezen, sleutel: teamSleutels!.publiek } : undefined,
   });
   // De foto apart, zodat ze maar één keer naar elke laptop gaat.
   if (puzzel) await backend(soort).zetBijlage(server.id, puzzelFoto!);
@@ -181,7 +184,7 @@ export async function startLive({ spel, set, bronSets, vragen, liveAantal, klas,
       ...(grafiekjacht ? { doelen } : {}),
       ...(puzzel ? { stukjes: k.stukjes } : {}),
       ...(touwtrek ? { touwtrek: { teamVan: {}, groep: k.groep, ronde: -1, fase: 'wacht' as const, uitslagen: [], ...(k.zelfKiezen ? { zelfKiezen: true } : {}) } } : {}),
-      ...(inTeams ? { teamspel: { teamVan: {}, aantal: 0, fase: 'wacht' as const, groep: k.teamGrootte, zelfKiezen: k.zelfKiezen } } : {}),
+      ...(inTeams ? { teamspel: { teamVan: {}, aantal: 0, fase: 'wacht' as const, groep: k.teamGrootte, zelfKiezen: k.zelfKiezen }, teamSleutel: teamSleutels!.geheim } : {}),
       ...(metNamen ? { namen } : {}),
     },
   };

@@ -16,6 +16,7 @@ const CODES: FoutCode[] = [
   'geen_speler',
   'niet_aangemeld',
   'wacht',
+  'te_snel',
 ];
 
 /** Zet een databasefout om naar een LiveFout met een Nederlandstalige uitleg. */
@@ -419,6 +420,29 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
       k.luisteraars.add(cb);
       k.kanaal.catch(() => {});
       return () => k.luisteraars.delete(cb);
+    },
+
+    async meld(sessieId, soort) {
+      const { error } = await (await sb()).rpc('live_melding', { p_sessie: sessieId, p_soort: soort });
+      if (error) vertaal(error);
+    },
+
+    volgMeldingen(sessieId, cb) {
+      let actief = true;
+      let kanaal: RealtimeChannel | null = null;
+      void sb().then((c) => {
+        if (!actief) return;
+        kanaal = c
+          .channel(`live_meldingen:${sessieId}:${Math.random().toString(36).slice(2)}`)
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'live_meldingen', filter: `sessie_id=eq.${sessieId}` }, (p: { new: { naam?: string; soort?: string } }) => {
+            if (typeof p.new?.naam === 'string' && p.new.soort === 'weg') cb({ naam: p.new.naam, soort: 'weg' });
+          })
+          .subscribe();
+      });
+      return () => {
+        actief = false;
+        if (kanaal) void sb().then((c) => c.removeChannel(kanaal!));
+      };
     },
 
     async reageer(sessieId, reactie) {
