@@ -5,11 +5,10 @@ wens eerst; staat er niets, dan kiest hij zelf een verbetering of een nieuw spel
 
 ## Open
 
-1. **Onderhoud**: `SpelenPage.tsx` en `LiveHost.tsx` opsplitsen per spel, zonder gedrag te
-   veranderen.
-
 ## Gedaan
 
+- Onderhoud: Spelen-pagina per spel opgesplitst (`src/pages/spelen/`), wachtruimte en live quiz
+  apart van `LiveHost.tsx`; zelfde gedrag.
 - Kleurenblind: vier op een rij met teamsymbolen in de schijven en bij de teamnamen; Territorium met
   subtiele patronen per kleur. (Geen schermlezers: die worden in de klas niet gebruikt.)
 - Nieuw spel Touwtrekken (duels in teams van 2 of 3, iedereen tegen iedereen).

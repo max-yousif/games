@@ -7,7 +7,7 @@ import { beeindig, korteNaamVan, resultatenPerLeerling } from '../lib/session';
 import type { Sessie, Vraag } from '../lib/types';
 import { isActie, vraagIndex } from './codekraker';
 import { backend } from './config';
-import { Wachtruimte } from './LiveHost';
+import { Wachtruimte } from './Wachtruimte';
 import { beurtenGelijk, leerlingenVan, synchroniseer } from './logic';
 import { ReactiesOpBord } from './Reacties';
 import {

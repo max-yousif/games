@@ -7,7 +7,7 @@ import { beeindig } from '../lib/session';
 import type { Sessie, Vraag } from '../lib/types';
 import { isActie, vraagIndex } from './codekraker';
 import { backend } from './config';
-import { Wachtruimte } from './LiveHost';
+import { Wachtruimte } from './Wachtruimte';
 import { beurtenGelijk, synchroniseer } from './logic';
 import { puzzelBeoordelingen, puzzelStand } from './puzzel';
 import { useFoto } from './PuzzelSpeler';

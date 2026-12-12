@@ -8,7 +8,7 @@ import type { Sessie, Vraag } from '../lib/types';
 import { codekrakerBeoordelingen, codekrakerStand, codekrakerToestand, isActie, isWegActie, vraagIndex, wegStraf, type Toestand } from './codekraker';
 import { ReactiesOpBord } from './Reacties';
 import { backend } from './config';
-import { Wachtruimte } from './LiveHost';
+import { Wachtruimte } from './Wachtruimte';
 import { beurtenGelijk, leerlingenVan, synchroniseer } from './logic';
 import { LiveFout, type Beoordeling, type LiveAntwoord, type LiveSessie, type LiveSpeler, type StandRij } from './types';
 import { schermNaam } from './logic';

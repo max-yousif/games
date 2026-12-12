@@ -14,7 +14,7 @@ import { beeindig, gespeeldeVragen, teamAanDeBeurt, teamScores, voegBeurtToe, vo
 import type { Sessie, Vraag } from '../lib/types';
 import { isKeuzeVraag } from '../lib/vraagtypes';
 import { backend } from './config';
-import { Wachtruimte } from './LiveHost';
+import { Wachtruimte } from './Wachtruimte';
 import { automatischJuist, oplossingVan, publiekeVraag, schermNaam } from './logic';
 import {
   beginTeambord,

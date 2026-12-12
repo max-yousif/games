@@ -28,7 +28,7 @@ import {
   type Uitslag,
 } from './challenger';
 import { backend } from './config';
-import { Wachtruimte } from './LiveHost';
+import { Wachtruimte } from './Wachtruimte';
 import { antwoordWeergave, automatischJuist, beurtenGelijk, oplossingVan, publiekeVraag, schermNaam, synchroniseer } from './logic';
 import { ReactiesOpBord } from './Reacties';
 import { LiveFout, type Beoordeling, type LiveAntwoord, type LiveSessie, type LiveSpeler, type StandRij } from './types';
