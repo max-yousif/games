@@ -1,4 +1,5 @@
 import { uitdrukkingGelijk } from '../lib/wiskunde';
+import { figuurMetVerwijzing, heeftFiguur } from '../lib/figuur';
 import { juistAntwoord, juisteAntwoorden } from '../lib/questions';
 import type { Beurt, Leerling, Sessie, Vraag } from '../lib/types';
 import { gatenVan, gatLabel, getalJuist, isKeuzeVraag, keuzeOpties, koppelenRechts, leesGetal, LETTERS, ordenenGetoond, tekstMetGaten } from '../lib/vraagtypes';
@@ -15,7 +16,21 @@ export function publiekeVraag(v: Vraag): PubliekeVraag {
     alsCode: v.alsCode ?? false,
     punten: v.punten,
     categorie: v.categorie,
+    ...(heeftFiguur(v.figuur) ? { figuur: v.figuur } : {}),
   };
+}
+
+/**
+ * Voor een spel waarin de vraag bij elke wijziging opnieuw naar de laptops gaat (quiz, Challenger,
+ * quizbord): de afbeelding als verwijzing naar de lijst die één keer verstuurd werd (afbeeldingenVan
+ * van dezelfde vragen).
+ */
+export function publiekeVraagIn(v: Vraag, vragen: readonly Vraag[]): PubliekeVraag {
+  const pv = publiekeVraag(v);
+  if (!pv.figuur?.afbeelding) return pv;
+  const nr = vragen.findIndex((x) => x.id === v.id);
+  const figuur = nr >= 0 ? figuurMetVerwijzing(v.figuur, nr) : { ...pv.figuur, afbeelding: undefined };
+  return { ...pv, figuur };
 }
 
 export function oplossingVan(v: Vraag): Oplossing {

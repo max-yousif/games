@@ -6,6 +6,7 @@ import { vastGeschud } from '../lib/vraagtypes';
 import { isActie, leesBeloning, vraagIndex, volgendeActieNr } from './codekraker';
 import { Beantwoord, foutTekst, FoutAntwoord } from './Invoer';
 import type { LiveAntwoord, LiveBackend, LiveSessie, LiveSpeler } from './types';
+import { VraagTekst } from '../components/VraagFiguur';
 
 const zelfde = (a: Kaart, b: Kaart) => a.soort === b.soort && a.naam === b.naam;
 
@@ -164,7 +165,7 @@ export function CluedoSpeler({
     inhoud = (
       <Kaart titel="">
         {v.categorie && <div className="mb-1 text-sm font-semibold text-slate-500">{v.categorie}</div>}
-        <RichText text={v.tekst} className="mb-4 text-2xl leading-snug font-medium" />
+        <VraagTekst vraag={v} className="mb-4 text-2xl leading-snug font-medium" />
         <Beantwoord key={volgendeNr} vraag={v} zaad={`${spelerId}:${volgendeNr}`} onVerstuur={(a) => stuur(volgendeNr, a)} />
       </Kaart>
     );

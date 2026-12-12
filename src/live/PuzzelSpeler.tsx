@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react';
-import { RichText } from '../components/RichText';
 import { tijdTekst } from '../lib/exportResults';
 import { isActie, vraagIndex, volgendeActieNr } from './codekraker';
 import { Beantwoord, foutTekst, FoutAntwoord } from './Invoer';
 import { puzzelToestand, type PuzzelPubliek } from './puzzel';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
+import { VraagTekst } from '../components/VraagFiguur';
 
 /** Het stukje `stuk` van de foto als achtergrond. */
 export function stukStijl(stuk: number, p: PuzzelPubliek, foto: string): CSSProperties {
@@ -201,7 +201,7 @@ export function PuzzelSpeler({
       <Kaart>
         {laatsteVraag?.juist && <div className="mb-2 font-semibold text-emerald-700">✓ Juist! Een nieuw stukje.</div>}
         {v.categorie && <div className="mb-1 text-sm font-semibold text-slate-500">{v.categorie}</div>}
-        <RichText text={v.tekst} className="mb-4 text-2xl leading-snug font-medium" />
+        <VraagTekst vraag={v} className="mb-4 text-2xl leading-snug font-medium" />
         <Beantwoord key={volgendeNr} vraag={v} zaad={`${spelerId}:${volgendeNr}`} onVerstuur={(a) => stuur(volgendeNr, a)} />
       </Kaart>
     );

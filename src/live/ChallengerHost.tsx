@@ -29,9 +29,10 @@ import {
 } from './challenger';
 import { backend } from './config';
 import { Wachtruimte } from './Wachtruimte';
-import { antwoordWeergave, automatischJuist, beurtenGelijk, oplossingVan, publiekeVraag, schermNaam, synchroniseer } from './logic';
+import { antwoordWeergave, automatischJuist, beurtenGelijk, oplossingVan, publiekeVraag, publiekeVraagIn, schermNaam, synchroniseer } from './logic';
 import { ReactiesOpBord } from './Reacties';
 import { LiveFout, type Beoordeling, type LiveAntwoord, type LiveSessie, type LiveSpeler, type StandRij } from './types';
+import { VraagTekst } from '../components/VraagFiguur';
 
 type Props = { sessie: Sessie; onUpdate: (s: Sessie) => void; onBewaar: () => void; onVerwijder: () => void };
 type Log = NonNullable<NonNullable<Sessie['live']>['challenger']>['log'];
@@ -138,14 +139,14 @@ function ChallengerActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
     if (!beurtenGelijk(s.beurten, huidigeSessie.beurten) || s.teams[0].leerlingen.length !== huidigeSessie.teams[0].leerlingen.length) onUpdate({ ...s, live: { ...s.live!, challenger: huidigeSessie.live?.challenger } });
   }, [spelers, antwoorden, onUpdate]);
 
-  const startVraag = (nr: number, v: Vraag, extra: ChallengerVraag) => be.startVraag(live.sessieId, nr, { ...publiekeVraag(v), challenger: extra });
+  const startVraag = (nr: number, v: Vraag, extra: ChallengerVraag) => be.startVraag(live.sessieId, nr, { ...publiekeVraagIn(v, sessieRef.current.vragen), challenger: extra });
   const basis = (t: Toestand): Omit<ChallengerVraag, 'fase'> => ({ challengerId: t.challengerId!, challengerNaam: namen[t.challengerId!] ?? '?', nr: t.vragen + 1 });
 
   async function startKlas(t: Toestand, nieuweQ: number) {
     const v = vraagVan(nieuweQ);
     if (!v) throw new LiveFout('geen_vraag');
     const b = bonusVan(nieuweQ);
-    await startVraag(nummer(nieuweQ, 'klas'), v, { ...basis(t), fase: 'klas', tijd: inst.klasTijd, ...(b ? { bonus: publiekeVraag(b) } : {}) });
+    await startVraag(nummer(nieuweQ, 'klas'), v, { ...basis(t), fase: 'klas', tijd: inst.klasTijd, ...(b ? { bonus: publiekeVraagIn(b, sessieRef.current.vragen) } : {}) });
     setScherm('spel');
   }
 
@@ -649,7 +650,7 @@ function Onthulling({ vraag, antwoorden, challenger }: { vraag: Vraag; antwoorde
   const keuzeChallenger = new Set(challenger.map((a) => Number(a.antwoord)));
   return (
     <div>
-      <RichText text={vraag.tekst} className="text-4xl leading-snug font-medium" />
+      <VraagTekst vraag={vraag} className="text-4xl leading-snug font-medium" groot />
       <div className="mt-6 grid grid-cols-2 gap-4">
         {keuzeOpties(vraag).map((o, i) => {
           if (!o.trim()) return null;

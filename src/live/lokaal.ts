@@ -238,6 +238,7 @@ export function lokaalBackend(uid: string = tabbladId(), opslag: Opslag = browse
           aantalVragen: input.aantalVragen,
           vraag: null,
           vragen: input.vragen ?? null,
+          afbeeldingen: input.afbeeldingen?.some(Boolean) ? input.afbeeldingen : null,
           raadsel: input.raadsel ?? null,
           codekraker: input.codekraker ?? null,
           kwadratentoren: input.kwadratentoren ?? null,

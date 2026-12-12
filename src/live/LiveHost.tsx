@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { RichText } from '../components/RichText';
 import { Button, Notice } from '../components/ui';
 import { VraagWeergave } from '../components/VraagWeergave';
 import { beeindig } from '../lib/session';
@@ -7,12 +6,13 @@ import type { Sessie, Vraag } from '../lib/types';
 import { tekstMetGaten } from '../lib/vraagtypes';
 import { backend } from './config';
 import { ReactiesOpBord } from './Reacties';
-import { type AntwoordGroep, automatischeBeoordelingen, berekenStand, beurtenGelijk, oplossingVan, publiekeVraag, puntenVoor, synchroniseer, tussenstand } from './logic';
+import { type AntwoordGroep, automatischeBeoordelingen, berekenStand, beurtenGelijk, oplossingVan, publiekeVraagIn, puntenVoor, synchroniseer, tussenstand } from './logic';
 import { LiveFout, type Beoordeling, type LiveAntwoord, type LiveSessie, type LiveSpeler } from './types';
 import { speel, useMuziek } from '../lib/geluid';
 import { bevestig } from '../lib/bevestig';
 import { SpelersRaster, Wachtruimte } from './Wachtruimte';
 import { Antwoorden, LiveEinde, TussenstandScherm } from './LiveQuizScherm';
+import { VraagTekst } from '../components/VraagFiguur';
 
 /** Live quiz: elke leerling beantwoordt dezelfde vraag op de eigen laptop. */
 export function LiveHost({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie: Sessie; onUpdate: (s: Sessie) => void; onBewaar: () => void; onVerwijder: () => void }) {
@@ -81,7 +81,7 @@ function LiveHostActief({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie: S
     actie(async () => {
       const v = vraagVan(nr + 1);
       if (!v) return einde();
-      await be.startVraag(live.sessieId, nr + 1, publiekeVraag(v));
+      await be.startVraag(live.sessieId, nr + 1, publiekeVraagIn(v, sessie.vragen));
     });
 
   const getoond = useRef(-1);
@@ -227,7 +227,7 @@ function LiveHostActief({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie: S
               <VraagWeergave vraag={vraag} getoond />
             </div>
           ) : (
-            <RichText text={vraag.type === 'invullen' ? tekstMetGaten(vraag.tekst) : vraag.tekst} className="text-4xl leading-snug font-medium" />
+            <VraagTekst vraag={{ tekst: vraag.type === 'invullen' ? tekstMetGaten(vraag.tekst) : vraag.tekst, figuur: vraag.figuur }} className="text-4xl leading-snug font-medium" groot />
           )}
 
           {server.status === 'vraag' ? (

@@ -4,6 +4,7 @@ import { koppelVragen, metOpgaven, opgaveVragen, publiekThema, trekOplossing } f
 import { KLEURPLATEN } from '../../live/territorium';
 import { raster } from '../../live/puzzel';
 import { verhoudingVan } from '../../lib/cover';
+import { afbeeldingenVan } from '../../lib/figuur';
 import { alsVragen, maakDoelen, publiek } from '../../live/grafiekjacht';
 import { maakEscapeCode } from '../../live/escape';
 import { publiekRaadsel } from '../../live/whodunit';
@@ -80,7 +81,7 @@ export async function startOpLaptops({ spel, set: s, vragen, klas, teams, naamVo
       },
     };
   }
-  const server = await backend(soort).maakSessie({ titel: set.titel, namen: Object.keys(namen), vrijeNaam: !metNamen || k.vrijeNaam, aantalVragen: vragen.length, timer: null, modus: 'quiz' });
+  const server = await backend(soort).maakSessie({ titel: set.titel, namen: Object.keys(namen), vrijeNaam: !metNamen || k.vrijeNaam, aantalVragen: vragen.length, timer: null, modus: 'quiz', afbeeldingen: afbeeldingenVan(vragen) });
   const sessie = nieuweSessie({ spelType: spel, set, vragen, klasNaam: klas?.naam ?? 'zonder klas', teams, timer: spel === 'bom' ? null : k.timer, naamVolgorde });
   if (spel === 'bom') sessie.bom = nieuweBom(teams.length, k.bomTijd);
   sessie.live = { backend: soort, sessieId: server.id, code: server.code, snelheidsbonus: false, afgesloten: false, ...(metNamen ? { namen } : {}), teambord: { ...beginTeambord(), ...(k.zelfKiezen ? { zelfKiezen: true } : {}) } };
@@ -143,6 +144,8 @@ export async function startLive({ spel, set, bronSets, vragen, liveAantal, klas,
     modus: escape || touwtrek ? 'escape' : 'quiz',
     // Grafiekjacht: geen vragen, enkel de punten van de grafieken (het voorschrift blijft hier).
     vragen: grafiekjacht ? [] : escape || touwtrek ? gekozen.map(publiekeVraag) : undefined,
+    // Quiz en Challenger: de vraag gaat bij elke wijziging mee, de afbeeldingen maar één keer.
+    afbeeldingen: escape || touwtrek || grafiekjacht ? undefined : afbeeldingenVan(gekozen),
     wachttijd: spel === 'escape' || spel === 'cluedo' ? k.strafTijd : grafiekjacht || kwadratentoren ? 0 : escape ? k.wachttijd : 0,
     raadsel: whodunit && spelSet.raadsel ? publiekRaadsel(spelSet.raadsel) : undefined,
     codekraker: codekraker ? { hacken: k.hacken } : undefined,

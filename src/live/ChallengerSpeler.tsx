@@ -3,6 +3,7 @@ import { RichText } from '../components/RichText';
 import { AntwoordTekst, Beantwoord } from './Invoer';
 import { BONUS_NR, bonusNummer } from './challenger';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
+import { VraagTekst } from '../components/VraagFiguur';
 
 /** Challenger voor de leerling: in de klas, als challenger of in de Comeback Zone. */
 export function ChallengerSpeler({
@@ -64,7 +65,7 @@ export function ChallengerSpeler({
   const vraagKaart = (
     <div className="rounded-2xl bg-surface p-6 shadow-sm">
       {v.categorie && <div className="mb-1 text-sm font-semibold text-slate-500">{v.categorie}</div>}
-      <RichText text={v.tekst} className="text-2xl leading-snug font-medium" />
+      <VraagTekst vraag={v} afbeeldingen={sessie.afbeeldingen} className="text-2xl leading-snug font-medium" />
     </div>
   );
   const antwoord = (
@@ -84,7 +85,7 @@ export function ChallengerSpeler({
         </p>
       ) : (
         <>
-          <RichText text={cv.bonus.tekst} className="mb-3 text-xl font-medium" />
+          <VraagTekst vraag={cv.bonus} afbeeldingen={sessie.afbeeldingen} className="mb-3 text-xl font-medium" />
           <Beantwoord key={bonusNr} vraag={cv.bonus} zaad={`${spelerId}:${bonusNr}`} onVerstuur={(a) => be.antwoord(sessie.id, bonusNr, a)} />
         </>
       )}

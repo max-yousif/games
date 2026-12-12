@@ -22,6 +22,7 @@ import { WegControle } from './WegControle';
 import { isWegActie, volgendeActieNr } from './codekraker';
 import { VerbindingsBolletje } from './VerbindingsBolletje';
 import { bevestig } from '../lib/bevestig';
+import { VraagTekst } from '../components/VraagFiguur';
 
 const BEWAARD = 'klasspelen.live-deelname';
 
@@ -406,7 +407,7 @@ function Spel({ be, deelname, onWeg }: { be: LiveBackend; deelname: Deelname; on
         {sessie.status === 'vraag' && sessie.timer && !mijn && <Aftellen key={sessie.vraagNr} seconden={sessie.timer} />}
       </div>
       <div className="rounded-2xl bg-surface p-6 shadow-sm">
-        <RichText text={v.tekst} className="text-2xl leading-snug font-medium" />
+        <VraagTekst vraag={v} afbeeldingen={sessie.afbeeldingen} className="text-2xl leading-snug font-medium" />
       </div>
 
       {sessie.status === 'vraag' && !mijn && <Beantwoord key={sessie.vraagNr} vraag={v} zaad={`${ik?.id}:${sessie.vraagNr}`} onVerstuur={(a) => be.antwoord(sessie.id, sessie.vraagNr, a)} />}

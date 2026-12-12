@@ -15,7 +15,7 @@ import type { Sessie, Vraag } from '../lib/types';
 import { isKeuzeVraag } from '../lib/vraagtypes';
 import { backend } from './config';
 import { Wachtruimte } from './Wachtruimte';
-import { automatischJuist, oplossingVan, publiekeVraag, schermNaam } from './logic';
+import { automatischJuist, oplossingVan, publiekeVraagIn, schermNaam } from './logic';
 import {
   beginTeambord,
   geenVraag,
@@ -168,7 +168,7 @@ function TeambordActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
 
   /** De vraag naar alle laptops; enkel het team aan de beurt telt. */
   const startVraag = (v: Vraag, team: number, sleutel = sessieRef.current.beurten.length) =>
-    stuur(publiekeVraag(v), { ...basis('vraag', team), ...(sessieRef.current.timer && spel !== 'bom' ? { tijd: sessieRef.current.timer } : {}) }, { vraagId: v.id, team, sleutel });
+    stuur(publiekeVraagIn(v, sessieRef.current.vragen), { ...basis('vraag', team), ...(sessieRef.current.timer && spel !== 'bom' ? { tijd: sessieRef.current.timer } : {}) }, { vraagId: v.id, team, sleutel });
 
   // Wat er nu op de laptops loopt.
   const tv = server?.status === 'vraag' || server?.status === 'antwoord' ? server.vraag?.teambord : undefined;

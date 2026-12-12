@@ -6,6 +6,7 @@ import { KEUZE_NR, TOUW_TEAMS } from './touwtrek';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 import { VierBord } from './VierBord';
 import { leesVierBeloning, zettenUitTekst, type VierLive } from './vierduel';
+import { VraagTekst } from '../components/VraagFiguur';
 
 const kleur = (team: number) => TOUW_TEAMS[team].kleur;
 
@@ -156,7 +157,7 @@ export function VierDuelSpeler({ be, sessie, antwoorden, spelerId, nieuwSpel }: 
             <span>{v.categorie}</span>
             <span className={over <= 10 ? 'text-red-600' : ''}>⏱ {over} s</span>
           </div>
-          <RichText text={v.tekst} className="text-2xl leading-snug font-medium" />
+          <VraagTekst vraag={v} className="text-2xl leading-snug font-medium" />
         </div>
         <Beantwoord key={bord.stap} vraag={v} zaad={`${spelerId}:${bord.stap}`} onVerstuur={(a) => stuur(bord.stap, a)} />
       </div>

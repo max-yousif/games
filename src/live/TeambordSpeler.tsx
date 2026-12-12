@@ -4,6 +4,7 @@ import { AntwoordTekst, Beantwoord } from './Invoer';
 import { OVERSLAAN } from './teambord';
 import { bordNiveaus, trekVak } from '../lib/questions';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
+import { VraagTekst } from '../components/VraagFiguur';
 
 /** Quizbord, vier op een rij en bom op de laptop van de leerling: kiezen, antwoorden en de uitslag van het team. */
 export function TeambordSpeler({
@@ -234,7 +235,7 @@ export function TeambordSpeler({
   const vraagKaart = (
     <div className="rounded-2xl bg-surface p-6 shadow-sm">
       {v.categorie && <div className="mb-1 text-sm font-semibold text-slate-500">{v.categorie}</div>}
-      <RichText text={v.tekst} className="text-2xl leading-snug font-medium" />
+      <VraagTekst vraag={v} afbeeldingen={sessie.afbeeldingen} className="text-2xl leading-snug font-medium" />
     </div>
   );
 

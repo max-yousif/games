@@ -5,6 +5,7 @@ import { Beantwoord, foutTekst } from './Invoer';
 import { Touw } from './Touw';
 import { KEUZE_NR, leesBeloning, TOUW_TEAMS, type TouwLive } from './touwtrek';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
+import { VraagTekst } from '../components/VraagFiguur';
 
 /** Touwtrekken op de laptop: het eigen duel, het touw en vragen in eigen tempo. */
 export function TouwtrekSpeler({
@@ -193,7 +194,7 @@ export function TouwtrekSpeler({
         <div className="space-y-3">
           <div className="rounded-2xl bg-surface p-6 shadow-sm">
             {v.categorie && <div className="mb-1 text-sm font-semibold text-slate-500">{v.categorie}</div>}
-            <RichText text={v.tekst} className="text-2xl leading-snug font-medium" />
+            <VraagTekst vraag={v} className="text-2xl leading-snug font-medium" />
           </div>
           <Beantwoord
             key={nr}

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { RichText } from '../components/RichText';
 import { tijdTekst } from '../lib/exportResults';
 import { isActie, vraagIndex, volgendeActieNr } from './codekraker';
 import { Beantwoord, foutTekst, FoutAntwoord } from './Invoer';
 import { aantalVakjes, codeerLijnen, gekleurd, leesVeld, maskerVan, territoriumToestand, veldVan } from './territorium';
 import type { LiveAntwoord, LiveBackend, LiveSessie, LiveSpeler } from './types';
 import { kleurVlak, VeldBeeld, VeldTekenen } from './Veld';
+import { VraagTekst } from '../components/VraagFiguur';
 
 const procent = (vakjes: number, totaal: number) => `${Math.round((vakjes / totaal) * 1000) / 10} %`;
 
@@ -146,7 +146,7 @@ export function TerritoriumSpeler({
     inhoud = (
       <Kaart>
         {v.categorie && <div className="mb-1 text-sm font-semibold text-slate-500">{v.categorie}</div>}
-        <RichText text={v.tekst} className="mb-4 text-2xl leading-snug font-medium" />
+        <VraagTekst vraag={v} className="mb-4 text-2xl leading-snug font-medium" />
         <Beantwoord key={volgendeNr} vraag={v} zaad={`${spelerId}:${volgendeNr}`} onVerstuur={(a) => stuur(volgendeNr, a).then(() => {})} />
       </Kaart>
     );

@@ -102,4 +102,16 @@ describe('de vragen apart van de sessie', () => {
     expect(laatste().kwadratentoren).toEqual({ versie: 1 });
     stop();
   });
+  it('quiz met afbeeldingen: enkel de afbeeldingen apart (één keer), de vragen niet', async () => {
+    metVragentabel = true;
+    const be = supabaseBackend('https://quiz.example', 'sleutel');
+    const s = await be.maakSessie({ titel: 'Quiz', namen: [], vrijeNaam: true, aantalVragen: 2, timer: null, modus: 'quiz', afbeeldingen: [null, 'data:image/webp;base64,AAAA'] });
+    expect(s.vragen).toBeNull();
+    expect(s.afbeeldingen).toEqual([null, 'data:image/webp;base64,AAAA']);
+    expect(tabellen.live_vragen[0].data).toEqual({ vragen: null, afbeeldingen: [null, 'data:image/webp;base64,AAAA'] });
+    // Zonder afbeeldingen: niets apart, zoals vroeger.
+    const zonder = await be.maakSessie({ titel: 'Quiz', namen: [], vrijeNaam: true, aantalVragen: 2, timer: null, modus: 'quiz', afbeeldingen: [null, null] });
+    expect(zonder.afbeeldingen).toBeNull();
+    expect(tabellen.live_vragen).toHaveLength(1);
+  });
 });

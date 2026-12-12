@@ -8,6 +8,7 @@ import { useVolledigScherm, useWeg, WegScherm } from './WegControle';
 import { Beantwoord, foutTekst } from './Invoer';
 import { basisUiterlijk, checkpointOnder, eindGoud, isWeg, WEG_ACTIE, WEG_STRAF, kwadraatVraag, GELUID_EFFECT, goudNu, huidigNiveau, isCheckpoint, juistBij, klimmerUit, koopbaarVanaf, REEKS, titelVan, volgendCheckpoint, volgendNiveau, zichtbaarVoor, type Plek } from './kwadratentoren';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
+import { VraagTekst } from '../components/VraagFiguur';
 
 // Het horloge staat bij de accessoires, maar kan samen met een voorwerp in de hand.
 const groep = (p: Plek): Plek => (p === 'pols' ? 'voorwerp' : p);
@@ -209,7 +210,7 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
           <>
             <div className="rounded-2xl bg-surface p-6 shadow-sm">
               {v.categorie && <div className="mb-1 text-sm font-semibold text-slate-500">{v.categorie}</div>}
-              <RichText text={v.tekst} className="text-2xl leading-snug font-medium" />
+              <VraagTekst vraag={v} className="text-2xl leading-snug font-medium" />
             </div>
             <Beantwoord key={nr} vraag={v} zaad={`${spelerId}:${nr}`} onVerstuur={(a) => stuur(nr, a)} />
           </>

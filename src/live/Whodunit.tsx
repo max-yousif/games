@@ -7,6 +7,7 @@ import { laatstePoging, type Status } from './EscapeSpeler';
 import { Beantwoord, foutTekst } from './Invoer';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 import { hintsUitBeloning, rasterNaarTekst, rasterUitTekst, whodunitStrafTot, type Hint, type PubliekRaadsel } from './whodunit';
+import { VraagTekst } from '../components/VraagFiguur';
 
 /** De oplossing van het raadsel als tabel (voor de leerkracht). */
 export function OplossingTabel({ raadsel }: { raadsel: Raadsel }) {
@@ -226,7 +227,7 @@ function Oefening({ nr, spelerId, be, sessie, status, open, onOpen }: { nr: numb
         <span className="text-2xl">{status.soort === 'klaar' ? '✅' : status.soort === 'nakijken' ? '⏳' : '✏️'}</span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold text-slate-500">Oefening {nr + 1}</span>
-          <RichText text={v.tekst} className={open ? 'text-lg font-medium' : 'line-clamp-2'} />
+          {open ? <VraagTekst vraag={v} className="text-lg font-medium" /> : <RichText text={v.tekst} className="line-clamp-2" />}
         </span>
         {status.soort === 'wachten' && <span className="shrink-0 text-sm text-red-600">{status.fout ? 'fout · ' : ''}⛔ {status.seconden}s</span>}
         {status.soort === 'open' && status.fout && <span className="shrink-0 text-sm text-red-600">fout</span>}

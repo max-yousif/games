@@ -64,6 +64,7 @@ function sessieUit(r: any, statisch?: unknown): LiveSessie {
     touwtrek: Array.isArray(v) ? null : (v?.touwtrek ?? null),
     vierduel: Array.isArray(v) ? null : (v?.vierduel ?? null),
     teamspel: Array.isArray(v) ? null : (v?.teamspel ?? null),
+    afbeeldingen: Array.isArray(v) ? null : (v?.afbeeldingen ?? null),
     wachttijd: r.wachttijd ?? 0,
     vraagStart: r.vraag_start,
     timer: r.timer,
@@ -466,10 +467,14 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
       await uid();
       const c = await sb();
       // Whodunit, Codekraker, detectivezaak, Territorium en Grafiekjacht: de vragen samen met wat het spel nodig heeft.
+      const spel =
+        input.raadsel || input.codekraker || input.kwadratentoren || input.cluedo || input.territorium || input.grafiekjacht || input.puzzel || input.challenger || input.touwtrek || input.vierduel || input.teamspel;
+      // Een quiz met afbeeldingen: enkel de afbeeldingen (de vragen zelf gaan één per één naar de laptops).
       const statisch =
-        input.raadsel || input.codekraker || input.kwadratentoren || input.cluedo || input.territorium || input.grafiekjacht || input.puzzel || input.challenger || input.touwtrek || input.vierduel || input.teamspel
+        spel || input.afbeeldingen?.some(Boolean)
           ? {
-              vragen: input.vragen ?? [],
+              vragen: input.vragen ?? (spel ? [] : null),
+              ...(input.afbeeldingen?.some(Boolean) ? { afbeeldingen: input.afbeeldingen } : {}),
               ...(input.raadsel ? { raadsel: input.raadsel } : {}),
               ...(input.codekraker ? { codekraker: input.codekraker } : {}),
               ...(input.kwadratentoren ? { kwadratentoren: input.kwadratentoren } : {}),

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { RichText } from '../components/RichText';
 import { tijdTekst } from '../lib/exportResults';
 import {
   codekrakerToestand,
@@ -18,6 +17,7 @@ import {
 } from './codekraker';
 import { Beantwoord, foutTekst, FoutAntwoord } from './Invoer';
 import type { LiveAntwoord, LiveBackend, LiveSessie, LiveSpeler } from './types';
+import { VraagTekst } from '../components/VraagFiguur';
 
 const fmt = (n: number) => n.toLocaleString('nl-BE');
 
@@ -273,7 +273,7 @@ export function CodekrakerSpeler({
     inhoud = (
       <Kaart titel="">
         {v.categorie && <div className="mb-1 text-sm font-semibold text-slate-500">{v.categorie}</div>}
-        <RichText text={v.tekst} className="mb-4 text-2xl leading-snug font-medium" />
+        <VraagTekst vraag={v} className="mb-4 text-2xl leading-snug font-medium" />
         <Beantwoord key={volgendeNr} vraag={v} zaad={`${spelerId}:${volgendeNr}`} onVerstuur={(a) => stuur(volgendeNr, a)} />
       </Kaart>
     );

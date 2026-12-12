@@ -1,6 +1,7 @@
 import type { Vraag } from '../lib/types';
 import { isKeuzeVraag, keuzeOpties, koppelenRechts, LETTERS, ordenenGetoond, tekstMetGaten } from '../lib/vraagtypes';
 import { RichText } from './RichText';
+import { VraagFiguur } from './VraagFiguur';
 
 /**
  * Toont een vraag zoals op het bord: tekst (met genummerde gaten bij invullen), opties,
@@ -26,6 +27,7 @@ export function VraagWeergave({
   return (
     <div>
       <RichText text={tekst} className={groot ? 'text-4xl leading-snug font-medium' : 'text-lg'} />
+      <VraagFiguur figuur={v.figuur} groot={groot} />
 
       {isKeuzeVraag(v) && (
         <div className={`grid ${groot ? 'gap-4' : 'gap-2'} ${groot ? 'mt-8' : 'mt-3'} ${groot || v.type === 'waaronwaar' ? 'grid-cols-2' : 'grid-cols-1'}`}>

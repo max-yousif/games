@@ -3,6 +3,20 @@ export type Vak = 'wiskunde' | 'python' | 'ict' | 'andere';
 
 export type VraagType = 'open' | 'meerkeuze' | 'waaronwaar' | 'getal' | 'invullen' | 'ordenen' | 'koppelen';
 
+/** Een grafiek bij een vraag: één tot drie voorschriften (f, g, h) in een assenstelsel. */
+export interface GrafiekFiguur {
+  functies: string[];
+  /** Zichtbaar deel van het assenstelsel (standaard x van −8 tot 8 en y van −6 tot 6). */
+  venster?: { xMin: number; xMax: number; yMin: number; yMax: number };
+}
+
+/** Een afbeelding en/of grafiek bij een vraag. */
+export interface Figuur {
+  /** Verkleinde afbeelding als data-URL. In een live spel ook "#n": de n-de afbeelding van de sessie. */
+  afbeelding?: string;
+  grafiek?: GrafiekFiguur;
+}
+
 export interface Vraag {
   id: string;
   /** Kolom op het quizbord, bv. "Ontbinden". */
@@ -30,6 +44,8 @@ export interface Vraag {
   paren?: [string, string][];
   /** Ordenen: items tonen als code (bv. Python-lijnen met inspringing). */
   alsCode?: boolean;
+  /** Afbeelding of grafiek bij de vraag. */
+  figuur?: Figuur;
   uitleg: string;
 }
 

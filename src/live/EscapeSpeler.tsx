@@ -6,6 +6,7 @@ import { escapeStaat, slotVraag, STRAF, type SlotKeuze } from './escape';
 import { AntwoordTekst, Beantwoord, foutTekst } from './Invoer';
 import { vastGeschud } from '../lib/vraagtypes';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
+import { VraagTekst } from '../components/VraagFiguur';
 
 export interface Status {
   soort: 'open' | 'nakijken' | 'wachten' | 'klaar';
@@ -220,7 +221,7 @@ function Slot({
           Slot {nr + 1}
           {v.categorie && ` · ${v.categorie}`}
         </div>
-        <RichText text={v.tekst} className="text-2xl leading-snug font-medium" />
+        <VraagTekst vraag={v} className="text-2xl leading-snug font-medium" />
       </div>
       {straf > 0 && <p className="rounded-lg bg-red-50 px-4 py-3 font-semibold text-red-700">⛔ Straftijd: je kan pas over {straf} s weer antwoorden.</p>}
       {keuzevraag ? (

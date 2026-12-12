@@ -1,9 +1,10 @@
-import { useId, useState } from 'react';
+import { type ClipboardEvent, useId, useState } from 'react';
 import { AntwoordVelden } from '../components/AntwoordVelden';
 import { RichText } from '../components/RichText';
 import { Button, FileButton, inputClass, labelClass, Notice, PageHeader } from '../components/ui';
 import { VraagWeergave } from '../components/VraagWeergave';
-import { CoverFout, maakCover } from '../lib/cover';
+import { CoverFout, maakCover, maakVraagAfbeelding } from '../lib/cover';
+import { afbeeldingUit, FiguurEditor } from '../components/FiguurEditor';
 import { nu } from '../lib/ids';
 import { juistAntwoord, kopieVraag, nieuweVraag, speelbareVragen, vakkenVan, vraagProblemen } from '../lib/questions';
 import { CluedoThemaEditor } from '../components/CluedoThemaEditor';
@@ -250,7 +251,9 @@ function VraagRij({ nr, vraag: v, onOpen }: { nr: number; vraag: Vraag; onOpen: 
     >
       <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-600">{nr}</span>
       <div className="min-w-0 flex-1">
-        <div className="truncate text-xs text-slate-500">{[v.categorie.trim() || 'Zonder categorie', `${v.punten} punten`, type && `${type.icoon} ${type.naam}`].filter(Boolean).join(' · ')}</div>
+        <div className="truncate text-xs text-slate-500">
+          {[v.categorie.trim() || 'Zonder categorie', `${v.punten} punten`, type && `${type.icoon} ${type.naam}`, v.figuur?.afbeelding && '🖼️', v.figuur?.grafiek && '📈'].filter(Boolean).join(' · ')}
+        </div>
         <div className="mt-0.5 line-clamp-2 overflow-hidden">{v.tekst.trim() ? <RichText text={v.tekst} /> : <span className="text-slate-400 italic">Lege vraag</span>}</div>
       </div>
       {problemen.length > 0 && (
@@ -286,9 +289,21 @@ function VraagEditor({
   const id = useId();
   // Bewerken of bekijken zoals de leerlingen de vraag zien (niet allebei tegelijk: dat is onoverzichtelijk).
   const [voorbeeld, setVoorbeeld] = useState(false);
+  const [figuurFout, setFiguurFout] = useState<string | null>(null);
+  // Een afbeelding plakken (bv. een schermafdruk), waar de cursor ook staat.
+  function plak(e: ClipboardEvent<HTMLDivElement>) {
+    const f = afbeeldingUit(e.clipboardData);
+    if (!f) return;
+    e.preventDefault();
+    setFiguurFout(null);
+    maakVraagAfbeelding(f).then(
+      (afbeelding) => onChange((x) => ({ ...x, figuur: { ...x.figuur, afbeelding } })),
+      (fout) => setFiguurFout(fout instanceof CoverFout ? fout.message : 'De afbeelding kon niet verwerkt worden.'),
+    );
+  }
   const tab = (actief: boolean) => `rounded-md px-3 py-1.5 text-sm font-medium ${actief ? 'bg-surface text-[var(--accent-tekst)] shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
   return (
-    <div className="bg-slate-50 p-3 sm:p-5" data-vraag-open>
+    <div className="bg-slate-50 p-3 sm:p-5" onPaste={plak} data-vraag-open>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--accent)] text-sm font-bold text-white">{nr}</span>
         <div className="flex rounded-lg bg-slate-100 p-1" role="group" aria-label="Weergave">
@@ -390,6 +405,7 @@ function VraagEditor({
               onChange={(e) => onChange((x) => ({ ...x, tekst: e.target.value }))}
             />
           </div>
+          <FiguurEditor figuur={v.figuur} onChange={(figuur) => onChange(({ figuur: _, ...x }) => (figuur ? { ...x, figuur } : x))} fout={figuurFout} setFout={setFiguurFout} />
           <AntwoordVelden vraag={v} onChange={onChange} />
           <div>
             <label className={labelClass} htmlFor={`${id}-uitleg`}>

@@ -1,4 +1,4 @@
-import type { CluedoThema, VraagType } from '../lib/types';
+import type { CluedoThema, Figuur, VraagType } from '../lib/types';
 import type { CodekrakerInstellingen } from './codekraker';
 import type { PubliekRaadsel } from './whodunit';
 import type { TerritoriumModus } from './territorium';
@@ -25,6 +25,8 @@ export interface PubliekeVraag {
   alsCode: boolean;
   punten: number;
   categorie: string;
+  /** Afbeelding of grafiek; de afbeelding in een quiz als verwijzing "#n" naar LiveSessie.afbeeldingen. */
+  figuur?: Figuur;
   /** Challenger: fase, wie de challenger is en de hulplijnen. */
   challenger?: ChallengerVraag;
   /** Quizbord, vier op een rij en bom op de laptops: fase, team aan de beurt en wie kiest. */
@@ -94,6 +96,11 @@ export interface LiveSessie {
   vraag: PubliekeVraag | null;
   /** Escape room: alle sloten. */
   vragen: PubliekeVraag[] | null;
+  /**
+   * De afbeeldingen van de vragen (één keer opgehaald, niet bij elke wijziging): een vraag verwijst
+   * ernaar met "#n", zodat ze niet bij elke nieuwe stand opnieuw naar elke laptop gaan.
+   */
+  afbeeldingen?: (string | null)[] | null;
   /** Escape room: seconden wachten na een fout antwoord. */
   wachttijd: number;
   /** Whodunit (escape-modus met een raadsel): het raadsel zonder oplossing. */
@@ -257,6 +264,8 @@ export interface LiveBackend {
     timer: number | null;
     modus?: LiveModus;
     vragen?: PubliekeVraag[];
+    /** De afbeeldingen waarnaar de vragen verwijzen ("#n"); één keer naar elke laptop. */
+    afbeeldingen?: (string | null)[];
     wachttijd?: number;
     raadsel?: PubliekRaadsel;
     codekraker?: CodekrakerInstellingen;
