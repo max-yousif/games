@@ -80,6 +80,25 @@ function bronVanUrl(url: string): string {
   return `opvragen ${m[2] ? 'rpc ' : ''}${m[3]}`;
 }
 
+let eersteLeerling: unknown = null;
+/** Ontleding van een paar sessie-updates (eerste leerling): hoeveel bytes per deel van het bericht. */
+const ontleding: Record<string, number>[] = [];
+function ontleed(tekst: string) {
+  if (ontleding.length >= 3 || !tekst.includes('"live_sessies"') || !tekst.includes('"UPDATE"')) return;
+  try {
+    const bericht = JSON.parse(tekst);
+    // Oud formaat {payload: {data}} of nieuw formaat [join, ref, topic, event, payload].
+    const payload = Array.isArray(bericht) ? bericht[4] : bericht.payload;
+    const data = payload?.data ?? payload;
+    const rec = data?.record ?? {};
+    const deel: Record<string, number> = { totaal: Buffer.byteLength(tekst), kolommen_uitleg: JSON.stringify(data?.columns ?? []).length };
+    for (const [k, v] of Object.entries(rec)) deel[`record.${k}`] = v === 'unchanged_toast' ? -1 : JSON.stringify(v).length;
+    ontleding.push(deel);
+  } catch {
+    // geen JSON
+  }
+}
+
 /** Telt wat een laptop van de server ontvangt (zonder de website zelf), ook per bron. */
 function telVerkeer(p: Page, teller: { bytes: number; perBron: Record<string, number> }) {
   const tel = (bron: string, n: number) => {
@@ -91,6 +110,7 @@ function telVerkeer(p: Page, teller: { bytes: number; perBron: Record<string, nu
   p.on('websocket', (ws) =>
     ws.on('framereceived', (f) => {
       const tekst = typeof f.payload === 'string' ? f.payload : f.payload.toString('utf8');
+      if (teller === eersteLeerling) ontleed(tekst);
       tel(bronVanBericht(tekst), typeof f.payload === 'string' ? Buffer.byteLength(f.payload) : f.payload.length);
     }),
   );
@@ -381,6 +401,7 @@ test(`${SPEL} met ${LEERLINGEN} leerlingen, ${MINUTEN} minuten, chaos ${CHAOS}`,
     const ctx = SUPABASE ? await (browser as Browser).newContext({ viewport: { width: 1366, height: 768 } }) : page.context();
     const p = await ctx.newPage();
     const m = nieuweMeting();
+    eersteLeerling ??= m;
     bewaak(p, m);
     await p.goto(`#/live?code=${code}${SUPABASE ? '' : '&demo=1'}`);
     await p.getByLabel('Je naam').waitFor({ timeout: 30_000 });
@@ -487,6 +508,7 @@ test(`${SPEL} met ${LEERLINGEN} leerlingen, ${MINUTEN} minuten, chaos ${CHAOS}`,
     vragen_in_set: VRAGEN || 'vaste testset',
     verkeer_leerling_kb_per_minuut_per_bron: perBronPerMinuut(spelers.map((s) => s.m.perBron), LEERLINGEN),
     verkeer_bord_kb_per_minuut_per_bron: perBronPerMinuut([hostVerkeer.perBron], 1),
+    ontleding_sessie_updates_bytes: ontleding,
     meldingen_bij_leerlingen: Object.fromEntries(Object.entries(meldingen).sort((a, b) => b[1] - a[1]).slice(0, 8)),
     dialogen: spelers.flatMap((s) => s.m.dialogen).slice(0, 5),
     paginafouten: [...hostFouten, ...spelers.flatMap((s) => s.m.paginafouten)].slice(0, 10),
