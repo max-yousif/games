@@ -10,7 +10,7 @@ import { Blokje } from './Blokje';
 import { ACTIE_BASIS } from './codekraker';
 import { backend } from './config';
 import { basisUiterlijk, isWeg, WEG_STRAF, eindGoud, kwadraatVraag, metStrafpunten, scoreVan, GELUID_EFFECT, GOUD_MS, goudNu, isCheckpoint, itemVan, klimmerUit, kwadraatBeoordelingen, rangschik, REEKS, titelVan, volgendCheckpoint, type Klimmer } from './kwadratentoren';
-import { Wachtruimte } from './LiveHost';
+import { Wachtruimte } from './Wachtruimte';
 import { beurtenGelijk, schermNaam, synchroniseer } from './logic';
 import { ReactiesOpBord } from './Reacties';
 import { LiveFout, type Beoordeling, type LiveAntwoord, type LiveSessie, type LiveSpeler, type StandRij } from './types';

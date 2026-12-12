@@ -8,7 +8,7 @@ import type { Sessie } from '../lib/types';
 import { backend } from './config';
 import { afgewerkt, grafiekBeoordelingen, grafiekStand, publiek, voorschrift, type Doel } from './grafiekjacht';
 import { Oplossingen } from './GrafiekjachtSpeler';
-import { Wachtruimte } from './LiveHost';
+import { Wachtruimte } from './Wachtruimte';
 import { beurtenGelijk, synchroniseer } from './logic';
 import { ReactiesOpBord } from './Reacties';
 import { LiveFout, type Beoordeling, type LiveAntwoord, type LiveSessie, type LiveSpeler, type StandRij } from './types';

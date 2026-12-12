@@ -10,7 +10,7 @@ import { beeindig } from '../lib/session';
 import type { Sessie } from '../lib/types';
 import { vraagIndex } from './codekraker';
 import { backend } from './config';
-import { Wachtruimte } from './LiveHost';
+import { Wachtruimte } from './Wachtruimte';
 import { beurtenGelijk, schermNaam, synchroniseer } from './logic';
 import { ReactiesOpBord } from './Reacties';
 import { Touw } from './Touw';

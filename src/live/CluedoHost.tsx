@@ -10,7 +10,7 @@ import { aantalWeg, leesOpgaveAntwoord, cluedoBeoordelingen, cluedoStand, cluedo
 import { isActie, vraagIndex } from './codekraker';
 import { ReactiesOpBord } from './Reacties';
 import { backend } from './config';
-import { Wachtruimte } from './LiveHost';
+import { Wachtruimte } from './Wachtruimte';
 import { beurtenGelijk, leerlingenVan, synchroniseer } from './logic';
 import { LiveFout, type Beoordeling, type LiveAntwoord, type LiveSessie, type LiveSpeler, type StandRij } from './types';
 import { bevestig } from '../lib/bevestig';

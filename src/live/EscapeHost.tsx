@@ -9,7 +9,7 @@ import { backend } from './config';
 import { escapeActieBeoordelingen, escapeAlsAntwoorden, escapeStaat, escapeStaatStand, escapeStand, escapeVoortgang, slotVraag, type EscapeStaat, type EscapeVoortgang } from './escape';
 import { whodunitBeoordelingen } from './whodunit';
 import { OplossingTabel } from './Whodunit';
-import { Wachtruimte } from './LiveHost';
+import { Wachtruimte } from './Wachtruimte';
 import { beurtenGelijk, leerlingenVan, schermNaam, synchroniseer } from './logic';
 import { LiveFout, type LiveAntwoord, type LiveSessie, type LiveSpeler } from './types';
 import { useTeamspel } from './TeamspelHost';
