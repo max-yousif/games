@@ -97,7 +97,8 @@ jobs:
             else
               ok "Aanmelden met gebruikersnaam Gast lukt"
               roep GET "/rest/v1/leerkrachten?select=naam" "$GAST"
-              [ "$(jq -r '.[0].naam // empty' <<<"$BODY")" = gast ] && ok "Gast staat in de tabel leerkrachten" || fout "Gast staat niet in de tabel leerkrachten: $BODY"
+              # Gast ziet zichzelf, en ook wie vragensets met gast deelt (bv. maxyousif).
+              jq -e 'map(.naam) | index("gast")' <<<"$BODY" >/dev/null && ok "Gast staat in de tabel leerkrachten" || fout "Gast staat niet in de tabel leerkrachten: $BODY"
               roep POST /rest/v1/rpc/live_is_leerkracht "$GAST" '{}'
               [ "$BODY" = true ] && ok "Gast is leerkracht" || fout "live_is_leerkracht voor gast gaf $BODY"
               # Restjes van een vorige controle eerst opruimen.
