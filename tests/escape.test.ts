@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { escapeBeoordelingen, escapeStand, escapeVoortgang, maakEscapeCode, slotVraag } from '../src/live/escape';
-import { lokaalBackend, type Opslag } from '../src/live/lokaal';
+import { lokaalBackend, type Opslag, type Stand } from '../src/live/lokaal';
 import { LiveFout, type LiveAntwoord } from '../src/live/types';
 import type { Vraag } from '../src/lib/types';
 import { vraag } from './helpers';
@@ -82,8 +82,18 @@ describe('escape room: logica', () => {
 
 describe('escape room: lokale server (demo)', () => {
   it('volgt dezelfde regels als de database', async () => {
-    let waarde: string | null = null;
-    const opslag = (): Opslag => ({ lees: () => waarde, schrijf: (w) => (waarde = w), luister: () => () => {} });
+    // Gedeelde opslag; elke wijziging gaat naar alle "tabbladen" (zoals in de browser).
+    let stand: Stand = { versie: 0, data: null };
+    const luisteraars = new Set<(s: Stand) => void>();
+    const opslag = (): Opslag => ({
+      lees: async () => stand,
+      wijzig: async (f) => {
+        stand = { versie: stand.versie + 1, data: f(stand.data) };
+        luisteraars.forEach((l) => l(stand));
+        return stand;
+      },
+      luister: (cb) => (luisteraars.add(cb), () => luisteraars.delete(cb)),
+    });
     let t = 0;
     const klok = () => t;
     const host = lokaalBackend('host', opslag(), klok);
@@ -100,7 +110,7 @@ describe('escape room: lokale server (demo)', () => {
     const lees = async () => {
       let r: LiveAntwoord[] = [];
       const stop = host.volgAntwoorden(s.id, (a) => (r = a));
-      await Promise.resolve();
+      await new Promise((ok) => setTimeout(ok, 0));
       stop();
       return r;
     };

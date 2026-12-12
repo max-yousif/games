@@ -11,6 +11,18 @@ async function perTeam(laptops: Page[]): Promise<Record<string, Page[]>> {
   return uit;
 }
 
+/** De laptop van het team die het vak kiest (wachten tot een van beide het toont). */
+async function kiezerVan(team: Page[]): Promise<Page> {
+  let kiezer: Page | undefined;
+  await expect
+    .poll(async () => {
+      for (const p of team) if (await p.getByText('Jij kiest een vak').count()) kiezer = p;
+      return !!kiezer;
+    })
+    .toBe(true);
+  return kiezer!;
+}
+
 async function antwoord(p: Page, tekst: string) {
   await p.getByLabel('Je antwoord').fill(tekst);
   await p.getByLabel('Je antwoord').press('Enter');
@@ -51,7 +63,7 @@ test('quizbord op de laptops: vak kiezen, meerderheid van het team, andere teams
 
   // Eén laptop van Team Blauw kiest het vak, de andere wacht.
   await expect(page.locator('[data-kiezer]')).toContainText('kiest een vak');
-  const kiezer = (await blauw[0].getByText('Jij kiest een vak').count()) ? blauw[0] : blauw[1];
+  const kiezer = await kiezerVan(blauw);
   const ander = kiezer === blauw[0] ? blauw[1] : blauw[0];
   await expect(ander.getByText('kiest een vak…')).toBeVisible();
   await kiezer.locator('[data-categorie="Optellen"]').click();
@@ -72,7 +84,7 @@ test('quizbord op de laptops: vak kiezen, meerderheid van het team, andere teams
 
   // Team Rood: één fout antwoord is genoeg voor geen meerderheid meer.
   await page.getByRole('button', { name: 'Volgende ▶' }).click();
-  const kiezerRood = (await rood[0].getByText('Jij kiest een vak').count()) ? rood[0] : rood[1];
+  const kiezerRood = await kiezerVan(rood);
   await expect(kiezerRood.getByText('Jij kiest een vak')).toBeVisible();
   // Het gespeelde vak is niet meer te kiezen.
   await kiezerRood.locator('[data-categorie="Optellen"]').click();

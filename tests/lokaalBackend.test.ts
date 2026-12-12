@@ -1,18 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { lokaalBackend, type Opslag } from '../src/live/lokaal';
+import { lokaalBackend, type Opslag, type Stand } from '../src/live/lokaal';
 import { LiveFout, type LiveAntwoord, type LiveSessie, type LiveSpeler } from '../src/live/types';
 
-/** Gedeelde opslag zoals localStorage, met meldingen naar de andere "tabbladen". */
+/** Gedeelde opslag, met meldingen naar de andere "tabbladen". */
 function gedeeldeOpslag() {
-  let waarde: string | null = null;
-  const luisteraars = new Set<() => void>();
+  let stand: Stand = { versie: 0, data: null };
+  const luisteraars = new Set<(s: Stand) => void>();
   return (): Opslag => {
-    let eigen: (() => void) | null = null;
+    let eigen: ((s: Stand) => void) | null = null;
     return {
-      lees: () => waarde,
-      schrijf: (w) => {
-        waarde = w;
-        luisteraars.forEach((l) => l !== eigen && l());
+      lees: async () => stand,
+      wijzig: async (f) => {
+        stand = { versie: stand.versie + 1, data: f(stand.data) };
+        luisteraars.forEach((l) => l !== eigen && l(stand));
+        return stand;
       },
       luister: (cb) => {
         eigen = cb;
@@ -41,6 +42,9 @@ function opzet() {
   const bert = lokaalBackend('bert', opslag(), klok);
   return { host, anna, bert, verstrijk: (ms: number) => (t += ms) };
 }
+
+/** Wachten tot de andere "tabbladen" de wijzigingen gelezen hebben. */
+const rust = () => new Promise((ok) => setTimeout(ok, 0));
 
 /** Onthoudt de laatste waarde van een volg-functie. */
 function laatste<T>(volg: (cb: (t: T) => void) => () => void): { waarde: () => T | undefined } {
@@ -73,7 +77,7 @@ describe('lokale live server (demo)', () => {
     const hostAntw = laatste<LiveAntwoord[]>((cb) => host.volgAntwoorden(s.id, cb));
     const annaAntw = laatste<LiveAntwoord[]>((cb) => anna.volgAntwoorden(s.id, cb));
     const bertSessie = laatste<LiveSessie | null>((cb) => bert.volgSessie(s.id, cb));
-    await Promise.resolve();
+    await rust();
     expect(hostAntw.waarde()).toHaveLength(1);
     expect(hostAntw.waarde()![0].tijdMs).toBe(1500);
     expect(annaAntw.waarde()).toHaveLength(1);
@@ -85,22 +89,24 @@ describe('lokale live server (demo)', () => {
     expect(bertSessie.waarde()?.status).toBe('vraag');
 
     await host.beoordeel(s.id, [{ id: hostAntw.waarde()![0].id, juist: true, punten: 100 }]);
+    await rust();
     expect(annaAntw.waarde()![0]).toMatchObject({ juist: true, punten: 100 });
 
     // Loskoppelen: Anna verliest toegang, kan opnieuw aansluiten (ook vanop een andere "laptop").
     const spelers = laatste<LiveSpeler[]>((cb) => host.volgSpelers(s.id, cb));
-    await Promise.resolve();
+    await rust();
     const annaId = spelers.waarde()!.find((p) => p.naam === 'Anna')!.id;
     await host.ontkoppel(annaId);
     expect(await anna.mijnSpeler(s.id)).toBeNull();
     const annaSessie = laatste<LiveSessie | null>((cb) => anna.volgSessie(s.id, cb));
-    await Promise.resolve();
+    await rust();
     expect(annaSessie.waarde()).toBeNull();
     await anna.deelnemen(s.code, 'Anna');
     expect((await anna.mijnSpeler(s.id))?.id).toBe(annaId);
 
     await host.verwijderSessie(s.id);
     expect(await anna.sessieInfo(s.code)).toBeNull();
+    await rust();
     expect(bertSessie.waarde()).toBeNull();
   });
 });

@@ -46,8 +46,12 @@ test('touwtrekken: teams van 2, juist trekt, fout trekt terug, winnen met voorsp
     const uitslag = p.locator('[data-duel-uitslag]');
     await expect(p.getByLabel('Je antwoord').or(uitslag)).toBeVisible();
     if (await uitslag.isVisible()) break;
+    const touw = await p.locator('[data-touw]').getAttribute('data-touw');
     await antwoord(p, '4');
     await expect(p.locator('[data-feedback]', { hasText: 'Juist!' }).or(uitslag)).toBeVisible();
+    // Pas verder als het bord het touw verschoof (of het duel besliste): anders kan het duel
+    // net gewonnen zijn terwijl de test al een volgend antwoord typt.
+    await expect(p.locator(`[data-touw]:not([data-touw="${touw}"])`).or(uitslag).first()).toBeVisible();
   }
   await expect(eerste[0].locator('[data-duel-uitslag]')).toContainText('Gewonnen!');
   await expect(tweede[1].locator('[data-duel-uitslag]')).toContainText('Verloren');

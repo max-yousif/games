@@ -20,22 +20,77 @@ const SLEUTEL = 'klasspelen.lokaal-live';
 const TEKENS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const GELDIG = 2 * 24 * 3600 * 1000;
 
-export interface Opslag {
-  lees(): string | null;
-  schrijf(waarde: string): void;
-  /** Meldt wijzigingen door andere tabbladen. */
-  luister(cb: () => void): () => void;
+/** De gegevens met een volgnummer dat bij elke wijziging stijgt. */
+export interface Stand {
+  versie: number;
+  data: string | null;
 }
 
-const browserOpslag: Opslag = {
-  lees: () => localStorage.getItem(SLEUTEL),
-  schrijf: (w) => localStorage.setItem(SLEUTEL, w),
-  luister: (cb) => {
-    const f = (e: StorageEvent) => e.key === SLEUTEL && cb();
-    window.addEventListener('storage', f);
-    return () => window.removeEventListener('storage', f);
-  },
-};
+export interface Opslag {
+  lees(): Promise<Stand>;
+  /** Lezen, aanpassen en terugschrijven in één keer: geen ander tabblad schrijft ertussen. */
+  wijzig(f: (oud: string | null) => string): Promise<Stand>;
+  /** Geeft de nieuwe stand na een wijziging door een ander tabblad. */
+  luister(cb: (s: Stand) => void): () => void;
+}
+
+/**
+ * In IndexedDB, niet in localStorage: daar kunnen twee tabbladen die tegelijk schrijven (het bord
+ * dat nakijkt en een leerling die antwoordt) elkaars wijziging overschrijven. Een transactie in
+ * IndexedDB leest en schrijft in één keer, ook over tabbladen heen. De nieuwe stand gaat meteen
+ * mee naar de andere tabbladen, zodat die niet opnieuw moeten lezen.
+ */
+function browserOpslag(): Opslag {
+  let db: Promise<IDBDatabase> | null = null;
+  const open = () =>
+    (db ??= new Promise((ok, nok) => {
+      const r = indexedDB.open('klasspelen-lokaal', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('live');
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => nok(r.error);
+    }));
+  const leeg: Stand = { versie: 0, data: null };
+  const kanaal = new BroadcastChannel(SLEUTEL);
+  return {
+    async lees() {
+      const d = await open();
+      return new Promise((ok, nok) => {
+        const r = d.transaction('live').objectStore('live').get(SLEUTEL);
+        r.onsuccess = () => ok((r.result as Stand | undefined) ?? leeg);
+        r.onerror = () => nok(r.error);
+      });
+    },
+    async wijzig(f) {
+      const d = await open();
+      const nieuw = await new Promise<Stand>((ok, nok) => {
+        const tx = d.transaction('live', 'readwrite');
+        const winkel = tx.objectStore('live');
+        let fout: unknown = null;
+        let uit = leeg;
+        const r = winkel.get(SLEUTEL);
+        r.onsuccess = () => {
+          const oud = (r.result as Stand | undefined) ?? leeg;
+          try {
+            uit = { versie: oud.versie + 1, data: f(oud.data) };
+            winkel.put(uit, SLEUTEL);
+          } catch (e) {
+            fout = e;
+            tx.abort();
+          }
+        };
+        tx.oncomplete = () => ok(uit);
+        tx.onabort = () => nok(fout ?? tx.error);
+      });
+      kanaal.postMessage(nieuw);
+      return nieuw;
+    },
+    luister: (cb) => {
+      const f = (e: MessageEvent<Stand>) => cb(e.data);
+      kanaal.addEventListener('message', f);
+      return () => kanaal.removeEventListener('message', f);
+    },
+  };
+}
 
 /** Elk tabblad is een andere "laptop". */
 function tabbladId(): string {
@@ -47,13 +102,10 @@ function tabbladId(): string {
   return id;
 }
 
-export function lokaalBackend(uid: string = tabbladId(), opslag: Opslag = browserOpslag, klok: () => number = Date.now): LiveBackend {
-  const luisteraars = new Set<() => void>();
-  opslag.luister(() => luisteraars.forEach((l) => l()));
-
-  function lees(): Rijen {
+export function lokaalBackend(uid: string = tabbladId(), opslag: Opslag = browserOpslag(), klok: () => number = Date.now): LiveBackend {
+  function ontleed(w: string | null): Rijen {
     try {
-      const r = JSON.parse(opslag.lees() ?? '') as Rijen;
+      const r = JSON.parse(w ?? '') as Rijen;
       if (Array.isArray(r.sessies)) return r;
     } catch {
       // leeg of ongeldig
@@ -61,11 +113,28 @@ export function lokaalBackend(uid: string = tabbladId(), opslag: Opslag = browse
     return { sessies: [], spelers: [], antwoorden: [] };
   }
 
-  function wijzig<T>(f: (r: Rijen) => T): T {
-    const r = lees();
-    const uit = f(r);
-    opslag.schrijf(JSON.stringify(r));
-    luisteraars.forEach((l) => l());
+  const lees = async () => ontleed((await opslag.lees()).data);
+
+  // De laatst gekende stand in dit tabblad, en wie die volgt. Een oudere stand (die later
+  // binnenkomt) wordt overgeslagen.
+  let laatste: Stand | null = null;
+  const volgers = new Set<(data: string | null) => void>();
+  function geef(s: Stand) {
+    if (laatste && s.versie <= laatste.versie) return;
+    laatste = s;
+    for (const v of [...volgers]) v(s.data);
+    zetVerbinding('verbonden');
+  }
+  opslag.luister(geef);
+
+  async function wijzig<T>(f: (r: Rijen) => T): Promise<T> {
+    let uit!: T;
+    const s = await opslag.wijzig((w) => {
+      const r = ontleed(w);
+      uit = f(r);
+      return JSON.stringify(r);
+    });
+    geef(s);
     return uit;
   }
 
@@ -76,14 +145,25 @@ export function lokaalBackend(uid: string = tabbladId(), opslag: Opslag = browse
   const naarSpeler = (p: Rijen['spelers'][number]): LiveSpeler => ({ id: p.id, naam: p.naam, bijnaam: p.bijnaam ?? null, verbonden: p.uid !== null });
   const naarAntwoord = ({ sessieId: _s, aangemaaktMs: _a, ...a }: Rijen['antwoorden'][number]): LiveAntwoord => a;
 
-  function volg<T>(ophalen: () => T, cb: (t: T) => void): () => void {
-    const f = () => {
-      cb(ophalen());
-      zetVerbinding('verbonden');
+  function volg<T>(ophalen: (r: Rijen) => T, cb: (t: T) => void): () => void {
+    let actief = true;
+    const v = (data: string | null) => cb(ophalen(ontleed(data)));
+    volgers.add(v);
+    // De eerste keer: de gekende stand, of anders eerst lezen.
+    if (laatste) {
+      const s = laatste;
+      queueMicrotask(() => actief && laatste === s && v(s.data));
+    } else {
+      void opslag.lees().then(
+        // Kwam er intussen een nieuwere stand binnen, dan kreeg deze volger die al.
+        (s) => actief && geef(s),
+        () => zetVerbinding('verbinden'),
+      );
+    }
+    return () => {
+      actief = false;
+      volgers.delete(v);
     };
-    luisteraars.add(f);
-    queueMicrotask(f);
-    return () => luisteraars.delete(f);
   }
 
   const normNaam = (n: string) => n.replace(/\s+/g, ' ').trim();
@@ -105,7 +185,7 @@ export function lokaalBackend(uid: string = tabbladId(), opslag: Opslag = browse
 
     async meld(sessieId, soort) {
       // Zoals de server: de naam van de eigen speler, niet wat de laptop zegt.
-      const p = lees().spelers.find((x) => x.sessieId === sessieId && x.uid === uid);
+      const p = (await lees()).spelers.find((x) => x.sessieId === sessieId && x.uid === uid);
       if (!p) throw new LiveFout('geen_speler');
       const kanaal = new BroadcastChannel(`klasspelen-meldingen-${sessieId}`);
       kanaal.postMessage({ naam: p.bijnaam ?? p.naam, soort });
@@ -183,7 +263,7 @@ export function lokaalBackend(uid: string = tabbladId(), opslag: Opslag = browse
     },
 
     async startVraag(sessieId: string, nr: number, vraag: PubliekeVraag) {
-      wijzig((r) => {
+      await wijzig((r) => {
         const s = sessie(r, sessieId);
         if (!s || s.host !== uid) throw new Error('geen_host');
         Object.assign(s, { status: 'vraag', vraagNr: nr, vraag, vraagStart: new Date(klok()).toISOString(), vraagStartMs: klok(), oplossing: null });
@@ -191,7 +271,7 @@ export function lokaalBackend(uid: string = tabbladId(), opslag: Opslag = browse
     },
 
     async startEscape(sessieId: string) {
-      wijzig((r) => {
+      await wijzig((r) => {
         const s = sessie(r, sessieId);
         if (!s || s.host !== uid) throw new Error('geen_host');
         if (s.modus === 'escape') Object.assign(s, { status: 'bezig', vraagStart: new Date(klok()).toISOString(), vraagStartMs: klok() });
@@ -199,14 +279,14 @@ export function lokaalBackend(uid: string = tabbladId(), opslag: Opslag = browse
     },
 
     async wijzigSessie(sessieId, patch) {
-      wijzig((r) => {
+      await wijzig((r) => {
         const s = sessie(r, sessieId);
         if (s && s.host === uid) Object.assign(s, patch);
       });
     },
 
     async beoordeel(sessieId: string, items: Beoordeling[]) {
-      wijzig((r) => {
+      await wijzig((r) => {
         if (!isHost(r, sessieId)) throw new Error('geen_host');
         for (const i of items) {
           const a = r.antwoorden.find((x) => x.id === i.id && x.sessieId === sessieId);
@@ -216,33 +296,33 @@ export function lokaalBackend(uid: string = tabbladId(), opslag: Opslag = browse
     },
 
     async ontkoppel(spelerId) {
-      wijzig((r) => {
+      await wijzig((r) => {
         const p = r.spelers.find((x) => x.id === spelerId);
         if (p && isHost(r, p.sessieId)) p.uid = null;
       });
     },
 
     async wisBijnaam(spelerId) {
-      wijzig((r) => {
+      await wijzig((r) => {
         const p = r.spelers.find((x) => x.id === spelerId);
         if (p && isHost(r, p.sessieId)) p.bijnaam = null;
       });
     },
 
     async zetBijlage(sessieId, data) {
-      wijzig((r) => {
+      await wijzig((r) => {
         if (!isHost(r, sessieId)) throw new LiveFout('geen_leerkracht');
         r.bijlagen = { ...r.bijlagen, [sessieId]: data };
       });
     },
 
     async bijlage(sessieId) {
-      const r = lees();
+      const r = await lees();
       return isHost(r, sessieId) || isSpeler(r, sessieId) ? (r.bijlagen?.[sessieId] ?? null) : null;
     },
 
     async verwijderSessie(sessieId) {
-      wijzig((r) => {
+      await wijzig((r) => {
         if (!isHost(r, sessieId)) return;
         if (r.bijlagen) delete r.bijlagen[sessieId];
         r.sessies = r.sessies.filter((s) => s.id !== sessieId);
@@ -252,8 +332,7 @@ export function lokaalBackend(uid: string = tabbladId(), opslag: Opslag = browse
     },
 
     volgSpelers(sessieId, cb) {
-      return volg(() => {
-        const r = lees();
+      return volg((r) => {
         return r.spelers
           .filter((p) => p.sessieId === sessieId && (p.uid === uid || isHost(r, sessieId)))
           .sort((a, b) => a.naam.localeCompare(b.naam, 'nl'))
@@ -262,15 +341,14 @@ export function lokaalBackend(uid: string = tabbladId(), opslag: Opslag = browse
     },
 
     volgAntwoorden(sessieId, cb) {
-      return volg(() => {
-        const r = lees();
+      return volg((r) => {
         const eigen = new Set(r.spelers.filter((p) => p.uid === uid).map((p) => p.id));
         return r.antwoorden.filter((a) => a.sessieId === sessieId && (isHost(r, sessieId) || eigen.has(a.spelerId))).map(naarAntwoord);
       }, cb);
     },
 
     async sessieInfo(code) {
-      const r = lees();
+      const r = await lees();
       const s = r.sessies.find((x) => x.code === code.trim().toUpperCase() && x.status !== 'einde');
       if (!s) return null;
       const bezet = new Set(r.spelers.filter((p) => p.sessieId === s.id && p.uid !== null && p.uid !== uid).map((p) => p.naam));
@@ -297,7 +375,7 @@ export function lokaalBackend(uid: string = tabbladId(), opslag: Opslag = browse
     },
 
     async mijnSpeler(sessieId) {
-      const p = lees().spelers.find((x) => x.sessieId === sessieId && x.uid === uid);
+      const p = (await lees()).spelers.find((x) => x.sessieId === sessieId && x.uid === uid);
       return p ? naarSpeler(p) : null;
     },
 
@@ -321,13 +399,13 @@ export function lokaalBackend(uid: string = tabbladId(), opslag: Opslag = browse
     },
 
     async verlaten(sessieId) {
-      wijzig((r) => {
+      await wijzig((r) => {
         for (const p of r.spelers) if (p.sessieId === sessieId && p.uid === uid) p.uid = null;
       });
     },
 
     async antwoord(sessieId, vraagNr, antwoord) {
-      wijzig((r) => {
+      await wijzig((r) => {
         const s = sessie(r, sessieId);
         if (!s) throw new LiveFout('geen_vraag');
         const p = r.spelers.find((x) => x.sessieId === sessieId && x.uid === uid);
@@ -373,8 +451,7 @@ export function lokaalBackend(uid: string = tabbladId(), opslag: Opslag = browse
     },
 
     volgSessie(sessieId, cb) {
-      return volg(() => {
-        const r = lees();
+      return volg((r) => {
         const s = sessie(r, sessieId);
         return s && (s.host === uid || isSpeler(r, sessieId)) ? zonderIntern(s) : null;
       }, cb);

@@ -8,6 +8,9 @@ export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 90_000,
   fullyParallel: true,
+  // Op GitHub nog één poging als een test faalt (de machine is er trager); zo'n test staat dan als
+  // "flaky" in het verslag, zodat hij toch opvalt.
+  retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL: 'http://localhost:4174/',

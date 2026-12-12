@@ -3,23 +3,51 @@ name: Website publiceren
 # Publiceert main op /games/. Heeft de branch agent/voorstel nieuwe commits, dan staat die als
 # testversie op /games/voorstel/ (eigen opslag, niets naar de cloud; zie src/lib/voorstel.ts).
 # Een push naar agent/voorstel test die branch en start daarna de publicatie van main opnieuw
-# (enkel main mag naar GitHub Pages publiceren).
+# (enkel main mag naar GitHub Pages publiceren), zonder de tests van main opnieuw te draaien.
 on:
   push:
     branches: [main, agent/voorstel]
   workflow_dispatch:
+    inputs:
+      enkel_bouwen:
+        description: Zonder tests (main is al getest), bv. om de testversie bij te werken
+        type: boolean
+        default: false
 
 permissions:
   contents: read
   pages: write
   id-token: write
 
+# Een nieuwe push op dezelfde branch stopt de vorige run; main en agent/voorstel hinderen elkaar
+# niet, en opnieuw publiceren zonder tests stopt nooit een run die main test.
 concurrency:
-  group: pages
+  group: publiceren-${{ github.ref }}-${{ inputs.enkel_bouwen && 'bouwen' || 'testen' }}
   cancel-in-progress: true
 
 jobs:
+  # Staat er op agent/voorstel niets wat nog niet op main staat (bv. net na publiceren), dan is er
+  # niets te testen of te tonen.
+  nodig:
+    runs-on: ubuntu-latest
+    outputs:
+      ja: ${{ steps.kijk.outputs.ja }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: kijk
+        run: |
+          if [ "$GITHUB_REF" != refs/heads/agent/voorstel ] || [ -n "$(git rev-list origin/main..HEAD)" ]; then
+            echo ja=true >> "$GITHUB_OUTPUT"
+          else
+            echo ja=false >> "$GITHUB_OUTPUT"
+            echo "agent/voorstel heeft niets nieuws tegenover main: niets te doen."
+          fi
+
   build:
+    needs: nodig
+    if: needs.nodig.outputs.ja == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -29,10 +57,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+        if: ${{ !inputs.enkel_bouwen }}
       - run: npm test
+        if: ${{ !inputs.enkel_bouwen }}
       # Browsertests van de volledige site (quizbord, live quiz en escape room in demo-modus).
       - run: npx playwright install --with-deps chromium
+        if: ${{ !inputs.enkel_bouwen }}
       - run: npm run test:e2e
+        if: ${{ !inputs.enkel_bouwen }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -73,6 +105,10 @@ jobs:
     needs: build
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # Eén publicatie tegelijk, en een lopende publicatie wordt nooit onderbroken.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -90,4 +126,7 @@ jobs:
       - name: Site opnieuw publiceren met de testversie
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run deploy.yml --ref main --repo "$GITHUB_REPOSITORY"
+        # Zonder die optie als de workflow op main ze nog niet kent.
+        run: |
+          gh workflow run deploy.yml --ref main --repo "$GITHUB_REPOSITORY" -f enkel_bouwen=true ||
+            gh workflow run deploy.yml --ref main --repo "$GITHUB_REPOSITORY"

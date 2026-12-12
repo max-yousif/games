@@ -104,6 +104,19 @@ export function WegControle({
     }
   });
   const [nu, setNu] = useState(() => Date.now());
+  // De speler is na herladen soms pas bekend als het spel al op het scherm staat.
+  useEffect(() => {
+    if (!spelerId) return;
+    try {
+      const bewaard = Number(localStorage.getItem(sleutel(sessieId, spelerId)) ?? 0);
+      if (bewaard > Date.now()) {
+        setTot((t) => Math.max(t, bewaard));
+        setNu(Date.now());
+      }
+    } catch {
+      // geen opslag
+    }
+  }, [sessieId, spelerId]);
   const wacht = actief && nu < tot;
   useEffect(() => {
     if (!wacht) return;
