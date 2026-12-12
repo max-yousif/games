@@ -1,6 +1,7 @@
 import type { Vraag } from '../lib/types';
 import { VRAAG_TYPES } from '../lib/vraagtypes';
 import { RichText } from './RichText';
+import { leesbareTekst } from '../lib/variabelen';
 
 /**
  * Kies welke vragen van de set in dit spel komen: per soort (bv. geen open vragen), per categorie
@@ -89,7 +90,7 @@ export function VraagKeuze({ vragen, uit, onChange }: { vragen: Vraag[]; uit: Se
                   }}
                 />
                 <span className="shrink-0">{VRAAG_TYPES.find((t) => t.type === v.type)?.icoon}</span>
-                <RichText text={v.tekst} className="line-clamp-1 min-w-0 flex-1" />
+                <RichText text={leesbareTekst(v)} className="line-clamp-1 min-w-0 flex-1" />
                 {v.categorie && <span className="shrink-0 text-xs text-slate-400">{v.categorie}</span>}
               </label>
             </li>

@@ -7,6 +7,7 @@ import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 import { VierBord } from './VierBord';
 import { leesVierBeloning, zettenUitTekst, type VierLive } from './vierduel';
 import { VraagTekst } from '../components/VraagFiguur';
+import { metGetallen, zaadVan } from '../lib/variabelen';
 
 const kleur = (team: number) => TOUW_TEAMS[team].kleur;
 
@@ -135,7 +136,8 @@ export function VierDuelSpeler({ be, sessie, antwoorden, spelerId, nieuwSpel }: 
     .sort((a, b) => b.vraagNr - a.vraagNr)[0];
   const j = laatsteVraag ? leesVierBeloning(laatsteVraag.beloning)?.j : undefined;
   const vragen = sessie.vragen ?? [];
-  const v = vragen[bord.vraag];
+  // Variabele vragen: dezelfde getallen voor het hele team aan het bord (zoals bij het nakijken).
+  const v = vragen[bord.vraag] ? metGetallen(vragen[bord.vraag], zaadVan('vier', bord.stap)) : vragen[bord.vraag];
 
   let midden: ReactNode;
   if (bord.klaar) {

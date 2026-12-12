@@ -5,6 +5,7 @@ import type { CluedoOplossing, CluedoThema, KaartOpgave, Vraag } from '../lib/ty
 import { isActie, leesActie as leesJson, leesBeloning, vraagIndex } from './codekraker';
 import { automatischJuist, schermNaam } from './logic';
 import type { Beoordeling, LiveAntwoord, LiveSpeler, StandRij } from './types';
+import { vraagMetGetallen, zaadVan } from '../lib/variabelen';
 
 /**
  * Cluedo: wie pleegde de moord, waar en met welk wapen? Leerlingen beantwoorden vragen in eigen
@@ -422,7 +423,7 @@ export function cluedoBeoordelingen(
     let b: Beoordeling;
     if (!p) b = beoordeeld(a, false, null);
     else if (!isActie(a.vraagNr)) {
-      const v = vragen[vraagIndex(a.spelerId, a.vraagNr, vragen.length)];
+      const v = vraagMetGetallen(vragen[vraagIndex(a.spelerId, a.vraagNr, vragen.length)], zaadVan(a.spelerId, a.vraagNr));
       const juist = !!v && automatischJuist(v, a.antwoord);
       if (!juist) b = beoordeeld(a, false, v ? { oplossing: juistAntwoord(v) } : null);
       else {
@@ -431,7 +432,7 @@ export function cluedoBeoordelingen(
       }
     } else if (leesOpgaveAntwoord(a.antwoord)) {
       const op = leesOpgaveAntwoord(a.antwoord)!;
-      const v = vragen[op.nr];
+      const v = vraagMetGetallen(vragen[op.nr], zaadVan(a.spelerId, `o${op.nr}`));
       const teVroeg = p.strafVanaf !== null && a.tijdMs - p.strafVanaf < strafMs - 2000;
       if (v && isKeuzeVraag(v)) {
         // Meerkeuze: elk antwoord wordt aanvaard en streept een kaart weg; de leerling ziet niet of het juist was.

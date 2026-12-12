@@ -18,6 +18,7 @@ import {
 import { Beantwoord, foutTekst, FoutAntwoord } from './Invoer';
 import type { LiveAntwoord, LiveBackend, LiveSessie, LiveSpeler } from './types';
 import { VraagTekst } from '../components/VraagFiguur';
+import { metGetallen, zaadVan } from '../lib/variabelen';
 
 const fmt = (n: number) => n.toLocaleString('nl-BE');
 
@@ -259,7 +260,7 @@ export function CodekrakerSpeler({
     const foutAntwoord = laatsteVraag;
     inhoud = (
       <FoutAntwoord
-        vraag={vragen[vraagIndex(spelerId ?? '', foutAntwoord.vraagNr, vragen.length)]}
+        vraag={metGetallen(vragen[vraagIndex(spelerId ?? '', foutAntwoord.vraagNr, vragen.length)], zaadVan(spelerId ?? '', foutAntwoord.vraagNr))}
         antwoord={foutAntwoord.antwoord}
         beloning={foutAntwoord.beloning}
         seconden={Math.max(0, wachtNaFout)}
@@ -269,7 +270,7 @@ export function CodekrakerSpeler({
   } else if (vragen.length === 0) {
     inhoud = <Kaart titel="⚠️ Geen vragen">Er zijn geen vragen gevonden voor dit spel. Vraag de leerkracht om het spel opnieuw te starten.</Kaart>;
   } else {
-    const v = vragen[vraagIndex(spelerId ?? '', volgendeNr, vragen.length)];
+    const v = metGetallen(vragen[vraagIndex(spelerId ?? '', volgendeNr, vragen.length)], zaadVan(spelerId ?? '', volgendeNr));
     inhoud = (
       <Kaart titel="">
         {v.categorie && <div className="mb-1 text-sm font-semibold text-slate-500">{v.categorie}</div>}

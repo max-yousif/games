@@ -3,6 +3,7 @@ import type { Vraag } from '../lib/types';
 import { vastGeschud } from '../lib/vraagtypes';
 import { automatischJuist, normaliseer, schermNaam } from './logic';
 import type { Beoordeling, LiveAntwoord, LiveSpeler, StandRij } from './types';
+import { metGetallen, vraagMetGetallen, zaadVan } from '../lib/variabelen';
 
 /** Vraagnummer van de eindcode. */
 export const EINDCODE = -1;
@@ -38,7 +39,7 @@ export function escapeBeoordelingen(vragen: readonly Vraag[], code: string, antw
     .filter((a) => a.juist === null)
     .flatMap((a) => {
       if (a.vraagNr === EINDCODE) return [{ id: a.id, juist: zonderSpaties(a.antwoord) === code, punten: 0, beloning: null }];
-      const v = vragen[slotVraag(a.spelerId, a.vraagNr, vragen)];
+      const v = vraagMetGetallen(vragen[slotVraag(a.spelerId, a.vraagNr, vragen)], zaadVan(a.spelerId, a.vraagNr));
       if (!v) return [];
       const juist = automatischJuist(v, a.antwoord);
       return [{ id: a.id, juist, punten: juist ? v.punten : 0, beloning: juist ? (code[a.vraagNr] ?? null) : null }];
@@ -201,8 +202,9 @@ export function escapeStaat(vragen: readonly { categorie: string; juisteOptie?: 
         }
       }
       st.juist = [...st.keuzes].filter(([slot, keuze]) => {
-        const v = vragen[slotVraag(speler.id, slot, vragen)];
-        return !!v && 'antwoord' in v && slotJuist(v as Vraag, keuze);
+        const ruw = vragen[slotVraag(speler.id, slot, vragen)];
+        // Enkel op het bord (met de antwoorden): de juiste sloten tellen.
+        return !!ruw && 'antwoord' in ruw && slotJuist(metGetallen(ruw as Vraag, zaadVan(speler.id, slot)), keuze);
       }).length;
       return st;
     })
@@ -231,7 +233,7 @@ export function escapeActieBeoordelingen(vragen: readonly Vraag[], code: string,
         if (!actie || ontsnapt) [juist, beloning] = [false, null];
         else if (a.tijdMs < strafTot) [juist, beloning] = [false, STRAF];
         else if (actie.soort === 'slot') {
-          const v = vragen[slotVraag(spelerId, actie.slot, vragen)];
+          const v = vraagMetGetallen(vragen[slotVraag(spelerId, actie.slot, vragen)], zaadVan(spelerId, actie.slot));
           const geldig =
             !!v && actie.slot >= 0 && actie.slot < vragen.length && (isKeuze(v) ? (actie.keuze ?? -1) >= 0 && (actie.keuze ?? -1) < aantalKeuzes(v) : typeof actie.antwoord === 'string');
           [juist, beloning] = geldig ? [true, cijferVoor(code, spelerId, actie.slot, v, actie)] : [false, null];
@@ -260,7 +262,8 @@ export function escapeAlsAntwoorden(vragen: readonly Vraag[], staat: readonly Es
   return staat.flatMap((s) =>
     [...s.keuzes].map(([slot, keuze]) => {
       const nr = slotVraag(s.speler.id, slot, vragen);
-      const juist = !!vragen[nr] && slotJuist(vragen[nr], keuze);
+      const v = vraagMetGetallen(vragen[nr], zaadVan(s.speler.id, slot));
+      const juist = !!v && slotJuist(v, keuze);
       return { id: `${s.speler.id}:${slot}`, spelerId: s.speler.id, vraagNr: nr, antwoord: keuze.antwoord ?? String(keuze.keuze), tijdMs: s.laatsteMs, juist, punten: juist ? (vragen[nr]?.punten ?? 0) : 0, poging: 1, beloning: null };
     }),
   );

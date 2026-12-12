@@ -66,7 +66,7 @@ export async function startOpLaptops({ spel, set: s, vragen, klas, teams, naamVo
       wachttijd: 0,
       vierduel: { versie: 1, rondeSec: k.vierRondeSec },
     });
-    const basis = nieuweSessie({ spelType: 'vieropeenrij', set, vragen, klasNaam: klas?.naam ?? 'zonder klas', teams: [{ naam: klas?.naam ?? 'Spelers', kleur: TEAM_KLEUREN[0], leerlingen }], timer: null, naamVolgorde });
+    const basis = nieuweSessie({ spelType: 'vieropeenrij', set, vragen, klasNaam: klas?.naam ?? 'zonder klas', teams: [{ naam: klas?.naam ?? 'Spelers', kleur: TEAM_KLEUREN[0], leerlingen }], timer: null, naamVolgorde, getallenPerLeerling: true });
     return {
       ...basis,
       vraagVolgorde: vragen.map((v) => v.id),
@@ -164,6 +164,7 @@ export async function startLive({ spel, set, bronSets, vragen, liveAantal, klas,
     spelType: spel,
     set: spelSet,
     vragen: gekozen,
+    getallenPerLeerling: escape || touwtrek,
     klasNaam: klas?.naam ?? 'zonder klas',
     teams: [{ naam: klas?.naam ?? 'Spelers', kleur: TEAM_KLEUREN[0], leerlingen: metNamen ? leerlingen : [] }],
     timer: spelTimer,

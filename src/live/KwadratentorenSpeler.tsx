@@ -9,6 +9,7 @@ import { Beantwoord, foutTekst } from './Invoer';
 import { basisUiterlijk, checkpointOnder, eindGoud, isWeg, WEG_ACTIE, WEG_STRAF, kwadraatVraag, GELUID_EFFECT, goudNu, huidigNiveau, isCheckpoint, juistBij, klimmerUit, koopbaarVanaf, REEKS, titelVan, volgendCheckpoint, volgendNiveau, zichtbaarVoor, type Plek } from './kwadratentoren';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 import { VraagTekst } from '../components/VraagFiguur';
+import { metGetallen, zaadVan } from '../lib/variabelen';
 
 // Het horloge staat bij de accessoires, maar kan samen met een voorwerp in de hand.
 const groep = (p: Plek): Plek => (p === 'pols' ? 'voorwerp' : p);
@@ -116,7 +117,7 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
   const nr = laatste ? laatste.vraagNr + 1 : 0;
   const wacht = laatste?.juist === null;
   const vragen = sessie.vragen ?? [];
-  const v = vragen.length ? vragen[kwadraatVraag(spelerId ?? '', nr, vragen)] : null;
+  const v = vragen.length ? metGetallen(vragen[kwadraatVraag(spelerId ?? '', nr, vragen)], zaadVan(spelerId ?? '', nr)) : null;
   const acties = eigen.filter((a) => a.vraagNr >= ACTIE_BASIS);
   // Het verlaten van het spel beslist de leerkracht: daar hoeft de winkel niet op te wachten.
   const koopBezig = acties.some((a) => a.juist === null && !isWeg(a.antwoord));

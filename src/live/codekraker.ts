@@ -4,6 +4,7 @@ import { randomInt as defaultRandomInt, type RandomInt } from '../lib/random';
 import type { Vraag } from '../lib/types';
 import { automatischJuist, schermNaam } from './logic';
 import type { Beoordeling, LiveAntwoord, LiveSpeler, StandRij } from './types';
+import { vraagMetGetallen, zaadVan } from '../lib/variabelen';
 
 /**
  * Codekraker: leerlingen beantwoorden vragen in eigen tempo. Na een
@@ -391,7 +392,7 @@ function beslis(a: LiveAntwoord, t: Toestand, vragen: readonly Vraag[], inst: Co
   const p = t.spelers.get(a.spelerId);
   if (!p) return beoordeeld(a, false, null);
   if (!isActie(a.vraagNr)) {
-    const v = vragen[vraagIndex(a.spelerId, a.vraagNr, vragen.length)];
+    const v = vraagMetGetallen(vragen[vraagIndex(a.spelerId, a.vraagNr, vragen.length)], zaadVan(a.spelerId, a.vraagNr));
     const juist = !!v && automatischJuist(v, a.antwoord);
     // Fout: het juiste antwoord meegeven (enkel deze leerling ziet het, na het antwoorden).
     return beoordeeld(a, juist, juist ? { kist: true } : v ? { oplossing: juistAntwoord(v) } : null);

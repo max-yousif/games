@@ -3,6 +3,7 @@ import { AANTAL_NUMMERS, vraagIndex } from './codekraker';
 import type { TeamKeuze } from './teamkeuze';
 import { automatischJuist, oplossingVan } from './logic';
 import type { Beoordeling, LiveAntwoord } from './types';
+import { vraagMetGetallen, zaadVan } from '../lib/variabelen';
 
 /**
  * Touwtrekken: teams van 2 of 3 spelen duels tegen elkaar, alle duels van een ronde tegelijk. Elke
@@ -193,7 +194,7 @@ export function touwBeoordelingen(opts: {
   const pos = new Map(duels.map((d, i) => [i, ronde === null ? 0 : positie(d, ronde, opts.antwoorden)]));
   const nieuw = opts.antwoorden.filter((a) => a.juist === null && a.vraagNr !== KEUZE_NR).sort((a, b) => a.tijdMs - b.tijdMs);
   for (const a of nieuw) {
-    const v = vragen[vraagIndex(a.spelerId, a.vraagNr, vragen.length)];
+    const v = vraagMetGetallen(vragen[vraagIndex(a.spelerId, a.vraagNr, vragen.length)], zaadVan(a.spelerId, a.vraagNr));
     const juist = !!v && automatischJuist(v, a.antwoord);
     const team = teamVan[a.spelerId];
     const di = team === undefined || ronde === null ? -1 : duels.findIndex((d) => d.a === team || d.b === team);

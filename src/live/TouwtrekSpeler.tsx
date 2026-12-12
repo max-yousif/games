@@ -6,6 +6,7 @@ import { Touw } from './Touw';
 import { KEUZE_NR, leesBeloning, TOUW_TEAMS, type TouwLive } from './touwtrek';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 import { VraagTekst } from '../components/VraagFiguur';
+import { metGetallen, zaadVan } from '../lib/variabelen';
 
 /** Touwtrekken op de laptop: het eigen duel, het touw en vragen in eigen tempo. */
 export function TouwtrekSpeler({
@@ -166,7 +167,7 @@ export function TouwtrekSpeler({
   const laatste = eigen.at(-1);
   const nr = laatste ? laatste.vraagNr + 1 : 0;
   const vragen = sessie.vragen ?? [];
-  const v = vragen.length ? vragen[vraagIndex(spelerId ?? '', nr, vragen.length)] : null;
+  const v = vragen.length ? metGetallen(vragen[vraagIndex(spelerId ?? '', nr, vragen.length)], zaadVan(spelerId ?? '', nr)) : null;
   const wacht = laatste?.juist === null;
   const b = laatste ? leesBeloning(laatste.beloning) : null;
   const rest = live.eindeOm ? Math.max(0, Math.ceil((live.eindeOm - nu) / 1000)) : null;

@@ -6,7 +6,8 @@ import { vastGeschud } from '../lib/vraagtypes';
 import { isActie, leesBeloning, vraagIndex, volgendeActieNr } from './codekraker';
 import { Beantwoord, foutTekst, FoutAntwoord } from './Invoer';
 import type { LiveAntwoord, LiveBackend, LiveSessie, LiveSpeler } from './types';
-import { VraagTekst } from '../components/VraagFiguur';
+import { VraagFiguur, VraagTekst } from '../components/VraagFiguur';
+import { metGetallen, zaadVan } from '../lib/variabelen';
 
 const zelfde = (a: Kaart, b: Kaart) => a.soort === b.soort && a.naam === b.naam;
 
@@ -133,7 +134,7 @@ export function CluedoSpeler({
     const foutAntwoord = laatsteVraag;
     inhoud = (
       <FoutAntwoord
-        vraag={vragen[vraagIndex(spelerId ?? '', foutAntwoord.vraagNr, vragen.length)]}
+        vraag={metGetallen(vragen[vraagIndex(spelerId ?? '', foutAntwoord.vraagNr, vragen.length)], zaadVan(spelerId ?? '', foutAntwoord.vraagNr))}
         antwoord={foutAntwoord.antwoord}
         beloning={foutAntwoord.beloning}
         seconden={0}
@@ -161,7 +162,7 @@ export function CluedoSpeler({
   } else if (vragen.length === 0) {
     inhoud = <Kaart titel="⚠️ Geen vragen">Er zijn geen vragen gevonden voor dit spel.</Kaart>;
   } else {
-    const v = vragen[vraagIndex(spelerId ?? '', volgendeNr, vragen.length)];
+    const v = metGetallen(vragen[vraagIndex(spelerId ?? '', volgendeNr, vragen.length)], zaadVan(spelerId ?? '', volgendeNr));
     inhoud = (
       <Kaart titel="">
         {v.categorie && <div className="mb-1 text-sm font-semibold text-slate-500">{v.categorie}</div>}
@@ -373,7 +374,7 @@ function Opgaven({
     <Kaart titel={`✏️ Opgaven (${aantal} / ${vragen.length})`}>
       <ol className="grid items-start gap-2 md:grid-cols-2">
         {volgorde.map((nr, plaats) => {
-          const v = vragen[nr];
+          const v = metGetallen(vragen[nr], zaadVan(spelerId, `o${nr}`));
           const laatste = pogingen(nr).at(-1);
           // Meerkeuze: elk antwoord streept stil een kaart weg (de laatste keuze telt); wijzigen mag.
           if (v.type === 'meerkeuze' || v.type === 'waaronwaar') {
@@ -389,6 +390,7 @@ function Opgaven({
                 </button>
                 {open === nr && (
                   <div className="border-t border-slate-100 p-3">
+                    <VraagFiguur figuur={v.figuur} />
                     {optie !== undefined && (
                       <p className="mb-2 text-sm text-slate-600">
                         Jouw antwoord: <RichText text={optie} className="inline font-semibold" />
@@ -415,7 +417,7 @@ function Opgaven({
             <li key={nr} data-opgave className={`rounded-xl border-2 ${juist ? 'border-emerald-300 bg-emerald-50' : open === nr ? 'border-[var(--accent)]' : 'border-slate-200'}`}>
               <button type="button" onClick={() => setOpen(open === nr ? null : nr)} className="flex w-full items-start gap-3 p-3 text-left">
                 <span className="w-7 shrink-0 font-bold text-slate-400">{plaats + 1}.</span>
-                <RichText text={vragen[nr].tekst} className="min-w-0 flex-1 text-lg" />
+                <RichText text={v.tekst} className="min-w-0 flex-1 text-lg" />
                 {juist ? (
                   <span className="shrink-0 text-sm font-semibold text-emerald-700">✓ {kaart ? `${SOORT_NAMEN[kaart.soort].icoon} ${kaart.naam}` : ''}</span>
                 ) : (
@@ -424,7 +426,8 @@ function Opgaven({
               </button>
               {open === nr && !juist && (
                 <div className="border-t border-slate-100 p-3">
-                  <Beantwoord key={pogingen(nr).length} vraag={vragen[nr]} onVerstuur={(a) => onVerstuur(nr, a)} />
+                  <VraagFiguur figuur={v.figuur} />
+                  <Beantwoord key={pogingen(nr).length} vraag={v} onVerstuur={(a) => onVerstuur(nr, a)} />
                 </div>
               )}
               {open === nr && juist && kaart && (

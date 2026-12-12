@@ -6,6 +6,7 @@ import { aantalVakjes, codeerLijnen, gekleurd, leesVeld, maskerVan, territoriumT
 import type { LiveAntwoord, LiveBackend, LiveSessie, LiveSpeler } from './types';
 import { kleurVlak, VeldBeeld, VeldTekenen } from './Veld';
 import { VraagTekst } from '../components/VraagFiguur';
+import { metGetallen, zaadVan } from '../lib/variabelen';
 
 const procent = (vakjes: number, totaal: number) => `${Math.round((vakjes / totaal) * 1000) / 10} %`;
 
@@ -133,7 +134,7 @@ export function TerritoriumSpeler({
     const foutAntwoord = laatsteVraag;
     inhoud = (
       <FoutAntwoord
-        vraag={vragen[vraagIndex(spelerId, foutAntwoord.vraagNr, vragen.length)]}
+        vraag={metGetallen(vragen[vraagIndex(spelerId, foutAntwoord.vraagNr, vragen.length)], zaadVan(spelerId, foutAntwoord.vraagNr))}
         antwoord={foutAntwoord.antwoord}
         beloning={foutAntwoord.beloning}
         seconden={Math.max(0, wachtNaFout)}
@@ -142,7 +143,7 @@ export function TerritoriumSpeler({
     );
   } else if (vragen.length === 0) inhoud = <Kaart>⚠️ Er zijn geen vragen gevonden voor dit spel.</Kaart>;
   else {
-    const v = vragen[vraagIndex(spelerId, volgendeNr, vragen.length)];
+    const v = metGetallen(vragen[vraagIndex(spelerId, volgendeNr, vragen.length)], zaadVan(spelerId, volgendeNr));
     inhoud = (
       <Kaart>
         {v.categorie && <div className="mb-1 text-sm font-semibold text-slate-500">{v.categorie}</div>}

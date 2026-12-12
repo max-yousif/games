@@ -1,6 +1,7 @@
 import { newId, nu } from './ids';
 import type { Vak, Vraag, Vragenset } from './types';
 import { gatenVan, gatLabel, WAAR_ONWAAR } from './vraagtypes';
+import { metGetallen, onbekendeVariabelen } from './variabelen';
 
 export function nieuweVraag(vorige?: Vraag): Vraag {
   return {
@@ -159,9 +160,15 @@ export function juisteAntwoorden(v: Vraag): string[] {
 }
 
 /** Problemen die verhinderen dat een vraag gespeeld kan worden. */
-export function vraagProblemen(v: Vraag): string[] {
+export function vraagProblemen(sjabloon: Vraag): string[] {
   const p: string[] = [];
-  if (!v.tekst.trim()) p.push('De vraag is leeg.');
+  if (!sjabloon.tekst.trim()) p.push('De vraag is leeg.');
+  if (sjabloon.variabelen?.length) {
+    const onbekend = onbekendeVariabelen(sjabloon);
+    if (onbekend.length) p.push(`Onbekende variabele: ${onbekend.join(', ')}.`);
+  }
+  // Een variabele vraag: nakijken zoals een leerling ze krijgt (met getallen ingevuld).
+  const v = metGetallen(sjabloon, 'controle');
   switch (v.type) {
     case 'open':
       if (!v.antwoord.trim()) p.push('Er is geen antwoord ingevuld.');

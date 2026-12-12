@@ -1,4 +1,4 @@
-import { type ClipboardEvent, useId, useState } from 'react';
+import { type ClipboardEvent, useId, useMemo, useState } from 'react';
 import { AntwoordVelden } from '../components/AntwoordVelden';
 import { RichText } from '../components/RichText';
 import { Button, FileButton, inputClass, labelClass, Notice, PageHeader } from '../components/ui';
@@ -19,6 +19,8 @@ import type { Store } from '../lib/store';
 import type { Vraag, VraagType, Vragenset } from '../lib/types';
 import { isKeuzeVraag, VRAAG_TYPES } from '../lib/vraagtypes';
 import { bevestig } from '../lib/bevestig';
+import { leesbareTekst, metGetallen } from '../lib/variabelen';
+import { VariabelenEditor } from '../components/VariabelenEditor';
 
 export function SetEditorPage({ id, store }: { id: string; store: Store }) {
   const set = store.sets.find((s) => s.id === id);
@@ -108,6 +110,12 @@ export function SetEditorPage({ id, store }: { id: string; store: Store }) {
           </li>
           <li>
             Een gewoon dollarteken: <code>{'\\$'}</code>.
+          </li>
+          <li>
+            Afbeelding of grafiek bij een vraag: 🖼️ of 📈 (of plak een schermafdruk met Ctrl+V).
+          </li>
+          <li>
+            Andere getallen per leerling: 🎲 Variabelen, dan <code>{'{{a}}'}</code> of <code>{'{{2a+1}}'}</code> in de vraag en de antwoorden.
           </li>
         </ul>
       </details>
@@ -252,9 +260,9 @@ function VraagRij({ nr, vraag: v, onOpen }: { nr: number; vraag: Vraag; onOpen: 
       <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-600">{nr}</span>
       <div className="min-w-0 flex-1">
         <div className="truncate text-xs text-slate-500">
-          {[v.categorie.trim() || 'Zonder categorie', `${v.punten} punten`, type && `${type.icoon} ${type.naam}`, v.figuur?.afbeelding && '🖼️', v.figuur?.grafiek && '📈'].filter(Boolean).join(' · ')}
+          {[v.categorie.trim() || 'Zonder categorie', `${v.punten} punten`, type && `${type.icoon} ${type.naam}`, v.figuur?.afbeelding && '🖼️', v.figuur?.grafiek && '📈', v.variabelen?.length && '🎲'].filter(Boolean).join(' · ')}
         </div>
-        <div className="mt-0.5 line-clamp-2 overflow-hidden">{v.tekst.trim() ? <RichText text={v.tekst} /> : <span className="text-slate-400 italic">Lege vraag</span>}</div>
+        <div className="mt-0.5 line-clamp-2 overflow-hidden">{v.tekst.trim() ? <RichText text={leesbareTekst(v)} /> : <span className="text-slate-400 italic">Lege vraag</span>}</div>
       </div>
       {problemen.length > 0 && (
         <span className="mt-0.5 shrink-0 text-amber-600" title={problemen.join(' ')}>
@@ -290,6 +298,9 @@ function VraagEditor({
   // Bewerken of bekijken zoals de leerlingen de vraag zien (niet allebei tegelijk: dat is onoverzichtelijk).
   const [voorbeeld, setVoorbeeld] = useState(false);
   const [figuurFout, setFiguurFout] = useState<string | null>(null);
+  // Voorbeeld van een variabele vraag: telkens andere getallen.
+  const [worp, setWorp] = useState(0);
+  const toon = useMemo(() => metGetallen(v, `voorbeeld:${worp}`), [v, worp]);
   // Een afbeelding plakken (bv. een schermafdruk), waar de cursor ook staat.
   function plak(e: ClipboardEvent<HTMLDivElement>) {
     const f = afbeeldingUit(e.clipboardData);
@@ -333,13 +344,18 @@ function VraagEditor({
 
       {voorbeeld ? (
         <div className="rounded-xl border border-slate-200 bg-surface p-4" data-voorbeeld>
-          {v.tekst.trim() ? <VraagWeergave vraag={v} getoond /> : <p className="text-slate-400 italic">Typ een vraag…</p>}
-          {!isKeuzeVraag(v) && juistAntwoord(v).trim() && (
+          {v.variabelen?.length ? (
+            <button type="button" className="float-right cursor-pointer rounded-lg px-2 py-1 text-sm text-[var(--accent-tekst)] hover:bg-slate-100" onClick={() => setWorp((w) => w + 1)}>
+              🎲 Andere getallen
+            </button>
+          ) : null}
+          {toon.tekst.trim() ? <VraagWeergave vraag={toon} getoond /> : <p className="text-slate-400 italic">Typ een vraag…</p>}
+          {!isKeuzeVraag(toon) && juistAntwoord(toon).trim() && (
             <div className="mt-3 rounded-lg bg-emerald-100 px-3 py-2">
-              <RichText text={juistAntwoord(v)} />
+              <RichText text={juistAntwoord(toon)} />
             </div>
           )}
-          {v.uitleg.trim() && <RichText text={v.uitleg} className="mt-2 text-sm text-slate-600" />}
+          {toon.uitleg.trim() && <RichText text={toon.uitleg} className="mt-2 text-sm text-slate-600" />}
         </div>
       ) : (
         <div className="space-y-3">
@@ -406,6 +422,7 @@ function VraagEditor({
             />
           </div>
           <FiguurEditor figuur={v.figuur} onChange={(figuur) => onChange(({ figuur: _, ...x }) => (figuur ? { ...x, figuur } : x))} fout={figuurFout} setFout={setFiguurFout} />
+          <VariabelenEditor variabelen={v.variabelen} onChange={(variabelen) => onChange(({ variabelen: _, ...x }) => (variabelen ? { ...x, variabelen } : x))} />
           <AntwoordVelden vraag={v} onChange={onChange} />
           <div>
             <label className={labelClass} htmlFor={`${id}-uitleg`}>

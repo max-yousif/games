@@ -1,5 +1,6 @@
 import { leerlingNaam, overzichtPerLeerling, procentJuist } from './session';
 import type { Sessie } from './types';
+import { leesbareTekst } from './variabelen';
 
 /**
  * Statistieken over bewaarde spellen: hoe goed deed de klas het, per spel, per onderwerp en per
@@ -87,7 +88,7 @@ export function statistieken(sessies: readonly Sessie[]): Statistieken {
       if (b.juist) o.juist++;
       onderwerpen.set(naam.toLocaleLowerCase('nl'), o);
       const sleutel = `${s.setId}\u0000${v.id}`;
-      const q = vragen.get(sleutel) ?? { tekst: v.tekst, set: s.setTitel, juist: 0, totaal: 0 };
+      const q = vragen.get(sleutel) ?? { tekst: leesbareTekst(v), set: s.setTitel, juist: 0, totaal: 0 };
       q.totaal++;
       if (b.juist) q.juist++;
       vragen.set(sleutel, q);

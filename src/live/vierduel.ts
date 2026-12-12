@@ -6,6 +6,7 @@ import { meerderheid } from './teambord';
 import type { TeamKeuze } from './teamkeuze';
 import { KEUZE_NR, type Duel, type RondeUitslag, type TeamStand } from './touwtrek';
 import type { Beoordeling, LiveAntwoord } from './types';
+import { vraagMetGetallen, zaadVan } from '../lib/variabelen';
 
 /**
  * Vier op een rij in duels: teams van 2 of 3, een paar borden tegelijk (iedereen tegen iedereen, in
@@ -107,8 +108,16 @@ export function vierStap(opts: {
     gedaan.add(b.id);
   };
   const nieuw = opts.antwoorden.filter((a) => a.juist === null && a.vraagNr !== KEUZE_NR).sort((a, b) => a.tijdMs - b.tijdMs);
-  const juistOp = (vi: number, antwoord: string) => !!vragen[vi] && automatischJuist(vragen[vi], antwoord);
-  const vraagBeloning = (vi: number, juist: boolean): string => JSON.stringify({ v: vi, ...(!juist && vragen[vi] ? { j: oplossingVan(vragen[vi]).antwoord } : {}) });
+  // Variabele vragen: dezelfde getallen voor het hele team aan het bord (per stap).
+  const vraagOp = (vi: number, stap: number) => vraagMetGetallen(vragen[vi], zaadVan('vier', stap));
+  const juistOp = (vi: number, stap: number, antwoord: string) => {
+    const v = vraagOp(vi, stap);
+    return !!v && automatischJuist(v, antwoord);
+  };
+  const vraagBeloning = (vi: number, stap: number, juist: boolean): string => {
+    const v = vraagOp(vi, stap);
+    return JSON.stringify({ v: vi, ...(!juist && v ? { j: oplossingVan(v).antwoord } : {}) });
+  };
 
   const volgendeVraag = (b: Bord, beurt: number): Bord => ({
     ...b,
@@ -130,8 +139,8 @@ export function vierStap(opts: {
       let aj = 0;
       let af = 0;
       for (const a of vanStap) {
-        const juist = a.juist === null ? juistOp(b.vraag, a.antwoord) : a.juist;
-        if (a.juist === null) beoordeel({ id: a.id, juist, punten: juist ? 1 : 0, beloning: vraagBeloning(b.vraag, juist) });
+        const juist = a.juist === null ? juistOp(b.vraag, b.stap, a.antwoord) : a.juist;
+        if (a.juist === null) beoordeel({ id: a.id, juist, punten: juist ? 1 : 0, beloning: vraagBeloning(b.vraag, b.stap, juist) });
         if (juist) aj++;
         else af++;
       }
@@ -169,8 +178,8 @@ export function vierStap(opts: {
     if (gedaan.has(a.id)) continue;
     const bord = opts.borden.find((b) => b.vorige?.stap === a.vraagNr);
     if (bord?.vorige) {
-      const juist = juistOp(bord.vorige.vraag, a.antwoord);
-      beoordeel({ id: a.id, juist, punten: 0, beloning: vraagBeloning(bord.vorige.vraag, juist) });
+      const juist = juistOp(bord.vorige.vraag, bord.vorige.stap, a.antwoord);
+      beoordeel({ id: a.id, juist, punten: 0, beloning: vraagBeloning(bord.vorige.vraag, bord.vorige.stap, juist) });
     } else beoordeel({ id: a.id, juist: false, punten: 0, beloning: null });
   }
   return { borden, nr, items };

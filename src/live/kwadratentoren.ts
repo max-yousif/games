@@ -3,6 +3,7 @@ import type { Vraag } from '../lib/types';
 import { ACTIE_BASIS, vraagIndex } from './codekraker';
 import { automatischJuist, oplossingVan } from './logic';
 import type { Beoordeling, LiveAntwoord } from './types';
+import { vraagMetGetallen, zaadVan } from '../lib/variabelen';
 
 /**
  * Kwadratentoren: elke leerling klimt in eigen tempo met een eigen blokpoppetje. Juist = één platform
@@ -269,7 +270,7 @@ export function kwadraatBeoordelingen(vragen: readonly Vraag[], antwoorden: read
       if (a.vraagNr < ACTIE_BASIS) {
         let juist = a.juist;
         if (juist === null) {
-          const v = vragen[kwadraatVraag(spelerId, a.vraagNr, vragen)];
+          const v = vraagMetGetallen(vragen[kwadraatVraag(spelerId, a.vraagNr, vragen)], zaadVan(spelerId, a.vraagNr));
           juist = !!v && automatischJuist(v, a.antwoord);
           items.push({ id: a.id, juist, punten: juist ? 1 : 0, beloning: !juist && v ? JSON.stringify({ j: oplossingVan(v).antwoord }) : null });
         }

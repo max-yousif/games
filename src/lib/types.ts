@@ -10,6 +10,17 @@ export interface GrafiekFiguur {
   venster?: { xMin: number; xMax: number; yMin: number; yMax: number };
 }
 
+/** Een variabele in een vraag: elke leerling krijgt een getal uit het bereik (stap 1, tenzij anders). */
+export interface Variabele {
+  /** Eén letter, bv. a. */
+  naam: string;
+  van: number;
+  tot: number;
+  stap?: number;
+  /** 0 niet gebruiken (bv. een coëfficiënt). */
+  nietNul?: boolean;
+}
+
 /** Een afbeelding en/of grafiek bij een vraag. */
 export interface Figuur {
   /** Verkleinde afbeelding als data-URL. In een live spel ook "#n": de n-de afbeelding van de sessie. */
@@ -46,6 +57,8 @@ export interface Vraag {
   alsCode?: boolean;
   /** Afbeelding of grafiek bij de vraag. */
   figuur?: Figuur;
+  /** Variabelen: {{a}} of {{2*a}} in de tekst, de antwoorden en de grafiek krijgen per leerling andere getallen. */
+  variabelen?: Variabele[];
   uitleg: string;
 }
 

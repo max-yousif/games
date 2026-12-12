@@ -11,6 +11,7 @@ import type { Store } from '../lib/store';
 import type { Sessie } from '../lib/types';
 import { jaarVanKlas, klasJaar } from './KlassenPage';
 import { bevestig } from '../lib/bevestig';
+import { leesbareTekst } from '../lib/variabelen';
 
 const SPEL_ICONEN: Record<Sessie['spelType'], string> = {
   quizbord: '🟦',
@@ -483,7 +484,7 @@ function StatistiekenWeergave({ sessies }: { sessies: Sessie[] }) {
           {st.moeilijkst.map((v, i) => (
             <li key={i} className="grid grid-cols-[1fr_8rem] items-center gap-3 text-sm">
               <span className="min-w-0">
-                <RichText text={v.tekst} className="line-clamp-2" />
+                <RichText text={leesbareTekst(v)} className="line-clamp-2" />
                 <span className="text-xs text-slate-500">{v.set}</span>
               </span>
               <Balk procent={v.procent} titel={`${v.beurten} antwoorden`} />

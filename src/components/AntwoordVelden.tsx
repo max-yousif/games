@@ -13,7 +13,7 @@ export function AntwoordVelden({ vraag: v, onChange }: { vraag: Vraag; onChange:
       return (
         <div>
           <label className={labelClass}>Antwoord</label>
-          <input className={`${inputClass} font-mono`} value={v.antwoord} onChange={(e) => onChange((x) => ({ ...x, antwoord: e.target.value }))} />
+          <input aria-label="Antwoord" className={`${inputClass} font-mono`} value={v.antwoord} onChange={(e) => onChange((x) => ({ ...x, antwoord: e.target.value }))} />
           {extra.map((a, i) => (
             <div key={i} className="mt-2 flex items-center gap-2">
               <span className="w-16 shrink-0 text-xs font-medium text-slate-500">ook juist</span>
@@ -48,11 +48,12 @@ export function AntwoordVelden({ vraag: v, onChange }: { vraag: Vraag; onChange:
         <div className="flex flex-wrap gap-3">
           <div className="w-48">
             <label className={labelClass}>Juiste getal</label>
-            <input className={`${inputClass} font-mono`} inputMode="decimal" placeholder="bv. 12,5 of 3/4" value={v.antwoord} onChange={(e) => onChange((x) => ({ ...x, antwoord: e.target.value }))} />
+            <input aria-label="Juiste getal" className={`${inputClass} font-mono`} inputMode="decimal" placeholder="bv. 12,5 of 3/4" value={v.antwoord} onChange={(e) => onChange((x) => ({ ...x, antwoord: e.target.value }))} />
           </div>
           <div className="w-48">
             <label className={labelClass}>Foutmarge (±)</label>
             <input
+              aria-label="Foutmarge"
               className={`${inputClass} font-mono`}
               inputMode="decimal"
               placeholder="0"
@@ -155,6 +156,7 @@ function MeerkeuzeVelden({ vraag: v, onChange }: { vraag: Vraag; onChange: Wijzi
             />
             <span className="w-5 text-sm font-bold text-slate-500">{LETTERS[oi]}</span>
             <input
+              aria-label={`Optie ${LETTERS[oi]}`}
               className={`${inputClass} font-mono ${v.juisteOptie === oi ? 'border-emerald-400 bg-emerald-50' : ''}`}
               value={o}
               onChange={(e) => onChange((x) => ({ ...x, opties: x.opties.map((y, yi) => (yi === oi ? e.target.value : y)) }))}

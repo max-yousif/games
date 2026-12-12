@@ -2,6 +2,7 @@ import type { Raadsel, Vraag } from '../lib/types';
 import { EINDCODE, slotVraag, STRAF } from './escape';
 import { automatischJuist } from './logic';
 import type { Beoordeling, LiveAntwoord } from './types';
+import { vraagMetGetallen, zaadVan } from '../lib/variabelen';
 
 /** Het raadsel zoals leerlingen het zien: zonder oplossing en zonder hints; keuzes alfabetisch. */
 export interface PubliekRaadsel {
@@ -111,7 +112,7 @@ export function whodunitBeoordelingen(vragen: readonly Vraag[], raadsel: Raadsel
   function beoordeel(a: LiveAntwoord): Beoordeling[] {
     return [a].flatMap((a) => {
       if (a.vraagNr === EINDCODE) return [{ id: a.id, juist: rasterJuist(raadsel, rasterUitTekst(a.antwoord)), punten: 0, beloning: null }];
-      const v = vragen[slotVraag(a.spelerId, a.vraagNr, vragen)];
+      const v = vraagMetGetallen(vragen[slotVraag(a.spelerId, a.vraagNr, vragen)], zaadVan(a.spelerId, a.vraagNr));
       if (!v) return [];
       const juist = automatischJuist(v, a.antwoord);
       const hints = hintsVoorOefening(a.vraagNr, vragen.length, raadsel.hints.length).map((i) => ({ nr: i + 1, tekst: raadsel.hints[i] }));

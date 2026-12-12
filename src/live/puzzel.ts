@@ -4,6 +4,7 @@ import { vastGeschud } from '../lib/vraagtypes';
 import { isActie, vraagIndex } from './codekraker';
 import { automatischJuist, schermNaam } from './logic';
 import type { Beoordeling, LiveAntwoord, LiveSpeler, StandRij } from './types';
+import { vraagMetGetallen, zaadVan } from '../lib/variabelen';
 
 /**
  * Puzzel: elk juist antwoord geeft een stukje van een foto; de leerling legt de stukjes op de
@@ -109,7 +110,7 @@ export function puzzelBeoordelingen(vragen: readonly Vraag[], antwoorden: readon
       const af = !!k && p.stukjes.length >= aantal && k.ligging.length === aantal && k.ligging.every((s, i) => s === i);
       b = beoordeeld(a, af, 0, null);
     } else {
-      const v = vragen[vraagIndex(a.spelerId, a.vraagNr, vragen.length)];
+      const v = vraagMetGetallen(vragen[vraagIndex(a.spelerId, a.vraagNr, vragen.length)], zaadVan(a.spelerId, a.vraagNr));
       const juist = !!v && automatischJuist(v, a.antwoord);
       const volgende = stukVolgorde(a.spelerId, aantal).find((s) => !p.stukjes.includes(s)) ?? null;
       b = juist ? beoordeeld(a, true, volgende === null ? 0 : 1, { stuk: volgende } satisfies StukBeloning) : beoordeeld(a, false, 0, v ? { oplossing: juistAntwoord(v) } : null);

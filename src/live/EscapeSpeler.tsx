@@ -7,6 +7,7 @@ import { AntwoordTekst, Beantwoord, foutTekst } from './Invoer';
 import { vastGeschud } from '../lib/vraagtypes';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 import { VraagTekst } from '../components/VraagFiguur';
+import { metGetallen, zaadVan } from '../lib/variabelen';
 
 export interface Status {
   soort: 'open' | 'nakijken' | 'wachten' | 'klaar';
@@ -144,7 +145,7 @@ export function EscapeSpeler({
       {open === null ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {vragen.map((_, nr) => {
-            const v = vragen[slotVraag(spelerId ?? '', nr, vragen)];
+            const v = metGetallen(vragen[slotVraag(spelerId ?? '', nr, vragen)], zaadVan(spelerId ?? '', nr));
             return (
               <button
                 key={nr}
@@ -199,7 +200,7 @@ function Slot({
   onKies: (antwoord: { keuze: number } | { antwoord: string }) => Promise<void>;
   onTerug: () => void;
 }) {
-  const v = sessie.vragen![slotVraag(spelerId, nr, sessie.vragen!)];
+  const v = metGetallen(sessie.vragen![slotVraag(spelerId, nr, sessie.vragen!)], zaadVan(spelerId, nr));
   // Na een keuze even laten zien en dan terug naar de sloten.
   const [gekozen, setGekozen] = useState(false);
   useEffect(() => {

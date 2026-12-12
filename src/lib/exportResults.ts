@@ -3,6 +3,7 @@ import { juistAntwoord } from './questions';
 import { gatenAlsTekst } from './vraagtypes';
 import { leerlingNaam, overzichtPerLeerling, procentJuist, resultatenPerLeerling, teamScores } from './session';
 import type { Sessie } from './types';
+import { leesbareTekst, sjabloonTekst } from './variabelen';
 
 /** Tijd als m:ss. */
 export function tijdTekst(ms: number): string {
@@ -79,7 +80,7 @@ function sessieBladen(s: Sessie, prefix = '') {
     [bold('Nr'), bold('Team'), bold('Leerling'), bold('Categorie'), bold('Vraag'), bold('Antwoord'), bold('Juist'), bold('Punten')],
     ...s.beurten.map((b, i) => {
       const v = vraagTekst(b.vraagId);
-      return [i + 1, s.teams[b.team]?.naam ?? '', leerlingNaam(s, b.leerlingId), v?.categorie ?? '', v?.tekst ?? '', v ? gatenAlsTekst(juistAntwoord(v)) : '', b.juist ? 'ja' : 'nee', b.punten];
+      return [i + 1, s.teams[b.team]?.naam ?? '', leerlingNaam(s, b.leerlingId), v?.categorie ?? '', v ? leesbareTekst(v) : '', v ? gatenAlsTekst(v.variabelen?.length ? sjabloonTekst(juistAntwoord(v)) : juistAntwoord(v)) : '', b.juist ? 'ja' : 'nee', b.punten];
     }),
   ];
   return [

@@ -1,4 +1,4 @@
-import type { CluedoThema, Figuur, VraagType } from '../lib/types';
+import type { CluedoThema, Figuur, Variabele, VraagType } from '../lib/types';
 import type { CodekrakerInstellingen } from './codekraker';
 import type { PubliekRaadsel } from './whodunit';
 import type { TerritoriumModus } from './territorium';
@@ -27,6 +27,8 @@ export interface PubliekeVraag {
   categorie: string;
   /** Afbeelding of grafiek; de afbeelding in een quiz als verwijzing "#n" naar LiveSessie.afbeeldingen. */
   figuur?: Figuur;
+  /** Spellen in eigen tempo: de laptop vult de getallen zelf in (zelfde getallen als bij het nakijken). */
+  variabelen?: Variabele[];
   /** Challenger: fase, wie de challenger is en de hulplijnen. */
   challenger?: ChallengerVraag;
   /** Quizbord, vier op een rij en bom op de laptops: fase, team aan de beurt en wie kiest. */

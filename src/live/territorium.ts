@@ -3,6 +3,7 @@ import type { Vraag } from '../lib/types';
 import { isActie, leesBeloning, vraagIndex } from './codekraker';
 import { automatischJuist, schermNaam } from './logic';
 import type { Beoordeling, LiveAntwoord, LiveSessie, LiveSpeler, Oplossing, StandRij } from './types';
+import { vraagMetGetallen, zaadVan } from '../lib/variabelen';
 
 /**
  * Territorium: leerlingen beantwoorden vragen in eigen tempo (de vragen komen steeds opnieuw).
@@ -306,7 +307,7 @@ export function territoriumBeoordelingen(
     const p = territoriumToestand(spelers, lijst, kleuren).spelers.get(a.spelerId)!;
     let b: Beoordeling;
     if (!isActie(a.vraagNr)) {
-      const v = vragen[vraagIndex(a.spelerId, a.vraagNr, vragen.length)];
+      const v = vraagMetGetallen(vragen[vraagIndex(a.spelerId, a.vraagNr, vragen.length)], zaadVan(a.spelerId, a.vraagNr));
       const juist = !!v && automatischJuist(v, a.antwoord);
       b = beoordeeld(a, juist, juist ? ({ teken: true, reeks: p.reeks + 1, penseel: penseel(p.reeks + 1) } satisfies VraagBeloning) : v ? { oplossing: juistAntwoord(v) } : null);
     } else {

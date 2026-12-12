@@ -17,6 +17,7 @@ export function publiekeVraag(v: Vraag): PubliekeVraag {
     punten: v.punten,
     categorie: v.categorie,
     ...(heeftFiguur(v.figuur) ? { figuur: v.figuur } : {}),
+    ...(v.variabelen?.length ? { variabelen: v.variabelen } : {}),
   };
 }
 

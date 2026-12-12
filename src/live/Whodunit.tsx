@@ -8,6 +8,7 @@ import { Beantwoord, foutTekst } from './Invoer';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 import { hintsUitBeloning, rasterNaarTekst, rasterUitTekst, whodunitStrafTot, type Hint, type PubliekRaadsel } from './whodunit';
 import { VraagTekst } from '../components/VraagFiguur';
+import { metGetallen, zaadVan } from '../lib/variabelen';
 
 /** De oplossing van het raadsel als tabel (voor de leerkracht). */
 export function OplossingTabel({ raadsel }: { raadsel: Raadsel }) {
@@ -220,7 +221,7 @@ export function WhodunitSpeler({
 }
 
 function Oefening({ nr, spelerId, be, sessie, status, open, onOpen }: { nr: number; spelerId: string; be: LiveBackend; sessie: LiveSessie; status: Status; open: boolean; onOpen: () => void }) {
-  const v = sessie.vragen![slotVraag(spelerId, nr, sessie.vragen!)];
+  const v = metGetallen(sessie.vragen![slotVraag(spelerId, nr, sessie.vragen!)], zaadVan(spelerId, nr));
   return (
     <div className={`rounded-2xl border-2 bg-surface ${status.soort === 'klaar' ? 'border-emerald-300' : open ? 'border-[var(--accent)]' : 'border-slate-200'}`}>
       <button type="button" onClick={onOpen} className="flex w-full items-start gap-3 p-4 text-left">

@@ -1,0 +1,107 @@
+{
+  "soort": "games-vragenset",
+  "versie": 1,
+  "set": {
+    "id": "test-variabel",
+    "titel": "Variabele getallen",
+    "beschrijving": "",
+    "vak": "wiskunde",
+    "leerjaar": "test",
+    "aangemaakt": "2026-12-12T00:00:00Z",
+    "gewijzigd": "2026-12-12T00:00:00Z",
+    "vragen": [
+      {
+        "id": "v1",
+        "categorie": "Optellen",
+        "punten": 100,
+        "type": "getal",
+        "tekst": "Som 1: hoeveel is {{a}} + {{b}}?",
+        "antwoord": "{{a+b}}",
+        "opties": [],
+        "juisteOptie": 0,
+        "uitleg": "",
+        "variabelen": [
+          {
+            "naam": "a",
+            "van": 10,
+            "tot": 99
+          },
+          {
+            "naam": "b",
+            "van": 10,
+            "tot": 99
+          }
+        ]
+      },
+      {
+        "id": "v2",
+        "categorie": "Optellen",
+        "punten": 100,
+        "type": "getal",
+        "tekst": "Som 2: hoeveel is {{a}} + {{b}}?",
+        "antwoord": "{{a+b}}",
+        "opties": [],
+        "juisteOptie": 0,
+        "uitleg": "",
+        "variabelen": [
+          {
+            "naam": "a",
+            "van": 10,
+            "tot": 99
+          },
+          {
+            "naam": "b",
+            "van": 10,
+            "tot": 99
+          }
+        ]
+      },
+      {
+        "id": "v3",
+        "categorie": "Optellen",
+        "punten": 100,
+        "type": "getal",
+        "tekst": "Som 3: hoeveel is {{a}} + {{b}}?",
+        "antwoord": "{{a+b}}",
+        "opties": [],
+        "juisteOptie": 0,
+        "uitleg": "",
+        "variabelen": [
+          {
+            "naam": "a",
+            "van": 10,
+            "tot": 99
+          },
+          {
+            "naam": "b",
+            "van": 10,
+            "tot": 99
+          }
+        ]
+      },
+      {
+        "id": "v4",
+        "categorie": "Optellen",
+        "punten": 100,
+        "type": "getal",
+        "tekst": "Som 4: hoeveel is {{a}} + {{b}}?",
+        "antwoord": "{{a+b}}",
+        "opties": [],
+        "juisteOptie": 0,
+        "uitleg": "",
+        "variabelen": [
+          {
+            "naam": "a",
+            "van": 10,
+            "tot": 99
+          },
+          {
+            "naam": "b",
+            "van": 10,
+            "tot": 99
+          }
+        ]
+      }
+    ]
+  }
+}

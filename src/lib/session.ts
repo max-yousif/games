@@ -2,6 +2,7 @@ import { newId, nu } from './ids';
 import { randomInt as defaultRandomInt, shuffle, type RandomInt } from './random';
 import { korteNamen, naamVolgordeVan } from './students';
 import type { Beurt, Leerling, NaamVolgorde, Sessie, SpelType, Team, Vraag, Vragenset } from './types';
+import { metGetallen, zaadVan } from './variabelen';
 
 export const TEAM_KLEUREN = ['#2563eb', '#dc2626', '#16a34a', '#d97706', '#9333ea', '#0891b2'];
 const TEAM_NAMEN = ['Blauw', 'Rood', 'Groen', 'Oranje', 'Paars', 'Turkoois'];
@@ -35,14 +36,20 @@ export function nieuweSessie(opts: {
   naamVolgorde?: NaamVolgorde;
   /** Dubbele punten voor een leerling die alleen antwoordt (quizbord). */
   dubbelIndividueel?: boolean;
+  /**
+   * Spellen in eigen tempo: elke leerling krijgt eigen getallen bij een variabele vraag (de vragen
+   * blijven sjablonen). Anders krijgt de hele klas één versie, hier meteen ingevuld.
+   */
+  getallenPerLeerling?: boolean;
 }): Sessie {
+  const id = newId();
   return {
-    id: newId(),
+    id,
     spelType: opts.spelType,
     setId: opts.set.id,
     setTitel: opts.set.titel,
     klasNaam: opts.klasNaam,
-    vragen: opts.vragen,
+    vragen: opts.getallenPerLeerling ? opts.vragen : opts.vragen.map((v) => metGetallen(v, zaadVan(id, v.id))),
     teams: opts.teams,
     timer: opts.timer,
     vraagVolgorde: shuffle(opts.vragen.map((v) => v.id)),

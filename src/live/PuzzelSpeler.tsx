@@ -5,6 +5,7 @@ import { Beantwoord, foutTekst, FoutAntwoord } from './Invoer';
 import { puzzelToestand, type PuzzelPubliek } from './puzzel';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 import { VraagTekst } from '../components/VraagFiguur';
+import { metGetallen, zaadVan } from '../lib/variabelen';
 
 /** Het stukje `stuk` van de foto als achtergrond. */
 export function stukStijl(stuk: number, p: PuzzelPubliek, foto: string): CSSProperties {
@@ -187,7 +188,7 @@ export function PuzzelSpeler({
     const foutAntwoord = laatsteVraag;
     inhoud = (
       <FoutAntwoord
-        vraag={vragen[vraagIndex(spelerId, foutAntwoord.vraagNr, vragen.length)]}
+        vraag={metGetallen(vragen[vraagIndex(spelerId, foutAntwoord.vraagNr, vragen.length)], zaadVan(spelerId, foutAntwoord.vraagNr))}
         antwoord={foutAntwoord.antwoord}
         beloning={foutAntwoord.beloning}
         seconden={Math.max(0, wachtNaFout)}
@@ -196,7 +197,7 @@ export function PuzzelSpeler({
     );
   } else if (vragen.length === 0) inhoud = <Kaart>⚠️ Er zijn geen vragen gevonden voor dit spel.</Kaart>;
   else {
-    const v = vragen[vraagIndex(spelerId, volgendeNr, vragen.length)];
+    const v = metGetallen(vragen[vraagIndex(spelerId, volgendeNr, vragen.length)], zaadVan(spelerId, volgendeNr));
     inhoud = (
       <Kaart>
         {laatsteVraag?.juist && <div className="mb-2 font-semibold text-emerald-700">✓ Juist! Een nieuw stukje.</div>}
