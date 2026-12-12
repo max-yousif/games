@@ -63,8 +63,10 @@ Zonder Supabase werken ze enkel lokaal in één browser (voor ontwikkelen en tes
    standaard aan.
 
 **Na een update van de website** met wijzigingen aan `schema.sql`: voer het script opnieuw uit
-in de SQL Editor (het bewaart bestaande gegevens). Laatste wijziging: vragensets delen
-(`leerkracht_delen`). Daarvoor: leerkrachtaccounts
+in de SQL Editor (het bewaart bestaande gegevens). Laatste wijziging: de vragen van een live spel
+apart (`live_vragen`), zodat ze maar één keer naar elke laptop gaan in plaats van bij elke wijziging
+van de stand (veel minder dataverkeer). Zonder die tabel werkt alles nog zoals vroeger. Daarvoor:
+vragensets delen (`leerkracht_delen`). Daarvoor: leerkrachtaccounts
 (`leerkrachten`) en de cloudopslag (`leerkracht_items`); enkel een leerkracht kan nog live
 spellen starten. De oude kluis (`leerkracht_kluis`) wordt niet meer gebruikt en mag je wissen.
 
