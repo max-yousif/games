@@ -35,6 +35,9 @@ on:
         description: CPU-profiel van het bord in de laatste 20 s (bij de resultaten)
         type: boolean
         default: false
+      vragen:
+        description: Aantal vragen in de testset (leeg = de vaste kleine set; bv. 120 zoals een grote echte set)
+        default: ''
 
 permissions:
   contents: read
@@ -63,6 +66,7 @@ jobs:
           CHAOS: ${{ inputs.chaos }}
           ZELF: ${{ inputs.zelf && '1' || '0' }}
           PROFIEL: ${{ inputs.profiel && 'test-results/profiel-bord.json' || '' }}
+          VRAGEN: ${{ inputs.vragen }}
       - name: Samenvatting
         if: always()
         run: |

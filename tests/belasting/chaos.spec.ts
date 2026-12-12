@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 /**
  * Belastingstest met "onnozele" leerlingen, voor elk live spel. Instellingen via omgeving:
@@ -9,6 +9,7 @@ import { writeFileSync } from 'node:fs';
  *   MINUTEN     duur (standaard 1)
  *   TEMPO       gemiddelde ms tussen twee acties van een leerling (standaard 3000)
  *   CHAOS       0 = braaf, 1 = normaal onnozel (standaard), 2 = heel onnozel
+ *   VRAGEN      aantal vragen in de testset (standaard de vaste set; bv. 120 zoals een grote echte set)
  * Leerlingen klikken op alles (ook vijf keer snel na elkaar), typen onzin, herladen, gaan even
  * offline, openen een tweede tabblad en verlaten het spel om terug te komen. Gemeten wordt of
  * iemand vastzit (melding "reageert even niet" > 10 s), fouten op de pagina's, foutmeldingen,
@@ -21,6 +22,7 @@ const TEMPO = Number(process.env.TEMPO ?? 3000);
 const CHAOS = Number(process.env.CHAOS ?? 1);
 const SUPABASE = !!process.env.SUPABASE_URL;
 const ZELF = process.env.ZELF === '1';
+const VRAGEN = Number(process.env.VRAGEN || 0);
 
 /** Antwoorden die de leerlingen kennen (vragen uit de testsets). */
 function juistAntwoord(vraag: string): string | null {
@@ -53,24 +55,82 @@ interface Meting {
   dialogen: string[];
   /** Ontvangen gegevens van de server (live verbinding + opvragingen), in bytes. */
   bytes: number;
+  /** Dezelfde bytes per bron (bv. live_sessies, live_antwoorden, opvragen rest/live_sessies). */
+  perBron: Record<string, number>;
 }
 
-const nieuweMeting = (): Meting => ({ acties: 0, antwoorden: 0, spam: 0, herladen: 0, offline: 0, tabbladen: 0, verlaten: 0, bordStil: 0, vast: 0, meldingen: {}, paginafouten: [], dialogen: [], bytes: 0 });
+const nieuweMeting = (): Meting => ({ acties: 0, antwoorden: 0, spam: 0, herladen: 0, offline: 0, tabbladen: 0, verlaten: 0, bordStil: 0, vast: 0, meldingen: {}, paginafouten: [], dialogen: [], bytes: 0, perBron: {} });
 
-/** Telt wat een laptop van de server ontvangt (zonder de website zelf). */
-function telVerkeer(p: Page, teller: { bytes: number }) {
+/** Van welke bron een bericht van de live verbinding komt (welke tabel, broadcast of iets anders). */
+function bronVanBericht(tekst: string): string {
+  if (tekst.includes('postgres_changes')) {
+    for (const t of ['live_sessies', 'live_antwoorden', 'live_spelers', 'live_bijlagen']) if (tekst.includes(`"${t}"`)) return `live ${t}`;
+    return 'live andere tabel';
+  }
+  if (tekst.includes('"broadcast"')) return 'live broadcast';
+  return 'live overige (hartslag, antwoorden van de server)';
+}
+
+/** Van welke bron een opvraging komt: de tabel of functie in de URL. */
+function bronVanUrl(url: string): string {
+  const m = url.match(/\/(rest|auth)\/v1\/(rpc\/)?([a-z_]+)/);
+  return m ? `opvragen ${m[2] ? 'rpc ' : ''}${m[3]}` : 'opvragen andere';
+}
+
+/** Telt wat een laptop van de server ontvangt (zonder de website zelf), ook per bron. */
+function telVerkeer(p: Page, teller: { bytes: number; perBron: Record<string, number> }) {
+  const tel = (bron: string, n: number) => {
+    teller.bytes += n;
+    teller.perBron[bron] = (teller.perBron[bron] ?? 0) + n;
+  };
   p.on('websocket', (ws) =>
     ws.on('framereceived', (f) => {
-      teller.bytes += typeof f.payload === 'string' ? Buffer.byteLength(f.payload) : f.payload.length;
+      const tekst = typeof f.payload === 'string' ? f.payload : f.payload.toString('utf8');
+      tel(bronVanBericht(tekst), typeof f.payload === 'string' ? Buffer.byteLength(f.payload) : f.payload.length);
     }),
   );
   p.on('response', (r) => {
     if (!['fetch', 'xhr'].includes(r.request().resourceType())) return;
     void r.body().then(
-      (b) => (teller.bytes += b.length),
+      (b) => tel(bronVanUrl(r.url()), b.length),
       () => {},
     );
   });
+}
+
+/** Per bron: kB per laptop per minuut, grootste eerst. */
+function perBronPerMinuut(lijst: Record<string, number>[], laptops: number): Record<string, number> {
+  const som: Record<string, number> = {};
+  for (const l of lijst) for (const [k, v] of Object.entries(l)) som[k] = (som[k] ?? 0) + v;
+  return Object.fromEntries(
+    Object.entries(som)
+      .map(([k, v]) => [k, Math.round((v / Math.max(1, laptops) / MINUTEN / 1024) * 10) / 10] as const)
+      .sort((a, b) => b[1] - a[1]),
+  );
+}
+
+/** Een grote testset (VRAGEN vragen) met dezelfde soort sommen als de vaste testset, en realistische tekst. */
+function groteTestset(bestand: string): string {
+  const d = JSON.parse(readFileSync(`tests/e2e/fixtures/${bestand}`, 'utf8'));
+  d.set.vragen = Array.from({ length: VRAGEN }, (_, i) => {
+    const a = 1 + (i % 9);
+    const b = 2 + ((i * 7) % 8);
+    return {
+      id: `groot${i}`,
+      categorie: `Onderwerp ${1 + (i % 6)}`,
+      punten: 100 * (1 + (i % 4)),
+      type: 'open',
+      tekst: `Hoeveel is ${a}+${b}? Werk uit in je schrift en noteer enkel het resultaat.`,
+      antwoord: String(a + b),
+      opties: ['', '', '', ''],
+      juisteOptie: 0,
+      uitleg: `Tel ${a} en ${b} op.`,
+    };
+  });
+  mkdirSync('test-results', { recursive: true });
+  const pad = `test-results/belasting-set-${VRAGEN}.json`;
+  writeFileSync(pad, JSON.stringify(d));
+  return pad;
 }
 
 function bewaak(p: Page, m: Meting) {
@@ -221,7 +281,9 @@ async function zetKlaar(page: Page) {
   const select = (label: string) => page.locator(`label:text-is("${label}") + select`);
   const testset = async (bestand: string) => {
     await page.goto('#/importeren');
-    await page.locator('[data-sleepzone] input[type=file]').setInputFiles(`tests/e2e/fixtures/${bestand}`);
+    await page
+      .locator('[data-sleepzone] input[type=file]')
+      .setInputFiles(VRAGEN && bestand === 'codekraker-set.json' ? groteTestset(bestand) : `tests/e2e/fixtures/${bestand}`);
     await expect(page).toHaveURL(/#\/set\//);
     await page.waitForTimeout(500);
   };
@@ -296,7 +358,7 @@ async function meetBord(page: Page, start: number): Promise<HostMeting> {
 test(`${SPEL} met ${LEERLINGEN} leerlingen, ${MINUTEN} minuten, chaos ${CHAOS}`, async ({ page, browser }) => {
   test.setTimeout(0);
   const hostFouten: string[] = [];
-  const hostVerkeer = { bytes: 0 };
+  const hostVerkeer = { bytes: 0, perBron: {} as Record<string, number> };
   telVerkeer(page, hostVerkeer);
   page.on('pageerror', (e) => hostFouten.push(e.message.slice(0, 200)));
   await page.goto('./');
@@ -417,6 +479,9 @@ test(`${SPEL} met ${LEERLINGEN} leerlingen, ${MINUTEN} minuten, chaos ${CHAOS}`,
     verkeer_kb_per_leerling_per_minuut: Math.round(som((m) => m.bytes) / LEERLINGEN / MINUTEN / 1024),
     verkeer_kb_bord_per_minuut: Math.round(hostVerkeer.bytes / MINUTEN / 1024),
     verkeer_mb_les_25_leerlingen_50_minuten: Math.round(((som((m) => m.bytes) / LEERLINGEN) * 25 + hostVerkeer.bytes) / MINUTEN * 50 / 1024 / 1024),
+    vragen_in_set: VRAGEN || 'vaste testset',
+    verkeer_leerling_kb_per_minuut_per_bron: perBronPerMinuut(spelers.map((s) => s.m.perBron), LEERLINGEN),
+    verkeer_bord_kb_per_minuut_per_bron: perBronPerMinuut([hostVerkeer.perBron], 1),
     meldingen_bij_leerlingen: Object.fromEntries(Object.entries(meldingen).sort((a, b) => b[1] - a[1]).slice(0, 8)),
     dialogen: spelers.flatMap((s) => s.m.dialogen).slice(0, 5),
     paginafouten: [...hostFouten, ...spelers.flatMap((s) => s.m.paginafouten)].slice(0, 10),
