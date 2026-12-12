@@ -1,6 +1,6 @@
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 import { zetVerbinding } from './verbinding';
-import { isGeldigeReactie, LiveFout, type FoutCode, type LiveAntwoord, type LiveBackend, type LiveSessie, type LiveSpeler, type Reactie, type SessieInfo } from './types';
+import { isGeldigeReactie, LiveFout, type Beoordeling, type FoutCode, type LiveAntwoord, type LiveBackend, type LiveSessie, type LiveSpeler, type Reactie, type SessieInfo } from './types';
 
 
 const CODES: FoutCode[] = [
@@ -173,6 +173,8 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
   /** Territorium: het veld iets sneller (anderen zien je tekening dan vlotter), maar het is groot. */
   const VELD_MS = 2500;
   const TOUW_MS = 1500;
+  /** Per sessie: de lijsten met antwoorden die een beoordeling van dit bord meteen moeten tonen. */
+  const nagekeken = new Map<string, Set<(items: Beoordeling[]) => void>>();
   const standWacht = new Map<string, { patch: Partial<Pick<LiveSessie, 'status' | 'oplossing' | 'stand'>>; timer: number }>();
   const standLaatst = new Map<string, number>();
 
@@ -554,6 +556,7 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
       if (items.length === 0) return;
       const { error } = await (await sb()).rpc('live_beoordeel', { p_sessie: sessieId, p_items: items });
       if (error) vertaal(error);
+      for (const pas of nagekeken.get(sessieId) ?? []) pas(items);
     },
 
     async ontkoppel(spelerId) {
@@ -596,8 +599,29 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
     },
 
     volgAntwoorden(sessieId, cb) {
+      // Wat dit bord net nakeek, staat meteen in de lijst (niet pas als realtime het bevestigt):
+      // anders kijkt het bord dezelfde antwoorden opnieuw na zolang de bevestiging onderweg is, en
+      // elke herhaling maakt realtime nog trager. Nakijken zet nooit terug op "open", dus een
+      // eigen beoordeling geldt zolang de server het antwoord nog als open toont.
+      const eigen = new Map<string, Beoordeling>();
+      let laatste: LiveAntwoord[] | null = null;
+      const door = () => {
+        if (!laatste) return;
+        cb(
+          laatste.map((a) => {
+            const b = a.juist === null ? eigen.get(a.id) : undefined;
+            return b ? { ...a, juist: b.juist, punten: b.punten, beloning: b.beloning ?? null } : a;
+          }),
+        );
+      };
+      const pas = (items: Beoordeling[]) => {
+        for (const i of items) eigen.set(i.id, i);
+        door();
+      };
+      const lijst = nagekeken.get(sessieId) ?? new Set();
+      nagekeken.set(sessieId, lijst.add(pas));
       // Kan in een spel in eigen tempo duizenden rijen worden: per wijziging bijwerken, niet telkens alles.
-      return volgRijen(
+      const stop = volgRijen(
         'live_antwoorden',
         `sessie_id=eq.${sessieId}`,
         async () => {
@@ -606,8 +630,18 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
           return rijen.map(antwoordUit);
         },
         antwoordUit,
-        cb,
+        (rijen) => {
+          laatste = rijen;
+          // Door de server bevestigd: die beoordeling telt vanaf nu.
+          for (const a of rijen) if (a.juist !== null) eigen.delete(a.id);
+          door();
+        },
       );
+      return () => {
+        stop();
+        lijst.delete(pas);
+        if (!lijst.size) nagekeken.delete(sessieId);
+      };
     },
 
     async sessieInfo(code) {
