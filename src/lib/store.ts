@@ -35,7 +35,8 @@ export interface Store {
   afmelden: (wissen: boolean) => Promise<void>;
 }
 
-export function useStore(): Store {
+/** Met `gedeeld` = false (bv. op het bord tijdens een spel) worden de gedeelde sets niet opgehaald. */
+export function useStore({ gedeeld: gedeeldNodig = true }: { gedeeld?: boolean } = {}): Store {
   const [sets, setSetsState] = useState(() => metVoorbeelden(loadSets()));
   const [klassen, setKlassenState] = useState(loadKlassen);
   // Niet-bewaarde spellen die afgelopen zijn of stilliggen, meteen opruimen.
@@ -80,7 +81,16 @@ export function useStore(): Store {
     setKlassenState(l.klassen);
     setSessiesState((oud) => [...l.sessies, ...oud.filter((s) => !isBewaard(s) && !l.sessies.some((x) => x.id === s.id))]);
   }, []);
-  const bewaardeSessies = useMemo(() => sessies.filter(isBewaard), [sessies]);
+  // Tijdens een spel verandert het lopende (niet bewaarde) spel om de paar seconden: dezelfde lijst
+  // bewaarde spellen houden, anders synchroniseert de cloud telkens opnieuw voor niets.
+  const vorigeBewaard = useRef<Sessie[]>([]);
+  const bewaardeSessies = useMemo(() => {
+    const nieuw = sessies.filter(isBewaard);
+    const oud = vorigeBewaard.current;
+    if (nieuw.length === oud.length && nieuw.every((s, i) => s === oud[i])) return oud;
+    vorigeBewaard.current = nieuw;
+    return nieuw;
+  }, [sessies]);
 
   // De gegevens in deze browser horen bij één account. Meldt een ander account aan, dan begint
   // het leeg en haalt het enkel zijn eigen gegevens uit de cloud (anders zou het die van het vorige
@@ -101,7 +111,7 @@ export function useStore(): Store {
     setEigenaar(uid);
   }, [uid, eigenaar]);
   const cloud = useCloud(uid && uid === eigenaar ? uid : null, { sets, klassen, sessies: bewaardeSessies }, zetLokaal);
-  const alleGedeeld = useGedeeld(uid);
+  const alleGedeeld = useGedeeld(uid, gedeeldNodig);
   const gedeeld = useMemo(() => zonderEigen(alleGedeeld, sets), [alleGedeeld, sets]);
 
   const afmelden = useCallback(

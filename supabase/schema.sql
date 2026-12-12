@@ -264,6 +264,22 @@ create policy bijlage_maken on public.live_bijlagen for insert to authenticated
   with check (public.live_is_host(sessie_id));
 grant select, insert on public.live_bijlagen to authenticated;
 
+-- De vragen en wat het spel verder nodig heeft (niet het juiste antwoord): apart van live_sessies
+-- en niet in realtime. Ze veranderen niet tijdens het spel, dus gaan ze maar één keer naar elke
+-- laptop, en niet opnieuw bij elke wijziging van de stand (dat was het meeste dataverkeer).
+create table if not exists public.live_vragen (
+  sessie_id uuid primary key references public.live_sessies (id) on delete cascade,
+  data jsonb not null
+);
+alter table public.live_vragen enable row level security;
+drop policy if exists vragen_lezen on public.live_vragen;
+create policy vragen_lezen on public.live_vragen for select to authenticated
+  using (public.live_is_host(sessie_id) or public.live_is_speler(sessie_id));
+drop policy if exists vragen_maken on public.live_vragen;
+create policy vragen_maken on public.live_vragen for insert to authenticated
+  with check (public.live_is_host(sessie_id));
+grant select, insert on public.live_vragen to authenticated;
+
 -- Spelers en antwoorden worden enkel via de functies hieronder toegevoegd.
 
 -- ---------- Functies voor leerlingen ----------
@@ -409,7 +425,7 @@ $$;
 -- Versie van dit schema (de controle-workflow kijkt of de database bij is).
 create or replace function public.live_schema_versie()
 returns int
-language sql stable as $$ select 2 $$;
+language sql stable as $$ select 3 $$;
 grant execute on function public.live_schema_versie() to anon, authenticated;
 
 -- ---------- Functies voor de leerkracht ----------

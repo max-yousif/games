@@ -98,6 +98,18 @@ describe('supabase-schema', () => {
     expect(a[0].speler_id).toBe(b[0].speler_id);
   });
 
+  it('de vragen apart: de leerkracht zet ze klaar, enkel deelnemers lezen ze, niemand past ze aan', async () => {
+    await als(LEERKRACHT, `insert into live_vragen (sessie_id, data) values ($1, '{"vragen":[{"tekst":"Hoeveel is 2+2?"}]}')`, [sessieId]);
+    const [r] = await als<{ data: { vragen: { tekst: string }[] } }>(ANNA, 'select data from live_vragen where sessie_id = $1', [sessieId]);
+    expect(r.data.vragen[0].tekst).toBe('Hoeveel is 2+2?');
+    // Wie niet meedoet, ziet niets; een leerling kan niets toevoegen of wijzigen.
+    expect(await als(VREEMDE, 'select * from live_vragen')).toEqual([]);
+    expect(await fout(als(ANNA, `insert into live_vragen (sessie_id, data) values ($1, '{}')`, [sessieId]))).toContain('row-level security');
+    expect(await fout(als(ANNA, `update live_vragen set data = '{}' where sessie_id = $1`, [sessieId]))).not.toBe('geen fout');
+    expect((await als<{ data: { vragen: unknown[] } }>(LEERKRACHT, 'select data from live_vragen where sessie_id = $1', [sessieId]))[0].data.vragen).toHaveLength(1);
+    expect((await als<{ live_schema_versie: number }>(ANNA, 'select live_schema_versie()'))[0].live_schema_versie).toBe(3);
+  });
+
   it('laat geen antwoord toe als er geen vraag loopt', async () => {
     expect(await fout(als(ANNA, 'select live_antwoord($1, 0, $2)', [sessieId, '1']))).toContain('geen_vraag');
   });

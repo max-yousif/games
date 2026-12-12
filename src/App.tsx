@@ -74,7 +74,8 @@ function GlasMenu({ actief }: { actief: number }) {
 
 export default function App() {
   const route = useRoute();
-  const store = useStore();
+  // Op het bord (een lopend spel) zijn de gedeelde vragensets van collega's niet nodig.
+  const store = useStore({ gedeeld: route.pagina !== 'sessie' });
 
   // Leerlingen zien enkel het live-scherm, niet het menu van de leerkracht (en hoeven niet aan te melden).
   if (route.pagina === 'live')

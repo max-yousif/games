@@ -45,34 +45,43 @@ async function haal(uid: string): Promise<GedeeldeSet[]> {
   return uit;
 }
 
+// In het geheugen (niet in de browseropslag: ze horen niet bij dit account), per account.
+const cache = new Map<string, { tijd: number; sets: GedeeldeSet[] }>();
+
 /**
  * Vragensets die andere leerkrachten met deze leerkracht delen. Enkel in het geheugen: ze horen niet
- * bij dit account en worden dus niet in deze browser of in de eigen cloud bewaard.
+ * bij dit account en worden dus niet in deze browser of in de eigen cloud bewaard. Hoogstens om de
+ * 2 minuten opnieuw opgehaald (ook bij het wisselen van pagina), en niet zolang `actief` false is.
  */
-export function useGedeeld(uid: string | null): GedeeldeSet[] {
-  const [gedeeld, setGedeeld] = useState<GedeeldeSet[]>([]);
+export function useGedeeld(uid: string | null, actief = true): GedeeldeSet[] {
+  const [gedeeld, setGedeeld] = useState<GedeeldeSet[]>(() => (uid ? (cache.get(uid)?.sets ?? []) : []));
   useEffect(() => {
-    setGedeeld([]);
-    if (!uid || !cloud()) return;
-    let actief = true;
-    let laatste = 0;
+    if (!uid || !cloud()) {
+      setGedeeld([]);
+      return;
+    }
+    setGedeeld(cache.get(uid)?.sets ?? []);
+    if (!actief) return;
+    let bezig = true;
     const ophalen = () => {
-      if (Date.now() - laatste < OPNIEUW_MS) return;
-      laatste = Date.now();
+      const c = cache.get(uid);
+      if (c && Date.now() - c.tijd < OPNIEUW_MS) return;
+      cache.set(uid, { tijd: Date.now(), sets: c?.sets ?? [] });
       haal(uid).then(
-        (g) => actief && setGedeeld(g),
-        () => {
-          laatste = 0; // later opnieuw proberen
+        (sets) => {
+          cache.set(uid, { tijd: Date.now(), sets });
+          if (bezig) setGedeeld(sets);
         },
+        () => cache.set(uid, { tijd: 0, sets: c?.sets ?? [] }), // later opnieuw proberen
       );
     };
     ophalen();
     const zichtbaar = () => document.visibilityState === 'visible' && ophalen();
     document.addEventListener('visibilitychange', zichtbaar);
     return () => {
-      actief = false;
+      bezig = false;
       document.removeEventListener('visibilitychange', zichtbaar);
     };
-  }, [uid]);
+  }, [uid, actief]);
   return gedeeld;
 }

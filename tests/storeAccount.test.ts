@@ -1,16 +1,18 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Klas } from '../src/lib/types';
+import type { Klas, Sessie } from '../src/lib/types';
 
 let uid: string | null = null;
 const cloudUids: (string | null)[] = [];
+const lijstVoorCloud: unknown[] = [];
 const vergeten: string[] = [];
 vi.mock('../src/lib/account', () => ({
   useAccount: () => ({ leerkracht: uid ? { uid, naam: uid } : null, afmelden: async () => undefined }),
 }));
 vi.mock('../src/lib/useCloud', () => ({
-  useCloud: (u: string | null) => {
+  useCloud: (u: string | null, lokaal: { sessies: unknown }) => {
     cloudUids.push(u);
+    lijstVoorCloud.push(lokaal.sessies);
     return { status: 'uit', melding: null, laatsteSync: null, nu: () => undefined };
   },
   vergeetCloud: (u: string) => vergeten.push(u),
@@ -75,5 +77,24 @@ describe('wisselen van account', () => {
     expect(vergeten).toContain('juf');
     // De cloud van "juf" start pas daarna (met een lege lijst van wat gesynchroniseerd was).
     expect(cloudUids.at(-1)).toBe('juf');
+  });
+});
+
+describe('cloud tijdens een spel', () => {
+  it('een lopend (niet bewaard) spel dat verandert, laat de cloud niet opnieuw synchroniseren', () => {
+    localStorage.clear();
+    uid = 'juf';
+    const { result } = renderHook(() => useStore());
+    const spel = (beurten: number, bewaard: boolean) => ({ id: 's1', bewaard, beeindigd: null, gestart: new Date().toISOString(), beurten: Array(beurten).fill({}) }) as unknown as Sessie;
+    act(() => result.current.bewaarSessie(spel(0, false)));
+    const voor = lijstVoorCloud.at(-1);
+    act(() => result.current.bewaarSessie(spel(5, false)));
+    act(() => result.current.bewaarSessie(spel(9, false)));
+    // Dezelfde lijst (zelfde object): de cloud ziet geen wijziging.
+    expect(lijstVoorCloud.at(-1)).toBe(voor);
+    // Bewaard: dan wel.
+    act(() => result.current.bewaarSessie(spel(9, true)));
+    expect(lijstVoorCloud.at(-1)).not.toBe(voor);
+    expect(lijstVoorCloud.at(-1)).toHaveLength(1);
   });
 });

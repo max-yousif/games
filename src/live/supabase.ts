@@ -30,7 +30,12 @@ export function vertaal(error: { message?: string; code?: string } | null): neve
   throw new LiveFout('verbinding');
 }
 
-function sessieUit(r: any): LiveSessie {
+/**
+ * Een rij uit live_sessies als LiveSessie. `statisch` = de vragen en wat het spel nodig heeft (uit
+ * live_vragen, één keer opgehaald); oudere sessies hebben die nog in de kolom vragen zelf.
+ */
+function sessieUit(r: any, statisch?: unknown): LiveSessie {
+  const v: any = r.vragen ?? statisch ?? null;
   return {
     id: r.id,
     code: r.code,
@@ -43,18 +48,18 @@ function sessieUit(r: any): LiveSessie {
     aantalVragen: r.aantal_vragen,
     vraag: r.vraag,
     // Whodunit: de vragen en het raadsel samen in de kolom vragen ({ vragen, raadsel }).
-    vragen: (Array.isArray(r.vragen) ? r.vragen : r.vragen?.vragen) ?? null,
-    raadsel: Array.isArray(r.vragen) ? null : (r.vragen?.raadsel ?? null),
-    codekraker: Array.isArray(r.vragen) ? null : (r.vragen?.codekraker ?? null),
-    kwadratentoren: Array.isArray(r.vragen) ? null : (r.vragen?.kwadratentoren ?? null),
-    cluedo: Array.isArray(r.vragen) ? null : (r.vragen?.cluedo ?? null),
-    territorium: Array.isArray(r.vragen) ? null : (r.vragen?.territorium ?? null),
-    grafiekjacht: Array.isArray(r.vragen) ? null : (r.vragen?.grafiekjacht ?? null),
-    puzzel: Array.isArray(r.vragen) ? null : (r.vragen?.puzzel ?? null),
-    challenger: Array.isArray(r.vragen) ? null : (r.vragen?.challenger ?? null),
-    touwtrek: Array.isArray(r.vragen) ? null : (r.vragen?.touwtrek ?? null),
-    vierduel: Array.isArray(r.vragen) ? null : (r.vragen?.vierduel ?? null),
-    teamspel: Array.isArray(r.vragen) ? null : (r.vragen?.teamspel ?? null),
+    vragen: (Array.isArray(v) ? v : v?.vragen) ?? null,
+    raadsel: Array.isArray(v) ? null : (v?.raadsel ?? null),
+    codekraker: Array.isArray(v) ? null : (v?.codekraker ?? null),
+    kwadratentoren: Array.isArray(v) ? null : (v?.kwadratentoren ?? null),
+    cluedo: Array.isArray(v) ? null : (v?.cluedo ?? null),
+    territorium: Array.isArray(v) ? null : (v?.territorium ?? null),
+    grafiekjacht: Array.isArray(v) ? null : (v?.grafiekjacht ?? null),
+    puzzel: Array.isArray(v) ? null : (v?.puzzel ?? null),
+    challenger: Array.isArray(v) ? null : (v?.challenger ?? null),
+    touwtrek: Array.isArray(v) ? null : (v?.touwtrek ?? null),
+    vierduel: Array.isArray(v) ? null : (v?.vierduel ?? null),
+    teamspel: Array.isArray(v) ? null : (v?.teamspel ?? null),
     wachttijd: r.wachttijd ?? 0,
     vraagStart: r.vraag_start,
     timer: r.timer,
@@ -62,6 +67,9 @@ function sessieUit(r: any): LiveSessie {
     stand: r.stand ?? [],
   };
 }
+
+/** De kolommen van live_sessies die een laptop opvraagt (niet de vragen: die komen één keer uit live_vragen). */
+const SESSIE_KOLOMMEN = 'id,code,titel,modus,namen,vrije_naam,status,vraag_nr,aantal_vragen,vraag,wachttijd,vraag_start,timer,oplossing,stand';
 
 const spelerUit = (r: any): LiveSpeler => ({ id: r.id, naam: r.naam, bijnaam: r.bijnaam ?? null, verbonden: r.uid !== null });
 
@@ -158,8 +166,9 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
    * gebruikt als dat kan (`uitBericht`), anders wordt alles opnieuw opgehaald: zo gaat niet bij elke
    * wijziging alles opnieuw naar elke laptop.
    */
-  // Stand die nog doorgestuurd moet worden, per sessie (zie wijzigSessie).
-  const STAND_MS = 3000;
+  // Stand die nog doorgestuurd moet worden, per sessie (zie wijzigSessie). Elke wijziging gaat naar
+  // elke laptop: om de 5 s is vlot genoeg voor de plaats en de ranglijst, en scheelt veel verkeer.
+  const STAND_MS = 5000;
   /** Territorium: het veld iets sneller (anderen zien je tekening dan vlotter), maar het is groot. */
   const VELD_MS = 2500;
   const TOUW_MS = 1500;
@@ -426,7 +435,26 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
 
     async maakSessie(input) {
       await uid();
-      const { data, error } = await (await sb())
+      const c = await sb();
+      // Whodunit, Codekraker, detectivezaak, Territorium en Grafiekjacht: de vragen samen met wat het spel nodig heeft.
+      const statisch =
+        input.raadsel || input.codekraker || input.kwadratentoren || input.cluedo || input.territorium || input.grafiekjacht || input.puzzel || input.challenger || input.touwtrek || input.vierduel || input.teamspel
+          ? {
+              vragen: input.vragen ?? [],
+              ...(input.raadsel ? { raadsel: input.raadsel } : {}),
+              ...(input.codekraker ? { codekraker: input.codekraker } : {}),
+              ...(input.kwadratentoren ? { kwadratentoren: input.kwadratentoren } : {}),
+              ...(input.cluedo ? { cluedo: input.cluedo } : {}),
+              ...(input.territorium ? { territorium: input.territorium } : {}),
+              ...(input.grafiekjacht ? { grafiekjacht: input.grafiekjacht } : {}),
+              ...(input.puzzel ? { puzzel: input.puzzel } : {}),
+              ...(input.challenger ? { challenger: input.challenger } : {}),
+              ...(input.touwtrek ? { touwtrek: input.touwtrek } : {}),
+              ...(input.vierduel ? { vierduel: input.vierduel } : {}),
+              ...(input.teamspel ? { teamspel: input.teamspel } : {}),
+            }
+          : (input.vragen ?? null);
+      const { data, error } = await c
         .from('live_sessies')
         .insert({
           titel: input.titel,
@@ -435,30 +463,22 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
           aantal_vragen: input.aantalVragen,
           timer: input.timer,
           modus: input.modus ?? 'quiz',
-          // Whodunit, Codekraker, detectivezaak, Territorium en Grafiekjacht: de vragen samen met wat het spel nodig heeft.
-          vragen:
-            input.raadsel || input.codekraker || input.kwadratentoren || input.cluedo || input.territorium || input.grafiekjacht || input.puzzel || input.challenger || input.touwtrek || input.vierduel || input.teamspel
-              ? {
-                  vragen: input.vragen ?? [],
-                  ...(input.raadsel ? { raadsel: input.raadsel } : {}),
-                  ...(input.codekraker ? { codekraker: input.codekraker } : {}),
-                  ...(input.kwadratentoren ? { kwadratentoren: input.kwadratentoren } : {}),
-                  ...(input.cluedo ? { cluedo: input.cluedo } : {}),
-                  ...(input.territorium ? { territorium: input.territorium } : {}),
-                  ...(input.grafiekjacht ? { grafiekjacht: input.grafiekjacht } : {}),
-                  ...(input.puzzel ? { puzzel: input.puzzel } : {}),
-                  ...(input.challenger ? { challenger: input.challenger } : {}),
-                  ...(input.touwtrek ? { touwtrek: input.touwtrek } : {}),
-                  ...(input.vierduel ? { vierduel: input.vierduel } : {}),
-                  ...(input.teamspel ? { teamspel: input.teamspel } : {}),
-                }
-              : (input.vragen ?? null),
+          // De vragen staan in live_vragen (zie hieronder), niet in deze rij: die gaat bij elke wijziging naar elke laptop.
+          vragen: null,
           wachttijd: input.wachttijd ?? 0,
         })
         .select()
         .single();
       if (error) vertaal(error);
-      return sessieUit(data);
+      if (statisch !== null) {
+        const { error: e2 } = await c.from('live_vragen').insert({ sessie_id: data.id, data: statisch });
+        if (e2) {
+          // Schema nog niet bijgewerkt (geen tabel live_vragen): de vragen in de rij zelf, zoals vroeger.
+          const { error: e3 } = await c.from('live_sessies').update({ vragen: statisch }).eq('id', data.id);
+          if (e3) vertaal(e3);
+        }
+      }
+      return sessieUit(data, statisch);
     },
 
     async startVraag(sessieId, nr, vraag) {
@@ -608,14 +628,27 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
     volgSessie(sessieId, cb) {
       // De laatst bekende rij zoals de database ze gaf.
       let ruw: Record<string, unknown> | null = null;
+      // De vragen en wat het spel nodig heeft: veranderen niet, dus één keer ophalen (undefined = nog niet).
+      let statisch: unknown = undefined;
+      const haalStatisch = async (c: SupabaseClient) => {
+        const { data, error } = await c.from('live_vragen').select('data').eq('sessie_id', sessieId).maybeSingle();
+        if (!error && data) return (data as { data: unknown }).data;
+        // Oudere sessie of schema nog niet bijgewerkt: de vragen staan in de rij zelf.
+        const oud = await c.from('live_sessies').select('vragen').eq('id', sessieId).maybeSingle();
+        if (oud.error) vertaal(oud.error);
+        return (oud.data as { vragen?: unknown } | null)?.vragen ?? null;
+      };
       return volg(
         'live_sessies',
         `id=eq.${sessieId}`,
         async () => {
-          const { data, error } = await (await sb()).from('live_sessies').select('*').eq('id', sessieId).maybeSingle();
+          const c = await sb();
+          // Alles behalve de (grote) vragen: dit gebeurt ook elke minuut als vangnet.
+          const { data, error } = await c.from('live_sessies').select(SESSIE_KOLOMMEN).eq('id', sessieId).maybeSingle();
           if (error) vertaal(error);
-          ruw = data;
-          return data ? sessieUit(data) : null;
+          if (data && statisch === undefined) statisch = await haalStatisch(c);
+          ruw = data as Record<string, unknown> | null;
+          return data ? sessieUit(data, statisch) : null;
         },
         cb,
         (p) => {
@@ -626,7 +659,7 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
           const samen: Record<string, unknown> = { ...ruw };
           for (const [k, v] of Object.entries(p.new as Record<string, unknown>)) if (v !== undefined && v !== 'unchanged_toast') samen[k] = v;
           ruw = samen;
-          return sessieUit(samen);
+          return sessieUit(samen, statisch);
         },
       );
     },

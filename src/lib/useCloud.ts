@@ -10,7 +10,11 @@ interface Toestand {
   /** Tijd van de server van het recentste opgehaalde item. */
   laatstePull: string | null;
   gesync: Gesync;
+  /** Per item ("soort:id") de servertijd van de versie die hier al is: die niet opnieuw downloaden. */
+  versies?: Record<string, string>;
 }
+
+type Lijstitem = Pick<ServerItem, 'soort' | 'id' | 'verwijderd' | 'bijgewerkt'>;
 
 function lees(uid: string): Toestand {
   try {
@@ -84,18 +88,37 @@ export function useCloud(uid: string | null, lokaal: Lokaal, zet: (l: Lokaal) =>
     let bezig = false;
     let opnieuw = false;
 
+    const fout = (error: { code?: string; message: string }) =>
+      new LiveFout(error.code === '42P01' || error.code === 'PGRST205' ? 'schema_oud' : /row-level security/i.test(error.message) ? 'geen_leerkracht' : 'verbinding');
+
     async function ophalen() {
       const sb = await c!.sb();
       const vanaf = toestand.laatstePull ? new Date(new Date(toestand.laatstePull).getTime() - MARGE_MS).toISOString() : null;
-      const items: ServerItem[] = [];
+      // Eerst enkel wat er veranderde (licht), dan de inhoud van wat hier nog niet is. Zonder dat
+      // kwam door de marge het laatst gewijzigde item (bv. een groot spel) bij elke keer opnieuw mee.
+      const lijst: Lijstitem[] = [];
       for (let van = 0; ; van += PAGINA) {
-        let q = sb.from('leerkracht_items').select('soort, id, data, verwijderd, bijgewerkt').eq('eigenaar', uid!);
+        let q = sb.from('leerkracht_items').select('soort, id, verwijderd, bijgewerkt').eq('eigenaar', uid!);
         if (vanaf) q = q.gt('bijgewerkt', vanaf);
         const { data, error } = await q.order('bijgewerkt').order('soort').order('id').range(van, van + PAGINA - 1);
-        if (error) throw new LiveFout(error.code === '42P01' || error.code === 'PGRST205' ? 'schema_oud' : /row-level security/i.test(error.message) ? 'geen_leerkracht' : 'verbinding');
-        items.push(...(data as ServerItem[]));
+        if (error) throw fout(error);
+        lijst.push(...(data as Lijstitem[]));
         if (data.length < PAGINA) break;
       }
+      const versies = toestand.versies ?? {};
+      const nieuw = lijst.filter((it) => versies[`${it.soort}:${it.id}`] !== it.bijgewerkt);
+      // Gewiste items hebben geen inhoud; de rest per soort ophalen, in blokken (lengte van de URL).
+      const items: ServerItem[] = nieuw.filter((it) => it.verwijderd).map((it) => ({ ...it, data: null }));
+      const metInhoud = nieuw.filter((it) => !it.verwijderd);
+      for (const soort of new Set(metInhoud.map((it) => it.soort))) {
+        const ids = metInhoud.filter((it) => it.soort === soort).map((it) => it.id);
+        for (let i = 0; i < ids.length; i += 50) {
+          const { data, error } = await sb.from('leerkracht_items').select('soort, id, data, verwijderd, bijgewerkt').eq('eigenaar', uid!).eq('soort', soort).in('id', ids.slice(i, i + 50));
+          if (error) throw fout(error);
+          items.push(...(data as ServerItem[]));
+        }
+      }
+      items.sort((a, b) => (a.bijgewerkt < b.bijgewerkt ? -1 : a.bijgewerkt > b.bijgewerkt ? 1 : 0));
       if (!actief) return;
       // Vangnet: wat per vergissing op de server gewist werd, opnieuw opsturen in plaats van hier te wissen.
       const veilig = beschermLokaal(lokaalRef.current, items, toestand.gesync);
@@ -104,8 +127,13 @@ export function useCloud(uid: string | null, lokaal: Lokaal, zet: (l: Lokaal) =>
         lokaalRef.current = r.lokaal;
         zetRef.current(r.lokaal);
       }
-      const laatste = items.reduce<string | null>((m, it) => (!m || it.bijgewerkt > m ? it.bijgewerkt : m), toestand.laatstePull);
-      toestand = { laatstePull: laatste, gesync: r.gesync };
+      const laatste = [...lijst, ...items].reduce<string | null>((m, it) => (!m || it.bijgewerkt > m ? it.bijgewerkt : m), toestand.laatstePull);
+      const nieuweVersies = { ...versies };
+      for (const it of [...lijst, ...items]) {
+        const k = `${it.soort}:${it.id}`;
+        if (!nieuweVersies[k] || it.bijgewerkt > nieuweVersies[k]) nieuweVersies[k] = it.bijgewerkt;
+      }
+      toestand = { laatstePull: laatste, gesync: r.gesync, versies: nieuweVersies };
       bewaar(uid!, toestand);
     }
 
@@ -117,7 +145,7 @@ export function useCloud(uid: string | null, lokaal: Lokaal, zet: (l: Lokaal) =>
         // Veel tegelijk wissen is een vergissing (bv. lege lokale gegevens): niets wissen en de
         // volgende keer alles opnieuw ophalen.
         u = { ...u, wissen: [] };
-        toestand = { laatstePull: null, gesync: Object.fromEntries(Object.entries(toestand.gesync).filter(([k]) => u.bewaren.some((b) => `${b.soort}:${b.id}` === k))) };
+        toestand = { laatstePull: null, versies: {}, gesync: Object.fromEntries(Object.entries(toestand.gesync).filter(([k]) => u.bewaren.some((b) => `${b.soort}:${b.id}` === k))) };
         bewaar(uid!, toestand);
         opnieuw = true;
       }
@@ -127,12 +155,15 @@ export function useCloud(uid: string | null, lokaal: Lokaal, zet: (l: Lokaal) =>
         ...u.wissen.map((w) => ({ eigenaar: uid, soort: w.soort, id: w.id, data: null, verwijderd: true })),
       ];
       const sb = await c!.sb();
+      const versies = { ...(toestand.versies ?? {}) };
       for (let i = 0; i < rijen.length; i += 100) {
-        const { error } = await sb.from('leerkracht_items').upsert(rijen.slice(i, i + 100), { onConflict: 'eigenaar,soort,id' });
-        if (error) throw new LiveFout(/row-level security/i.test(error.message) ? 'geen_leerkracht' : error.code === '42P01' || error.code === 'PGRST205' ? 'schema_oud' : 'verbinding');
+        // De nieuwe servertijd terugvragen: zo komt wat we net opstuurden niet nog eens terug.
+        const { data, error } = await sb.from('leerkracht_items').upsert(rijen.slice(i, i + 100), { onConflict: 'eigenaar,soort,id' }).select('soort, id, bijgewerkt');
+        if (error) throw fout(error);
+        for (const it of (data ?? []) as Pick<ServerItem, 'soort' | 'id' | 'bijgewerkt'>[]) versies[`${it.soort}:${it.id}`] = it.bijgewerkt;
       }
       if (!actief) return;
-      toestand = { ...toestand, gesync: naUpload(toestand.gesync, u) };
+      toestand = { ...toestand, versies, gesync: naUpload(toestand.gesync, u) };
       bewaar(uid!, toestand);
     }
 
