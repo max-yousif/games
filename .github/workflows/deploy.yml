@@ -18,6 +18,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: read
 
 # Een nieuwe push op dezelfde branch stopt de vorige run; main en agent/voorstel hinderen elkaar
 # niet, en opnieuw publiceren zonder tests stopt nooit een run die main test.
@@ -56,15 +57,24 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Zonder tests enkel als deze versie van main ergens alle tests doorstond (bij een push).
+      - name: Al getest?
+        id: getest
+        if: ${{ inputs.enkel_bouwen }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yml/runs?head_sha=$GITHUB_SHA&status=success" --jq '[.workflow_runs[] | select(.event == "push")] | length' || echo 0)
+          if [ "$n" -gt 0 ]; then echo ja=true >> "$GITHUB_OUTPUT"; else echo "Nog niet getest: de tests draaien toch."; fi
       - run: npm run typecheck
-        if: ${{ !inputs.enkel_bouwen }}
+        if: steps.getest.outputs.ja != 'true'
       - run: npm test
-        if: ${{ !inputs.enkel_bouwen }}
+        if: steps.getest.outputs.ja != 'true'
       # Browsertests van de volledige site (quizbord, live quiz en escape room in demo-modus).
       - run: npx playwright install --with-deps chromium
-        if: ${{ !inputs.enkel_bouwen }}
+        if: steps.getest.outputs.ja != 'true'
       - run: npm run test:e2e
-        if: ${{ !inputs.enkel_bouwen }}
+        if: steps.getest.outputs.ja != 'true'
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

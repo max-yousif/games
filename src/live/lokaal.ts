@@ -63,7 +63,8 @@ function browserOpslag(): Opslag {
     async wijzig(f) {
       const d = await open();
       const nieuw = await new Promise<Stand>((ok, nok) => {
-        const tx = d.transaction('live', 'readwrite');
+        // Een demo- en testserver: niet wachten tot alles fysiek op de schijf staat.
+        const tx = d.transaction('live', 'readwrite', { durability: 'relaxed' });
         const winkel = tx.objectStore('live');
         let fout: unknown = null;
         let uit = leeg;

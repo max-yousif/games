@@ -5,6 +5,9 @@ const JUIST: Record<string, [string, string]> = { '2^5': ['32', '16'], sqrt: ['W
 
 /** Beantwoordt de vraag op het scherm, juist of fout. */
 async function antwoord(p: Page, juist: boolean) {
+  // Pas lezen als er iets te beantwoorden is: de laptop kan nog even de vorige vraag tonen.
+  const keuzes = p.getByRole('button', { name: /^(32|16|Waar|Onwaar)$/ });
+  await expect(p.getByLabel('Je antwoord').or(keuzes).first()).toBeEnabled();
   await expect(p.locator('main .katex').first()).toBeVisible();
   const vraag = (await p.locator('main').textContent()) ?? '';
   const [goed, fout] = Object.entries(JUIST).find(([deel]) => vraag.includes(deel))![1];
