@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { RichText } from '../components/RichText';
 import { AfsluitKnoppen } from '../components/AfsluitKnoppen';
 import { Button } from '../components/ui';
@@ -14,6 +15,7 @@ export function Antwoorden({
   antwoorden,
   spelers,
   stand,
+  rechts,
   bezig,
   onZetGroep,
 }: {
@@ -21,6 +23,8 @@ export function Antwoorden({
   antwoorden: LiveAntwoord[];
   spelers: LiveSpeler[];
   stand: TussenstandRij[];
+  /** In de plaats van de tussenstand (bv. de levens bij de laatste overblijver). */
+  rechts?: ReactNode;
   bezig: boolean;
   onZetGroep: (g: AntwoordGroep, juist: boolean) => void;
 }) {
@@ -83,20 +87,24 @@ export function Antwoorden({
           </div>
         )}
       </div>
-      <div>
-        <div className="mb-2 text-xl font-semibold">Tussenstand</div>
-        <ol className="space-y-1.5">
-          {stand.slice(0, 10).map((r) => (
-            <li key={r.id} className="flex items-center gap-3 rounded-xl bg-surface px-4 py-2 text-lg shadow-sm">
-              <span className="w-8 font-bold text-slate-400">{r.plaats}.</span>
-              <Beweging verschil={r.verschil} />
-              <span className="flex-1 truncate font-medium">{r.naam}</span>
-              {r.erbij > 0 && <span className="text-sm font-semibold text-emerald-600">+{r.erbij}</span>}
-              <span className="font-mono font-bold">{r.punten}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
+      {rechts ? (
+        <div>{rechts}</div>
+      ) : (
+        <div>
+          <div className="mb-2 text-xl font-semibold">Tussenstand</div>
+          <ol className="space-y-1.5">
+            {stand.slice(0, 10).map((r) => (
+              <li key={r.id} className="flex items-center gap-3 rounded-xl bg-surface px-4 py-2 text-lg shadow-sm">
+                <span className="w-8 font-bold text-slate-400">{r.plaats}.</span>
+                <Beweging verschil={r.verschil} />
+                <span className="flex-1 truncate font-medium">{r.naam}</span>
+                {r.erbij > 0 && <span className="text-sm font-semibold text-emerald-600">+{r.erbij}</span>}
+                <span className="font-mono font-bold">{r.punten}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
     </div>
   );
 }
@@ -141,7 +149,7 @@ export function TussenstandScherm({ rijen, nr, aantal }: { rijen: TussenstandRij
 }
 
 /** Eindstand: podium, alle resultaten, export en afsluiten. Werkt ook zonder server (na afsluiten). */
-export function LiveEinde({ sessie, stand, onAfsluiten, onBewaar, onVerwijder }: { sessie: Sessie; stand?: { naam: string; punten: number }[]; onAfsluiten?: () => Promise<void>; onBewaar: () => void; onVerwijder: () => void }) {
+export function LiveEinde({ sessie, stand, onAfsluiten, onBewaar, onVerwijder }: { sessie: Sessie; stand?: { naam: string; punten: number; toon?: string }[]; onAfsluiten?: () => Promise<void>; onBewaar: () => void; onVerwijder: () => void }) {
   const rijen = resultatenPerLeerling(sessie);
   const kort = korteNaamVan(sessie);
   const ranking =
@@ -161,7 +169,7 @@ export function LiveEinde({ sessie, stand, onAfsluiten, onBewaar, onVerwijder }:
               <div key={i} className="pop flex w-56 flex-col items-center" style={{ animationDelay: `${(2 - i) * 0.15}s` }}>
                 <div className="text-4xl">{['🥇', '🥈', '🥉'][i]}</div>
                 <div className="mt-1 text-center text-xl font-bold">{podium[i].naam}</div>
-                <div className="font-mono text-2xl">{podium[i].punten}</div>
+                <div className="font-mono text-2xl">{'toon' in podium[i] && podium[i].toon ? podium[i].toon : podium[i].punten}</div>
                 <div className={`mt-2 w-full rounded-t-xl bg-[var(--accent)] ${['h-32', 'h-20', 'h-12'][i]}`} />
               </div>
             ),

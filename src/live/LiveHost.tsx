@@ -12,6 +12,8 @@ import { speel, useMuziek } from '../lib/geluid';
 import { bevestig } from '../lib/bevestig';
 import { SpelersRaster, Wachtruimte } from './Wachtruimte';
 import { Antwoorden, LiveEinde, TussenstandScherm } from './LiveQuizScherm';
+import { isGedaan, overblijvers, overblijverStand } from './overblijver';
+import { LevensBord, LevensLijst, LevensUitslag } from './OverblijverBord';
 import { VraagTekst } from '../components/VraagFiguur';
 
 /** Live quiz: elke leerling beantwoordt dezelfde vraag op de eigen laptop. */
@@ -38,6 +40,11 @@ function LiveHostActief({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie: S
   const nr = server?.vraagNr ?? -1;
   const vraag = nr >= 0 ? vraagVan(nr) : null;
   const huidige = useMemo(() => antwoorden.filter((a) => a.vraagNr === nr), [antwoorden, nr]);
+  // Laatste overblijver: levens per leerling, na de vragen die al nagekeken zijn.
+  const levens = live.overblijver?.levens;
+  const afgewerkt = server?.status === 'antwoord' || server?.status === 'einde' ? nr + 1 : Math.max(0, nr);
+  const ob = useMemo(() => (levens ? overblijvers(spelers, antwoorden, afgewerkt, levens) : null), [levens, spelers, antwoorden, afgewerkt]);
+  const standVan = (ant: readonly LiveAntwoord[], tot: number) => (levens ? overblijverStand(overblijvers(spelers, ant, tot, levens)) : berekenStand(spelers, ant));
 
   // Beoordeelde antwoorden bewaren in de lokale sessie (voor Resultaten en Excel).
   const sessieRef = useRef(sessie);
@@ -74,7 +81,7 @@ function LiveHostActief({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie: S
       return i ? { ...a, juist: i.juist, punten: i.punten } : a;
     });
     setAntwoorden(bijgewerkt);
-    await be.wijzigSessie(live.sessieId, { ...extra, stand: berekenStand(spelers, bijgewerkt) });
+    await be.wijzigSessie(live.sessieId, { ...extra, stand: standVan(bijgewerkt, nr + 1) });
   }
 
   const volgende = () =>
@@ -101,7 +108,7 @@ function LiveHostActief({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie: S
     actie(() => beoordeel(groep.antwoorden.map((a) => ({ id: a.id, juist, punten: vraag ? puntenVoor(vraag, juist, a.tijdMs, sessie.timer, live.snelheidsbonus) : 0 }))));
 
   async function einde() {
-    await be.wijzigSessie(live.sessieId, { status: 'einde', stand: berekenStand(spelers, antwoorden) });
+    await be.wijzigSessie(live.sessieId, { status: 'einde', stand: standVan(antwoorden, afgewerkt) });
     onUpdate(beeindig(synchroniseer(sessie, spelers, antwoorden, sessie.vraagVolgorde)));
   }
 
@@ -140,8 +147,10 @@ function LiveHostActief({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie: S
   const [resterend, setResterend] = useState<number | null>(null);
   const startRef = useRef<{ nr: number; t: number } | null>(null);
   const autoRef = useRef(-1);
-  const verbonden = spelers.filter((s) => s.verbonden);
+  // Bij de laatste overblijver wacht het bord enkel op wie nog meedoet.
+  const verbonden = spelers.filter((s) => s.verbonden && (!ob || (ob.find((o) => o.id === s.id)?.levens ?? 1) > 0));
   const iedereen = verbonden.length > 0 && verbonden.every((s) => huidige.some((a) => a.spelerId === s.id));
+  const gedaan = !!ob && server?.status === 'antwoord' && isGedaan(ob);
   useEffect(() => {
     if (server?.status !== 'vraag') {
       setResterend(null);
@@ -201,7 +210,7 @@ function LiveHostActief({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie: S
           sessie={sessie}
           spelers={spelers}
           bezig={bezig}
-          startTekst="Start de quiz"
+          startTekst={levens ? 'Start Laatste overblijver' : 'Start de quiz'}
           onStart={volgende}
           onOntkoppel={(id) => actie(() => be.ontkoppel(id))}
           onWisBijnaam={(id) => actie(() => be.wisBijnaam(id))}
@@ -233,15 +242,19 @@ function LiveHostActief({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie: S
           {server.status === 'vraag' ? (
             <>
               <div className="text-2xl font-semibold">
-                {huidige.length} / {verbonden.length} geantwoord
+                {huidige.filter((a) => verbonden.some((s) => s.id === a.spelerId)).length} / {verbonden.length} {ob ? 'overblijvers ' : ''}geantwoord
               </div>
-              <SpelersRaster
-                sessie={sessie}
-                spelers={spelers}
-                beantwoord={new Set(huidige.map((a) => a.spelerId))}
-                onOntkoppel={(id) => actie(() => be.ontkoppel(id))}
-                onWisBijnaam={(id) => actie(() => be.wisBijnaam(id))}
-              />
+              {ob && levens ? (
+                <LevensBord rijen={ob} max={levens} beantwoord={new Set(huidige.map((a) => a.spelerId))} />
+              ) : (
+                <SpelersRaster
+                  sessie={sessie}
+                  spelers={spelers}
+                  beantwoord={new Set(huidige.map((a) => a.spelerId))}
+                  onOntkoppel={(id) => actie(() => be.ontkoppel(id))}
+                  onWisBijnaam={(id) => actie(() => be.wisBijnaam(id))}
+                />
+              )}
               <div className="mt-auto flex gap-3">
                 <Button variant="primary" className="px-8 py-3 text-lg" disabled={bezig} onClick={toonAntwoord}>
                   Toon antwoord
@@ -249,22 +262,37 @@ function LiveHostActief({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie: S
               </div>
             </>
           ) : (
-            toonStand ? (
-              <TussenstandScherm rijen={tussenstand(spelers, antwoorden, nr)} nr={nr} aantal={sessie.vraagVolgorde.length} />
-            ) : (
-              <Antwoorden vraag={vraag} antwoorden={huidige} spelers={spelers} stand={tussenstand(spelers, antwoorden, nr)} bezig={bezig} onZetGroep={zetGroep} />
-            )
+            <>
+              {ob && levens && <LevensUitslag rijen={ob} nr={nr} gedaan={gedaan} />}
+              {toonStand ? (
+                ob && levens ? (
+                  <LevensBord rijen={ob} max={levens} />
+                ) : (
+                  <TussenstandScherm rijen={tussenstand(spelers, antwoorden, nr)} nr={nr} aantal={sessie.vraagVolgorde.length} />
+                )
+              ) : (
+                <Antwoorden
+                  vraag={vraag}
+                  antwoorden={huidige}
+                  spelers={spelers}
+                  stand={tussenstand(spelers, antwoorden, nr)}
+                  rechts={ob && levens ? <LevensLijst rijen={ob} max={levens} /> : undefined}
+                  bezig={bezig}
+                  onZetGroep={zetGroep}
+                />
+              )}
+            </>
           )}
 
           {server.status === 'antwoord' && (
             <div className="mt-auto flex gap-3">
-              <Button variant="primary" className="px-8 py-3 text-lg" disabled={bezig} onClick={volgende}>
-                {nr + 1 < sessie.vraagVolgorde.length ? 'Volgende vraag ▶' : 'Eindstand 🏆'}
+              <Button variant="primary" className="px-8 py-3 text-lg" disabled={bezig} onClick={gedaan ? () => actie(einde) : volgende}>
+                {nr + 1 < sessie.vraagVolgorde.length && !gedaan ? 'Volgende vraag ▶' : 'Eindstand 🏆'}
               </Button>
               <Button className="px-6 py-3 text-lg" onClick={() => setToonStand((t) => !t)}>
                 {toonStand ? '← Terug naar het antwoord' : '📊 Tussenstand'}
               </Button>
-              {nr + 1 < sessie.vraagVolgorde.length && (
+              {nr + 1 < sessie.vraagVolgorde.length && !gedaan && (
                 <Button className="ml-auto" disabled={bezig} onClick={() => void bevestig('De quiz nu beëindigen en de eindstand tonen?', { ja: 'Beëindigen' }).then((ok) => { if (ok) void actie(einde); })}>
                   ⏹ Nu stoppen
                 </Button>
@@ -274,7 +302,15 @@ function LiveHostActief({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie: S
         </div>
       )}
 
-      {server.status === 'einde' && <LiveEinde sessie={sessie} stand={stand} onAfsluiten={afsluiten} onBewaar={onBewaar} onVerwijder={onVerwijder} />}
+      {server.status === 'einde' && (
+        <LiveEinde
+          sessie={sessie}
+          stand={levens ? stand.map((r) => ({ ...r, toon: r.levens ? '❤️'.repeat(r.levens) : `${r.juist} juist` })) : stand}
+          onAfsluiten={afsluiten}
+          onBewaar={onBewaar}
+          onVerwijder={onVerwijder}
+        />
+      )}
     </div>
   );
 }

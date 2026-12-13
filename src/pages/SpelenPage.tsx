@@ -57,7 +57,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   const [uit, setUit] = useState<Set<string>>(new Set());
   const vragen = alleVragen.filter((v) => !uit.has(v.id));
   // Live quiz met een aantal vragen: evenveel uit elke gekozen set en categorie (bij de start getrokken).
-  const liveAantal = spel === 'live' && k.aantalLive > 0 && k.aantalLive < vragen.length ? k.aantalLive : 0;
+  const liveAantal = (spel === 'live' || spel === 'overblijver') && k.aantalLive > 0 && k.aantalLive < vragen.length ? k.aantalLive : 0;
   // Enkel het quizbord kan ook vooraan op het bord (zonder laptops); bom en vier op een rij altijd op de laptops.
   const kanOpLaptops = spel !== null && BORD_SPELLEN.includes(spel);
   const opLaptops = spel === 'quizbord' ? k.opLaptops : kanOpLaptops;
@@ -146,7 +146,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
     setSpel(type);
     const n = klasId !== null ? laadInstellingen(type, klasId) : teamsVoor(type, k.aantal);
     verdeel(klas?.leerlingen, n, afwezig);
-    if (type === 'live' && k.timer === null && leesInstellingen(type, klasId ?? '').timer === undefined) zet('timer', 30);
+    if ((type === 'live' || type === 'overblijver') && k.timer === null && leesInstellingen(type, klasId ?? '').timer === undefined) zet('timer', type === 'overblijver' ? 20 : 30);
     setStap(klasGekozen ? (set || type === 'grafiekjacht' ? 4 : 3) : 2);
   }
 

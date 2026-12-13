@@ -3,7 +3,7 @@ import type { SpelType } from '../src/lib/types';
 import { BORD_SPELLEN, RAADSEL_SPELLEN, SPELLEN, spelDef } from '../src/pages/spelen';
 import { BEGIN_KEUZES, LIVE_SPELLEN, metOnthouden, teamsVoor } from '../src/pages/spelen/keuzes';
 
-const ALLE: SpelType[] = ['quizbord', 'vieropeenrij', 'bom', 'live', 'escape', 'whodunit', 'codekraker', 'cluedo', 'territorium', 'grafiekjacht', 'puzzel', 'challenger', 'touwtrek', 'kwadratentoren'];
+const ALLE: SpelType[] = ['quizbord', 'vieropeenrij', 'bom', 'live', 'overblijver', 'escape', 'whodunit', 'codekraker', 'cluedo', 'territorium', 'grafiekjacht', 'puzzel', 'challenger', 'touwtrek', 'kwadratentoren'];
 
 describe('spellen op de Spelen-pagina', () => {
   it('elk spel staat er precies één keer, met naam, tekst en uitleg', () => {

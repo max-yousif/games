@@ -9,6 +9,7 @@ import type { TeambordUitslag, TeambordVraag } from './teambord';
 import type { TouwInstellingen, TouwLive } from './touwtrek';
 import type { VierInstellingen, VierLive } from './vierduel';
 import type { TeamspelInstellingen, TeamspelLive } from './teamspel';
+import type { OverblijverInstellingen } from './overblijver';
 
 /** Vraag zoals leerlingen ze zien: zonder antwoord. */
 export interface PubliekeVraag {
@@ -68,6 +69,8 @@ export interface StandRij {
   /** Territorium: kleurnummer en huidige reeks juiste antwoorden. */
   kleur?: number;
   reeks?: number;
+  /** Laatste overblijver: levens die nog over zijn (0 = uitgeschakeld). */
+  levens?: number;
   /** Challenger: rol en harten (van de challenger). */
   rol?: 'klas' | 'zone' | 'challenger';
   harten?: number;
@@ -121,6 +124,8 @@ export interface LiveSessie {
   puzzel?: PuzzelPubliek | null;
   /** Challenger (quiz-modus): de instellingen. */
   challenger?: ChallengerInstellingen | null;
+  /** Laatste overblijver: levens bij de start. */
+  overblijver?: OverblijverInstellingen | null;
   /** Touwtrekken (escape-modus): de instellingen. */
   touwtrek?: TouwInstellingen | null;
   /** Vier op een rij in duels (escape-modus): de instellingen. */
@@ -277,6 +282,7 @@ export interface LiveBackend {
     grafiekjacht?: GrafiekjachtPubliek;
     puzzel?: PuzzelPubliek;
     challenger?: ChallengerInstellingen;
+    overblijver?: OverblijverInstellingen;
     touwtrek?: TouwInstellingen;
     vierduel?: VierInstellingen;
     teamspel?: TeamspelInstellingen;

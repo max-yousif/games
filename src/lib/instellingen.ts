@@ -36,6 +36,7 @@ export type SpelInstellingen = Partial<{
   aantalSloten: number;
   aantalLive: number;
   strafTijd: number;
+  levens: number;
 }>;
 
 export const INSTELLINGEN = 'games.v1.instellingen';
@@ -72,6 +73,7 @@ const SOORT: Record<keyof SpelInstellingen, (x: unknown) => boolean> = {
   aantalSloten: getal,
   aantalLive: getal,
   strafTijd: getal,
+  levens: getal,
 };
 
 /** Enkel gekende velden met het juiste soort waarde (de opslag kan oud of beschadigd zijn). */

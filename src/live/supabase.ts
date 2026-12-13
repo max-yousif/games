@@ -61,6 +61,7 @@ function sessieUit(r: any, statisch?: unknown): LiveSessie {
     grafiekjacht: Array.isArray(v) ? null : (v?.grafiekjacht ?? null),
     puzzel: Array.isArray(v) ? null : (v?.puzzel ?? null),
     challenger: Array.isArray(v) ? null : (v?.challenger ?? null),
+    overblijver: Array.isArray(v) ? null : (v?.overblijver ?? null),
     touwtrek: Array.isArray(v) ? null : (v?.touwtrek ?? null),
     vierduel: Array.isArray(v) ? null : (v?.vierduel ?? null),
     teamspel: Array.isArray(v) ? null : (v?.teamspel ?? null),
@@ -468,7 +469,7 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
       const c = await sb();
       // Whodunit, Codekraker, detectivezaak, Territorium en Grafiekjacht: de vragen samen met wat het spel nodig heeft.
       const spel =
-        input.raadsel || input.codekraker || input.kwadratentoren || input.cluedo || input.territorium || input.grafiekjacht || input.puzzel || input.challenger || input.touwtrek || input.vierduel || input.teamspel;
+        input.raadsel || input.codekraker || input.kwadratentoren || input.cluedo || input.territorium || input.grafiekjacht || input.puzzel || input.challenger || input.overblijver || input.touwtrek || input.vierduel || input.teamspel;
       // Een quiz met afbeeldingen: enkel de afbeeldingen (de vragen zelf gaan één per één naar de laptops).
       const statisch =
         spel || input.afbeeldingen?.some(Boolean)
@@ -483,6 +484,7 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
               ...(input.grafiekjacht ? { grafiekjacht: input.grafiekjacht } : {}),
               ...(input.puzzel ? { puzzel: input.puzzel } : {}),
               ...(input.challenger ? { challenger: input.challenger } : {}),
+              ...(input.overblijver ? { overblijver: input.overblijver } : {}),
               ...(input.touwtrek ? { touwtrek: input.touwtrek } : {}),
               ...(input.vierduel ? { vierduel: input.vierduel } : {}),
               ...(input.teamspel ? { teamspel: input.teamspel } : {}),

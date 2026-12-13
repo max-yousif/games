@@ -12,23 +12,9 @@ import type { Sessie } from '../lib/types';
 import { jaarVanKlas, klasJaar } from './KlassenPage';
 import { bevestig } from '../lib/bevestig';
 import { leesbareTekst } from '../lib/variabelen';
+import { SPEL_INFO } from '../lib/spellen';
 
-const SPEL_ICONEN: Record<Sessie['spelType'], string> = {
-  quizbord: '🟦',
-  vieropeenrij: '🔴',
-  bom: '💣',
-  live: '💻',
-  escape: '🗝️',
-  whodunit: '🕵️',
-  codekraker: '🔐',
-  kwadratentoren: '🟧',
-  cluedo: '🔎',
-  territorium: '🖌️',
-  grafiekjacht: '🎯',
-  puzzel: '🧩',
-  challenger: '⚔️',
-  touwtrek: '🪢',
-};
+const SPEL_ICONEN = Object.fromEntries(Object.entries(SPEL_INFO).map(([t, i]) => [t, i.icoon])) as Record<Sessie['spelType'], string>;
 
 /** Kerncijfers van één spel voor de lijst. */
 function samenvatting(s: Sessie) {

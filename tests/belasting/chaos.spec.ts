@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 /**
  * Belastingstest met "onnozele" leerlingen, voor elk live spel. Instellingen via omgeving:
- *   SPEL        codekraker | escape | detectivezaak | territorium | puzzel | grafiekjacht | whodunit | quiz | challenger | touwtrek | vierduel | kwadratentoren
+ *   SPEL        codekraker | escape | detectivezaak | territorium | puzzel | grafiekjacht | whodunit | quiz | overblijver | challenger | touwtrek | vierduel | kwadratentoren
  *   ZELF        1 = de leerlingen kiezen zelf hun team (touwtrek, vierduel), na 20 s vult het bord de rest aan
  *   LEERLINGEN  aantal leerlingen (standaard 5)
  *   MINUTEN     duur (standaard 1)
@@ -322,6 +322,7 @@ async function zetKlaar(page: Page) {
     grafiekjacht: 'Grafiekjacht',
     whodunit: 'Whodunit',
     quiz: 'Live quiz',
+    overblijver: 'Laatste overblijver',
     challenger: 'Challenger',
     touwtrek: 'Touwtrekken',
     vierduel: 'Vier op een rij',
@@ -332,14 +333,14 @@ async function zetKlaar(page: Page) {
   if (SPEL === 'escape') await testset('escape-set.json');
   else if (SPEL === 'whodunit') await testset('whodunit-set.json');
   // Quiz en challenger: alle soorten vragen (meerkeuze, open, invullen, koppelen ...).
-  else if (SPEL === 'quiz' || SPEL === 'challenger') await testset('quiz-set.json');
+  else if (SPEL === 'quiz' || SPEL === 'overblijver' || SPEL === 'challenger') await testset('quiz-set.json');
   else if (['codekraker', 'detectivezaak', 'territorium', 'puzzel', 'touwtrek', 'vierduel', 'kwadratentoren'].includes(SPEL)) await testset('codekraker-set.json');
   await page.goto('#/spelen');
   await page.getByRole('button', { name: naam[SPEL], exact: true }).click();
   await zonderKlas();
   if (SPEL === 'escape') await kiesSet('Ontsnap uit het wiskundelokaal (test)');
   else if (SPEL === 'whodunit') await kiesSet('Whodunit: de nacht van de 50 dagen (test) (5e–6e jaar)');
-  else if (SPEL === 'quiz' || SPEL === 'challenger') await kiesSet('Algebra: merkwaardige producten en ontbinden (test) (3e jaar (5 u))');
+  else if (SPEL === 'quiz' || SPEL === 'overblijver' || SPEL === 'challenger') await kiesSet('Algebra: merkwaardige producten en ontbinden (test) (3e jaar (5 u))');
   else if (SPEL !== 'grafiekjacht') await kiesSet('Codekraker test (test)');
   if (await select('Totale tijd').count()) await select('Totale tijd').selectOption('');
   if (await select('Wachten na fout antwoord').count()) await select('Wachten na fout antwoord').selectOption('0');
@@ -349,6 +350,8 @@ async function zetKlaar(page: Page) {
   }
   if (SPEL === 'grafiekjacht') await page.getByLabel('Aantal grafieken').selectOption('15');
   if (SPEL === 'quiz') await select('Timer per vraag').selectOption('30');
+  // Laatste overblijver: veel levens, zodat het spel de hele test duurt (de leerlingen antwoorden willekeurig).
+  if (SPEL === 'overblijver') await page.getByLabel('Levens').selectOption('5');
   if (SPEL === 'challenger') await page.getByLabel('Tijd voor de klas').selectOption('15');
   if (SPEL === 'touwtrek') await page.getByLabel('Tijd per ronde').selectOption('120');
   if (SPEL === 'vierduel') {
@@ -426,7 +429,7 @@ test(`${SPEL} met ${LEERLINGEN} leerlingen, ${MINUTEN} minuten, chaos ${CHAOS}`,
     while (Date.now() < einde) {
       await page.waitForTimeout(30_000);
       // Live quiz: de leerkracht toont het antwoord en gaat verder.
-      if (SPEL === 'quiz') await page.getByRole('button', { name: /Toon antwoord|Volgende vraag/ }).first().click({ timeout: 2000 }).catch(() => {});
+      if (SPEL === 'quiz' || SPEL === 'overblijver') await page.getByRole('button', { name: /Toon antwoord|Volgende vraag/ }).first().click({ timeout: 2000 }).catch(() => {});
       bord.push(await meetBord(page, start).catch(() => ({ t: -1, beeldMs: -1, geheugenMb: -1, meldingen: -1 })));
     }
   })();

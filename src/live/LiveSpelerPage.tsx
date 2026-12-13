@@ -23,6 +23,7 @@ import { isWegActie, volgendeActieNr } from './codekraker';
 import { VerbindingsBolletje } from './VerbindingsBolletje';
 import { bevestig } from '../lib/bevestig';
 import { VraagTekst } from '../components/VraagFiguur';
+import { Hartjes } from './OverblijverBord';
 
 const BEWAARD = 'klasspelen.live-deelname';
 
@@ -376,14 +377,20 @@ function Spel({ be, deelname, onWeg }: { be: LiveBackend; deelname: Deelname; on
           <div className="text-6xl">{plaats === 1 ? '🏆' : plaats !== null && plaats <= 3 ? '🎉' : '👏'}</div>
           <h1 className="mt-3 text-3xl font-bold">{plaats ? `Je eindigde op plaats ${plaats}!` : 'Einde!'}</h1>
           <p className="mt-2 text-2xl">
-            <span className="font-mono font-bold">{totaal}</span> punten · {antwoorden.filter((a) => a.juist).length} juist
+            {sessie.overblijver ? (
+              <>{antwoorden.filter((a) => a.juist).length} juist</>
+            ) : (
+              <>
+                <span className="font-mono font-bold">{totaal}</span> punten · {antwoorden.filter((a) => a.juist).length} juist
+              </>
+            )}
           </p>
           <ol className="mx-auto mt-6 max-w-sm space-y-1 text-left">
             {sessie.stand.slice(0, 3).map((r, i) => (
               <li key={r.id ?? r.naam} className="flex gap-3 rounded-lg bg-slate-50 px-4 py-2 text-lg">
                 <span>{['🥇', '🥈', '🥉'][i]}</span>
                 <span className="flex-1 font-medium">{r.naam}</span>
-                <span className="font-mono">{r.punten}</span>
+                <span className="font-mono">{sessie.overblijver ? (r.levens ? '❤️'.repeat(r.levens) : '💀') : r.punten}</span>
               </li>
             ))}
           </ol>
@@ -395,6 +402,9 @@ function Spel({ be, deelname, onWeg }: { be: LiveBackend; deelname: Deelname; on
 
   const v = sessie.vraag;
   if (!v) return <p className="text-center text-xl text-slate-500">Even wachten…</p>;
+  // Laatste overblijver: de eigen levens (volgens de stand van het bord).
+  const ob = sessie.overblijver;
+  const mijnLevens = ob ? (sessie.stand.find((r) => r.id === ik?.id)?.levens ?? ob.levens) : null;
 
   return (
     <div className="space-y-5">
@@ -403,9 +413,20 @@ function Spel({ be, deelname, onWeg }: { be: LiveBackend; deelname: Deelname; on
           Vraag {sessie.vraagNr + 1} / {sessie.aantalVragen}
         </span>
         {v.categorie && <span>{v.categorie}</span>}
-        <span className="ml-auto font-mono">{totaal} punten</span>
+        {ob && mijnLevens !== null ? (
+          <span className="ml-auto">
+            <Hartjes levens={mijnLevens} max={ob.levens} />
+          </span>
+        ) : (
+          <span className="ml-auto font-mono">{totaal} punten</span>
+        )}
         {sessie.status === 'vraag' && sessie.timer && !mijn && <Aftellen key={sessie.vraagNr} seconden={sessie.timer} />}
       </div>
+      {mijnLevens === 0 && (
+        <div className="rounded-xl bg-slate-200 px-4 py-3 text-center text-lg text-slate-700" data-uitgeschakeld>
+          💀 Je bent uitgeschakeld. Je kan nog oefenen, maar het telt niet meer.
+        </div>
+      )}
       <div className="rounded-2xl bg-surface p-6 shadow-sm">
         <VraagTekst vraag={v} afbeeldingen={sessie.afbeeldingen} className="text-2xl leading-snug font-medium" />
       </div>
@@ -429,7 +450,7 @@ function Spel({ be, deelname, onWeg }: { be: LiveBackend; deelname: Deelname; on
       {sessie.status === 'antwoord' && (
         <div className={`rounded-2xl p-6 text-center text-white shadow-sm ${mijn?.juist ? 'bg-emerald-600' : 'bg-red-600'}`}>
           <div className="text-5xl">{mijn ? (mijn.juist ? '✓' : '✗') : '⏰'}</div>
-          <div className="mt-2 text-3xl font-bold">{mijn ? (mijn.juist ? `Juist! +${mijn.punten}` : 'Helaas, fout') : 'Geen antwoord gegeven'}</div>
+          <div className="mt-2 text-3xl font-bold">{mijn ? (mijn.juist ? (sessie.overblijver ? 'Juist!' : `Juist! +${mijn.punten}`) : 'Helaas, fout') : 'Geen antwoord gegeven'}</div>
           {mijn && (
             <div className="mt-1 text-lg opacity-90">
               Jouw antwoord: <AntwoordTekst vraag={v} antwoord={mijn.antwoord} />

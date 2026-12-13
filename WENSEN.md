@@ -7,6 +7,12 @@ wens eerst; staat er niets, dan kiest hij zelf een verbetering of een nieuw spel
 
 ## Gedaan
 
+- Nieuw spel Laatste overblijver (live quiz met levens; uitgeschakeld mag nog oefenen).
+- Opruimen: linter (oxlint) in de controles, spellenregister (`src/lib/spellen.ts`), gedeelde
+  nakijklus voor de bordschermen (`src/live/useNakijken.ts`).
+- Variabele vragen: {{a}}, {{2a+1}} … met eigen getallen per leerling (in eigen tempo) of per klas.
+- Afbeelding of grafiek bij een vraag (in alle spellen).
+- Betrouwbaar publiceren, beveiliging (teamkanaal, meldingen, limieten) en minder dataverkeer.
 - Onderhoud: Spelen-pagina per spel opgesplitst (`src/pages/spelen/`), wachtruimte en live quiz
   apart van `LiveHost.tsx`; zelfde gedrag.
 - Kleurenblind: vier op een rij met teamsymbolen in de schijven en bij de teamnamen; Territorium met

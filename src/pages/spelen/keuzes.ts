@@ -46,6 +46,8 @@ export interface Keuzes {
   /** Escape room: aantal sloten (0 = alle vragen). */
   aantalSloten: number;
   strafTijd: number;
+  /** Laatste overblijver: levens per leerling. */
+  levens: number;
 }
 
 export const BEGIN_KEUZES: Keuzes = {
@@ -79,6 +81,7 @@ export const BEGIN_KEUZES: Keuzes = {
   wachttijd: 15,
   aantalSloten: 0,
   strafTijd: 60,
+  levens: 3,
 };
 
 export const ESCAPE_MINUTEN = [null, 10, 15, 20, 30, 40, 45, 60];
@@ -96,6 +99,7 @@ export const KLAS_TIJDEN = [15, 20, 30, 45, 60, 90];
 
 export { EIGEN_TEMPO, KAN_IN_TEAMS, LIVE_SPELLEN } from '../../lib/spellen';
 import { LIVE_SPELLEN } from '../../lib/spellen';
+import { LEVENS_KEUZES } from '../../live/overblijver';
 
 /** Een onthouden waarde enkel overnemen als ze nog een van de keuzes is. */
 function neem<T>(waarde: T | undefined, keuzes: readonly T[]): waarde is T {
@@ -137,6 +141,7 @@ export function metOnthouden(k: Keuzes, type: SpelType, i: SpelInstellingen): Ke
   if (i.aantalSloten !== undefined) n.aantalSloten = i.aantalSloten;
   if (neem(i.aantalLive, [0, ...LIVE_AANTALLEN])) n.aantalLive = i.aantalLive;
   if (neem(i.strafTijd, STRAFTIJDEN)) n.strafTijd = i.strafTijd;
+  if (neem(i.levens, LEVENS_KEUZES)) n.levens = i.levens;
   return n;
 }
 

@@ -171,7 +171,7 @@ export interface CluedoOplossing {
   wapen: string;
 }
 
-export type SpelType = 'quizbord' | 'vieropeenrij' | 'bom' | 'live' | 'escape' | 'whodunit' | 'codekraker' | 'cluedo' | 'territorium' | 'grafiekjacht' | 'puzzel' | 'challenger' | 'touwtrek' | 'kwadratentoren';
+export type SpelType = 'quizbord' | 'vieropeenrij' | 'bom' | 'live' | 'overblijver' | 'escape' | 'whodunit' | 'codekraker' | 'cluedo' | 'territorium' | 'grafiekjacht' | 'puzzel' | 'challenger' | 'touwtrek' | 'kwadratentoren';
 
 export interface Team {
   naam: string;
@@ -202,6 +202,8 @@ export interface LiveInfo {
   snelheidsbonus: boolean;
   /** true wanneer de server-gegevens gewist zijn (na "Afsluiten"). */
   afgesloten: boolean;
+  /** Laatste overblijver: levens per leerling bij de start. */
+  overblijver?: { levens: number };
   /** Escape room: de geheime code (enkel bij de leerkracht). */
   escapeCode?: string;
   /** Teams: de geheime sleutel waarmee het bord de gedeelde voortgang ondertekent (blijft op deze laptop). */
