@@ -17,6 +17,7 @@ import { Touw } from './Touw';
 import { aantalTouwTeams, DREMPEL, KEUZE_NR, positie, rustIn, schema, teamStand, touwBeoordelingen, TOUW_TEAMS, winnaarVan, type RondeUitslag, type TeamStand, type TouwLive } from './touwtrek';
 import { maxPerTeam, verwerkKeuzes, vulAan } from './teamkeuze';
 import { LiveFout, type Beoordeling, type LiveAntwoord, type LiveSessie, type LiveSpeler, type StandRij } from './types';
+import { useNakijken } from './useNakijken';
 
 type Props = { sessie: Sessie; onUpdate: (s: Sessie) => void; onBewaar: () => void; onVerwijder: () => void };
 type Toestand = NonNullable<NonNullable<Sessie['live']>['touwtrek']>;
@@ -104,10 +105,8 @@ function TouwtrekActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   const posities = duels.map((d) => positie(d, t.ronde, bekend));
 
   // Nakijken: elk antwoord meteen; enkel tijdens een ronde trekt het aan het touw.
-  const nakijken = useRef(false);
-  const [beurt, setBeurt] = useState(0);
-  useEffect(() => {
-    if (server?.status !== 'bezig' || nakijken.current) return;
+  useNakijken(() => {
+    if (server?.status !== 'bezig') return [];
     // Teamkeuze: in volgorde van binnenkomen; een vol team wordt geweigerd (de leerling kiest opnieuw).
     const keuzes = bekend.filter((a) => a.vraagNr === KEUZE_NR && a.juist === null).sort((a, b) => a.tijdMs - b.tijdMs);
     let keuzeItems: Beoordeling[] = [];
@@ -117,23 +116,8 @@ function TouwtrekActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
       if (Object.keys(teamVan).length !== Object.keys(t.teamVan).length) bewaar({ teamVan });
     }
     const items = [...keuzeItems, ...touwBeoordelingen({ vragen, antwoorden: bekend, teamVan: t.teamVan, grootte: verbondenIn, ronde: t.fase === 'spel' ? t.ronde : null, duels })];
-    if (!items.length) return;
-    nakijken.current = true;
-    void (async () => {
-      try {
-        await be.beoordeel(live.sessieId, items);
-        for (const i of items) beslist.current.set(i.id, i);
-        setFout(null);
-      } catch (e) {
-        setFout(e instanceof LiveFout ? e.message : 'Nakijken mislukt; nieuwe poging binnen enkele seconden.');
-        await new Promise((r) => window.setTimeout(r, 3000));
-      } finally {
-        nakijken.current = false;
-        setBeurt((x) => x + 1);
-      }
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bekend, server?.status, t.fase, t.ronde, beurt]);
+    return items;
+  }, [bekend, server?.status, t.fase, t.ronde], { be, sessieId: live.sessieId, setFout, beslist });
 
   // Klok en einde van de ronde: tijd om, of alle duels beslist.
   const [nu, setNu] = useState(() => Date.now());

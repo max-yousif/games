@@ -3,7 +3,7 @@ import { CluedoThemaEditor } from '../../components/CluedoThemaEditor';
 import { Button } from '../../components/ui';
 import type { CluedoThema, Vragenset } from '../../lib/types';
 import { moderniseer, STANDAARD_THEMA, themaProblemen } from '../../live/cluedo';
-import { Straftijd, TeamGrootte, TotaleTijd, type InstellingenProps, type SpelDef } from './gedeeld';
+import { Straftijd, TeamGrootte, TotaleTijd, type InstellingenProps, type SpelBron } from './gedeeld';
 
 /** Het thema voor dit spel (start van het thema van de vragenset, of het standaardthema). */
 export function useCluedoKeuze(beginSet: Vragenset | undefined) {
@@ -41,10 +41,8 @@ function CluedoThemaKeuze({ ctx }: InstellingenProps) {
   );
 }
 
-export const CLUEDO: SpelDef = {
+export const CLUEDO: SpelBron = {
   type: 'cluedo',
-  icoon: '🔎',
-  naam: 'Murder Mystery',
   tekst: 'Wie, waar en waarmee? Streep kaarten weg.',
   uitleg:
     'De laptop van de leerkracht trekt in het geheim een dader, een plaats en een wapen. Leerlingen beantwoorden vragen in eigen tempo; elk juist antwoord streept een kaart weg die niet de oplossing is. Wie denkt het te weten, beschuldigt: juist = opgelost, fout = straftijd. Wie het snelst oplost, wint. Volledig scherm; wie langer dan 5 s het spel verlaat, hoort een alarm en moet 30 s wachten.',

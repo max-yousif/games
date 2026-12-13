@@ -24,6 +24,7 @@ import { KiesVragenset, useSetFilters } from './spelen/KiesVragenset';
 import { Teams } from './spelen/Teams';
 import { startLive, startOpBord, startOpLaptops, type Start } from './spelen/starten';
 import { bewaarVraagKeuze, leesVraagKeuze } from './spelen/vraagkeuze';
+import { BORD_SPELLEN } from '../lib/spellen';
 
 type Stap = 1 | 2 | 3 | 4;
 
@@ -58,7 +59,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   // Live quiz met een aantal vragen: evenveel uit elke gekozen set en categorie (bij de start getrokken).
   const liveAantal = spel === 'live' && k.aantalLive > 0 && k.aantalLive < vragen.length ? k.aantalLive : 0;
   // Enkel het quizbord kan ook vooraan op het bord (zonder laptops); bom en vier op een rij altijd op de laptops.
-  const kanOpLaptops = spel === 'quizbord' || spel === 'vieropeenrij' || spel === 'bom';
+  const kanOpLaptops = spel !== null && BORD_SPELLEN.includes(spel);
   const opLaptops = spel === 'quizbord' ? k.opLaptops : kanOpLaptops;
   const vierDuels = spel === 'vieropeenrij' && k.vierGroep > 0;
   const isLive = spel !== null && LIVE_SPELLEN.includes(spel);

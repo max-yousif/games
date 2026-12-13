@@ -14,6 +14,7 @@ import { maakTouwTeams, Stand, TeamNaam, TouwtrekEinde } from './TouwtrekHost';
 import { LiveFout, type Beoordeling, type LiveAntwoord, type LiveSessie, type LiveSpeler, type StandRij } from './types';
 import { VierBord } from './VierBord';
 import { bordLive, leesVierBeloning, nieuweBorden, vierStap, vierUitslag, VRAAG_SEC, ZET_SEC, type Bord, type VierLive } from './vierduel';
+import { useNakijken } from './useNakijken';
 
 type Props = { sessie: Sessie; onUpdate: (s: Sessie) => void; onBewaar: () => void; onVerwijder: () => void };
 type Toestand = NonNullable<NonNullable<Sessie['live']>['vierduel']>;
@@ -95,9 +96,10 @@ function VierDuelActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   }, []);
 
   // Nakijken en de borden verder zetten (ook na de tijd van een stap).
-  const nakijken = useRef(false);
-  useEffect(() => {
-    if (server?.status !== 'bezig' || nakijken.current) return;
+  // Wat een ronde nakijken met de borden doet, bewaard tot na het nakijken.
+  const naNakijken = useRef<(() => void) | null>(null);
+  useNakijken(() => {
+    if (server?.status !== 'bezig') return [];
     const tt = huidigeToestand();
     const keuzes = bekend.filter((a) => a.vraagNr === KEUZE_NR && a.juist === null).sort((a, b) => a.tijdMs - b.tijdMs);
     let keuzeItems: Beoordeling[] = [];
@@ -114,25 +116,11 @@ function VierDuelActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
     const veranderd = stap.nr !== tt.nr || JSON.stringify(stap.borden) !== JSON.stringify(tt.borden);
     if (!items.length) {
       if (veranderd) bewaar({ borden: stap.borden, nr: stap.nr });
-      return;
+      return [];
     }
-    nakijken.current = true;
-    void (async () => {
-      try {
-        await be.beoordeel(live.sessieId, items);
-        for (const i of items) beslist.current.set(i.id, i);
-        if (veranderd) bewaar({ borden: stap.borden, nr: stap.nr });
-        setFout(null);
-      } catch (e) {
-        setFout(e instanceof LiveFout ? e.message : 'Nakijken mislukt; nieuwe poging binnen enkele seconden.');
-        await new Promise((r) => window.setTimeout(r, 3000));
-      } finally {
-        nakijken.current = false;
-        setNu(Date.now());
-      }
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bekend, server?.status, t.fase, t.ronde, nu]);
+    naNakijken.current = veranderd ? () => bewaar({ borden: stap.borden, nr: stap.nr }) : null;
+    return items;
+  }, [bekend, server?.status, t.fase, t.ronde, nu], { be, sessieId: live.sessieId, setFout, beslist, daarna: () => naNakijken.current?.() });
 
   // Geluid: een schijf valt, een bord is gewonnen.
   const aantalZetten = t.borden.reduce((n, b) => n + b.zetten.length, 0);

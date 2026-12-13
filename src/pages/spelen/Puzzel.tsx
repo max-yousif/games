@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CoverFout, maakPuzzelFoto } from '../../lib/cover';
 import { STUKJES } from '../../live/puzzel';
-import { Keuze, TotaleTijd, Wachttijd, type InstellingenProps, type SpelDef } from './gedeeld';
+import { Keuze, TotaleTijd, Wachttijd, type InstellingenProps, type SpelBron } from './gedeeld';
 
 /** De foto van de puzzel staat bij de (eerste) vragenset. */
 function PuzzelFoto({ ctx }: InstellingenProps) {
@@ -42,10 +42,8 @@ function PuzzelFoto({ ctx }: InstellingenProps) {
   );
 }
 
-export const PUZZEL: SpelDef = {
+export const PUZZEL: SpelBron = {
   type: 'puzzel',
-  icoon: '🧩',
-  naam: 'Puzzel',
   tekst: 'Elk juist antwoord geeft een puzzelstukje.',
   uitleg: 'Elk juist antwoord geeft een stukje van de foto; de leerling sleept het naar de juiste plaats. Wie de puzzel als eerste af heeft, wint. De foto blijft bij de vragenset.',
   Keuzes: (p: InstellingenProps) => (

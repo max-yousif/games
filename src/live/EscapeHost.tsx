@@ -16,6 +16,7 @@ import { useTeamspel } from './TeamspelHost';
 import { teamId, voorLeden } from './teamspel';
 import { speel, useMuziek } from '../lib/geluid';
 import { bevestig } from '../lib/bevestig';
+import { metBeoordelingen, useNakijken } from './useNakijken';
 
 /** Escape room en whodunit: elke leerling werkt in eigen tempo; de leerkracht volgt de voortgang. */
 /** Antwoorden per vraag in plaats van per slot (elke leerling heeft de vragen in een andere volgorde). */
@@ -69,33 +70,19 @@ function EscapeHostActief({ sessie, onUpdate: onUpdateProp, onBewaar, onVerwijde
   const alsBeurten = (lijst: readonly LiveAntwoord[], st: readonly EscapeStaat[]) => (whodunit ? perVraag(lijst, vragen) : escapeAlsAntwoorden(vragen, st));
 
   // Nieuwe pogingen meteen nakijken (de leerling wacht op het resultaat).
-  const nakijken = useRef(false);
-  // Na elke ronde opnieuw kijken: pogingen die binnenkwamen tijdens het nakijken.
-  const [ronde, setRonde] = useState(0);
-  useEffect(() => {
-    if (!server) return;
-    const items = whodunit && sessie.raadsel ? whodunitBeoordelingen(vragen, sessie.raadsel, antwoorden, wachttijd) : escapeActieBeoordelingen(vragen, code, wachttijd, antwoorden);
-    if (items.length === 0 || nakijken.current) return;
-    nakijken.current = true;
-    void (async () => {
-      try {
-        await be.beoordeel(live.sessieId, items);
-        const bijgewerkt = antwoorden.map((a) => {
-          const i = items.find((x) => x.id === a.id);
-          return i ? { ...a, juist: i.juist, punten: i.punten, beloning: i.beloning ?? null } : a;
-        });
-        await be.wijzigSessie(live.sessieId, { stand: whodunit ? escapeStand(escapeVoortgang(spelers, bijgewerkt)) : escapeStaatStand(escapeStaat(vragen, spelers, bijgewerkt, wachttijd)) });
-        setFout(null);
-      } catch (e) {
-        setFout(e instanceof LiveFout ? e.message : 'Nakijken mislukt; nieuwe poging binnen enkele seconden.');
-        await new Promise((r) => window.setTimeout(r, 3000));
-      } finally {
-        nakijken.current = false;
-        setRonde((r) => r + 1);
-      }
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [antwoorden, vragen, code, be, live.sessieId, spelers, ronde, whodunit, sessie.raadsel, wachttijd, server === null || server === undefined]);
+  useNakijken(
+    () => (!server ? [] : whodunit && sessie.raadsel ? whodunitBeoordelingen(vragen, sessie.raadsel, antwoorden, wachttijd) : escapeActieBeoordelingen(vragen, code, wachttijd, antwoorden)),
+    [antwoorden, vragen, code, be, live.sessieId, spelers, whodunit, sessie.raadsel, wachttijd, server === null || server === undefined],
+    {
+      be,
+      sessieId: live.sessieId,
+      setFout,
+      daarna: (items) => {
+        const bijgewerkt = metBeoordelingen(antwoorden, items);
+        return be.wijzigSessie(live.sessieId, { stand: whodunit ? escapeStand(escapeVoortgang(spelers, bijgewerkt)) : escapeStaatStand(escapeStaat(vragen, spelers, bijgewerkt, wachttijd)) });
+      },
+    },
+  );
 
   // Resultaten bewaren in de lokale sessie.
   const sessieRef = tsp.sessieRef;

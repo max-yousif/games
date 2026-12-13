@@ -14,6 +14,7 @@ import { Wachtruimte } from './Wachtruimte';
 import { beurtenGelijk, schermNaam, synchroniseer } from './logic';
 import { ReactiesOpBord } from './Reacties';
 import { LiveFout, type Beoordeling, type LiveAntwoord, type LiveSessie, type LiveSpeler, type StandRij } from './types';
+import { useNakijken } from './useNakijken';
 
 const SYNC_MS = 10_000;
 
@@ -62,28 +63,7 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
     [antwoorden, beslist.current.size],
   );
 
-  const nakijken = useRef(false);
-  const [ronde, setRonde] = useState(0);
-  useEffect(() => {
-    if (server?.status !== 'bezig' || nakijken.current) return;
-    const items = kwadraatBeoordelingen(vragen, bekend, goud);
-    if (!items.length) return;
-    nakijken.current = true;
-    void (async () => {
-      try {
-        await be.beoordeel(live.sessieId, items);
-        for (const i of items) beslist.current.set(i.id, i);
-        setFout(null);
-      } catch (e) {
-        setFout(e instanceof LiveFout ? e.message : 'Nakijken mislukt; nieuwe poging binnen enkele seconden.');
-        await new Promise((r) => window.setTimeout(r, 3000));
-      } finally {
-        nakijken.current = false;
-        setRonde((r) => r + 1);
-      }
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bekend, server?.status, ronde]);
+  useNakijken(() => (server?.status === 'bezig' ? kwadraatBeoordelingen(vragen, bekend, goud) : []), [bekend, server?.status], { be, sessieId: live.sessieId, setFout, beslist });
 
   // Iedereen met de eigen toestand, gerangschikt.
   // Per leerling enkel opnieuw rekenen als er bij die leerling iets veranderde (een lange les: veel antwoorden).

@@ -66,6 +66,8 @@ jobs:
         run: |
           n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yml/runs?head_sha=$GITHUB_SHA&status=success" --jq '[.workflow_runs[] | select(.event == "push")] | length' || echo 0)
           if [ "$n" -gt 0 ]; then echo ja=true >> "$GITHUB_OUTPUT"; else echo "Nog niet getest: de tests draaien toch."; fi
+      - run: npm run lint
+        if: steps.getest.outputs.ja != 'true'
       - run: npm run typecheck
         if: steps.getest.outputs.ja != 'true'
       - run: npm test

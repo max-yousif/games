@@ -16,11 +16,14 @@ import { VIER_OP_EEN_RIJ } from './VierOpEenRij';
 import { WHODUNIT } from './Whodunit';
 
 /** Alle spellen, in de volgorde van stap 1. */
-export const SPELLEN: SpelDef[] = [QUIZBORD, VIER_OP_EEN_RIJ, BOM, LIVE_QUIZ, ESCAPE_ROOM, KWADRATENTOREN, CODEKRAKER, TERRITORIUM, CHALLENGER, TOUWTREKKEN, PUZZEL, GRAFIEKJACHT, CLUEDO, WHODUNIT];
+export const SPELLEN: SpelDef[] = [QUIZBORD, VIER_OP_EEN_RIJ, BOM, LIVE_QUIZ, ESCAPE_ROOM, KWADRATENTOREN, CODEKRAKER, TERRITORIUM, CHALLENGER, TOUWTREKKEN, PUZZEL, GRAFIEKJACHT, CLUEDO, WHODUNIT].map((d) => ({
+  ...d,
+  naam: SPEL_INFO[d.type].naam,
+  icoon: SPEL_INFO[d.type].icoon,
+}));
 
-export const BORD_SPELLEN: SpelType[] = ['quizbord', 'vieropeenrij', 'bom'];
-/** Een raadsel oplossen in plaats van zoveel mogelijk vragen: minder vaak gespeeld, dus onderaan. */
-export const RAADSEL_SPELLEN: SpelType[] = ['escape', 'cluedo', 'whodunit'];
+export { BORD_SPELLEN, RAADSEL_SPELLEN } from '../../lib/spellen';
+import { SPEL_INFO } from '../../lib/spellen';
 
 export function spelDef(type: SpelType): SpelDef {
   return SPELLEN.find((s) => s.type === type)!;

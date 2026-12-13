@@ -16,6 +16,7 @@ import { LiveFout, type Beoordeling, type LiveAntwoord, type LiveSessie, type Li
 import { bevestig } from '../lib/bevestig';
 import { useTeamspel } from './TeamspelHost';
 import { teamId, voorLeden } from './teamspel';
+import { metBeslist, useNakijken } from './useNakijken';
 
 type Props = { sessie: Sessie; onUpdate: (s: Sessie) => void; onBewaar: () => void; onVerwijder: () => void };
 
@@ -104,35 +105,11 @@ function CluedoActief({ sessie, onUpdate: onUpdateProp, onBewaar, onVerwijder }:
   const resterend = sessie.timer ? sessie.timer * 1000 - verstreken : null;
 
   // Alles meteen nakijken: vragen (welke kaart verdwijnt) en beschuldigingen.
-  const nakijken = useRef(false);
-  const [ronde, setRonde] = useState(0);
-  useEffect(() => {
-    const bekend = antwoorden.map((a) => {
-      const b = a.juist === null ? beslist.current.get(a.id) : undefined;
-      return b ? { ...a, juist: b.juist, punten: b.punten, beloning: b.beloning ?? null } : a;
-    });
-    const items = cluedoBeoordelingen(vragen, thema, oplossing, spelers, bekend, undefined, strafMsVan(server?.wachttijd));
-    if (items.length === 0 || nakijken.current) return;
-    nakijken.current = true;
-    void (async () => {
-      try {
-        await be.beoordeel(live.sessieId, items);
-        for (const i of items) beslist.current.set(i.id, i);
-        const bijgewerkt = bekend.map((a) => {
-          const i = items.find((x) => x.id === a.id);
-          return i ? { ...a, juist: i.juist, punten: i.punten, beloning: i.beloning ?? null } : a;
-        });
-        await be.wijzigSessie(live.sessieId, { stand: cluedoStand(cluedoToestand(spelers, bijgewerkt)) });
-        setFout(null);
-      } catch (e) {
-        setFout(e instanceof LiveFout ? e.message : 'Nakijken mislukt; nieuwe poging binnen enkele seconden.');
-        await new Promise((r) => window.setTimeout(r, 3000));
-      } finally {
-        nakijken.current = false;
-        setRonde((r) => r + 1);
-      }
-    })();
-  }, [antwoorden, vragen, thema, oplossing, be, live.sessieId, spelers, ronde]);
+  useNakijken(
+    () => cluedoBeoordelingen(vragen, thema, oplossing, spelers, metBeslist(antwoorden, beslist.current), undefined, strafMsVan(server?.wachttijd)),
+    [antwoorden, vragen, thema, oplossing, be, live.sessieId, spelers, server?.wachttijd],
+    { be, sessieId: live.sessieId, setFout, beslist, daarna: () => be.wijzigSessie(live.sessieId, { stand: cluedoStand(cluedoToestand(spelers, metBeslist(antwoorden, beslist.current))) }) },
+  );
 
   // Stand opnieuw doorsturen als iemand aansluit.
   const standSleutel = JSON.stringify(stand.map((r) => [r.id, r.punten, r.tijdMs, r.juist]));

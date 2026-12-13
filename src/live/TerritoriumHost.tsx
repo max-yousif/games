@@ -28,6 +28,7 @@ import {
 import { LiveFout, type Beoordeling, type LiveAntwoord, type LiveSessie, type LiveSpeler, type StandRij } from './types';
 import { kleurVlak, VeldBeeld } from './Veld';
 import { bevestig } from '../lib/bevestig';
+import { metBeslist, useNakijken } from './useNakijken';
 
 type Props = { sessie: Sessie; onUpdate: (s: Sessie) => void; onBewaar: () => void; onVerwijder: () => void };
 
@@ -82,36 +83,16 @@ function TerritoriumActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   const resterend = sessie.timer ? sessie.timer * 1000 - verstreken : null;
 
   // Alles meteen nakijken: vragen (tekenbeurt en penseel) en tekeningen.
-  const nakijken = useRef(false);
-  const [ronde, setRonde] = useState(0);
-  useEffect(() => {
-    const bekend = antwoorden.map((a) => {
-      const b = a.juist === null ? beslist.current.get(a.id) : undefined;
-      return b ? { ...a, juist: b.juist, punten: b.punten, beloning: b.beloning ?? null } : a;
-    });
-    const items = territoriumBeoordelingen(vragen, spelers, bekend, kleuren);
-    if (items.length === 0 || nakijken.current) return;
-    nakijken.current = true;
-    void (async () => {
-      try {
-        await be.beoordeel(live.sessieId, items);
-        for (const i of items) beslist.current.set(i.id, i);
-        const bijgewerkt = bekend.map((a) => {
-          const i = items.find((x) => x.id === a.id);
-          return i ? { ...a, juist: i.juist, punten: i.punten, beloning: i.beloning ?? null } : a;
-        });
-        const t = territoriumToestand(spelers, bijgewerkt, kleuren, opties);
-        await be.wijzigSessie(live.sessieId, { stand: territoriumStand(t), oplossing: alsOplossing(codeerVeld(t.veld)) });
-        setFout(null);
-      } catch (e) {
-        setFout(e instanceof LiveFout ? e.message : 'Nakijken mislukt; nieuwe poging binnen enkele seconden.');
-        await new Promise((r) => window.setTimeout(r, 3000));
-      } finally {
-        nakijken.current = false;
-        setRonde((r) => r + 1);
-      }
-    })();
-  }, [antwoorden, vragen, be, live.sessieId, spelers, kleuren, ronde, opties]);
+  useNakijken(() => territoriumBeoordelingen(vragen, spelers, metBeslist(antwoorden, beslist.current), kleuren), [antwoorden, vragen, be, live.sessieId, spelers, kleuren, opties], {
+    be,
+    sessieId: live.sessieId,
+    setFout,
+    beslist,
+    daarna: async () => {
+      const t = territoriumToestand(spelers, metBeslist(antwoorden, beslist.current), kleuren, opties);
+      await be.wijzigSessie(live.sessieId, { stand: territoriumStand(t), oplossing: alsOplossing(codeerVeld(t.veld)) });
+    },
+  });
 
   // Veld en stand doorsturen als er iets veranderde (bv. een nieuwe speler met een kleur).
   const veldTekst = codeerVeld(toestand.veld);

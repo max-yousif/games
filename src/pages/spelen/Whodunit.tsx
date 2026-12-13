@@ -1,7 +1,7 @@
 import { Notice } from '../../components/ui';
 import { ga, href } from '../../lib/route';
 import { nieuwRaadsel } from '../../live/whodunit';
-import { TeamGrootte, TotaleTijd, Wachttijd, type InstellingenProps, type SpelDef } from './gedeeld';
+import { TeamGrootte, TotaleTijd, Wachttijd, type InstellingenProps, type SpelBron } from './gedeeld';
 
 /** Wat er aan het raadsel ontbreekt, met een link om het in te stellen. */
 function RaadselFouten({ ctx }: InstellingenProps) {
@@ -31,10 +31,8 @@ function RaadselFouten({ ctx }: InstellingenProps) {
   );
 }
 
-export const WHODUNIT: SpelDef = {
+export const WHODUNIT: SpelBron = {
   type: 'whodunit',
-  icoon: '🕵️',
-  naam: 'Whodunit',
   tekst: 'Hints verdienen voor een logisch raadsel.',
   uitleg:
     'Leerlingen lezen het verhaal, lossen de oefeningen op en krijgen voor elk juist antwoord een hint. Met de hints vullen ze de tabel in; wie de tabel als eerste volledig juist heeft, wint. Het raadsel stel je in onderaan de editor van de vragenset. Volledig scherm; wie langer dan 5 s het spel verlaat, hoort een alarm en moet 30 s wachten.',

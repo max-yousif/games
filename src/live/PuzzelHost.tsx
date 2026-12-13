@@ -14,6 +14,7 @@ import { useFoto } from './PuzzelSpeler';
 import { ReactiesOpBord } from './Reacties';
 import { LiveFout, type Beoordeling, type LiveAntwoord, type LiveSessie, type LiveSpeler, type StandRij } from './types';
 import { bevestig } from '../lib/bevestig';
+import { useNakijken } from './useNakijken';
 
 type Props = { sessie: Sessie; onUpdate: (s: Sessie) => void; onBewaar: () => void; onVerwijder: () => void };
 
@@ -69,25 +70,7 @@ function PuzzelActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   const resterend = sessie.timer ? sessie.timer * 1000 - verstreken : null;
 
   // Alles meteen nakijken: vragen (juist = een stukje) en "klaar".
-  const nakijken = useRef(false);
-  useEffect(() => {
-    const items = puzzelBeoordelingen(vragen, bekend, aantal);
-    if (items.length === 0 || nakijken.current) return;
-    nakijken.current = true;
-    void (async () => {
-      try {
-        await be.beoordeel(live.sessieId, items);
-        for (const i of items) beslist.current.set(i.id, i);
-        setFout(null);
-      } catch (e) {
-        setFout(e instanceof LiveFout ? e.message : 'Nakijken mislukt; nieuwe poging binnen enkele seconden.');
-        await new Promise((r) => window.setTimeout(r, 3000));
-      } finally {
-        nakijken.current = false;
-        setRonde((r) => r + 1);
-      }
-    })();
-  }, [bekend, vragen, aantal, be, live.sessieId]);
+  useNakijken(() => puzzelBeoordelingen(vragen, bekend, aantal), [bekend, vragen, aantal, be, live.sessieId], { be, sessieId: live.sessieId, setFout, beslist, naRonde: () => setRonde((r) => r + 1) });
 
   // De ranglijst doorsturen als ze veranderde.
   const standSleutel = JSON.stringify(stand.map((r) => [r.id, r.punten, r.tijdMs]));

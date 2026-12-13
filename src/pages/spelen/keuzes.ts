@@ -94,12 +94,8 @@ export const HARTEN = [2, 3, 4];
 export const PER_BEURT = [5, 10, 0];
 export const KLAS_TIJDEN = [15, 20, 30, 45, 60, 90];
 
-/** Spellen waarin elke leerling op de eigen laptop speelt (één "team" met de hele klas). */
-export const LIVE_SPELLEN: SpelType[] = ['live', 'kwadratentoren', 'escape', 'codekraker', 'challenger', 'touwtrek', 'territorium', 'puzzel', 'grafiekjacht', 'cluedo', 'whodunit'];
-/** Elke leerling werkt in eigen tempo. */
-export const EIGEN_TEMPO: SpelType[] = ['escape', 'whodunit', 'codekraker', 'kwadratentoren', 'cluedo', 'territorium', 'grafiekjacht', 'puzzel'];
-/** Alleen of in teams van 2 of 3. */
-export const KAN_IN_TEAMS: SpelType[] = ['escape', 'whodunit', 'cluedo'];
+export { EIGEN_TEMPO, KAN_IN_TEAMS, LIVE_SPELLEN } from '../../lib/spellen';
+import { LIVE_SPELLEN } from '../../lib/spellen';
 
 /** Een onthouden waarde enkel overnemen als ze nog een van de keuzes is. */
 function neem<T>(waarde: T | undefined, keuzes: readonly T[]): waarde is T {

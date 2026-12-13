@@ -1,10 +1,8 @@
 import { RONDE_TIJDEN } from '../../live/touwtrek';
-import { Keuze, type InstellingenProps, type SpelDef } from './gedeeld';
+import { Keuze, type InstellingenProps, type SpelBron } from './gedeeld';
 
-export const TOUWTREKKEN: SpelDef = {
+export const TOUWTREKKEN: SpelBron = {
   type: 'touwtrek',
-  icoon: '🪢',
-  naam: 'Touwtrekken',
   tekst: 'Duels in teams van 2 of 3: juist trekt het touw.',
   uitleg:
     'Teams van 2 of 3 spelen duels tegen elkaar, alle duels tegelijk. Elke leerling beantwoordt vragen in eigen tempo: juist trekt het touw naar het eigen team, fout één stap terug. Wie 8 stappen voorsprong heeft, wint meteen; anders telt waar het touw hangt als de tijd om is. Iedereen speelt één keer tegen iedereen (winst 2 punten, gelijk 1). Een team van 2 trekt per antwoord iets harder dan een team van 3.',

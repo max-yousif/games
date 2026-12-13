@@ -269,6 +269,7 @@ async function leerling(ctx: BrowserContext, p: Page, code: string, naam: string
       if (kans(0.004)) {
         await p.reload();
         m.herladen++;
+        // eslint-disable-next-line no-dupe-else-if -- kans() trekt telkens een nieuw getal
       } else if (SUPABASE && kans(0.002)) {
         // Wifi even weg.
         await ctx.setOffline(true);

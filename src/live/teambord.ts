@@ -1,6 +1,7 @@
 import type { Team } from '../lib/types';
 import type { TeamKeuze } from './teamkeuze';
 import type { LiveSpeler, PubliekeVraag } from './types';
+import { BORD_SPELLEN } from '../lib/spellen';
 
 /**
  * Quizbord, vier op een rij en bom doorgeven op de laptops: het bord blijft op de projector, maar
@@ -16,7 +17,7 @@ export type TeambordSpel = 'quizbord' | 'vieropeenrij' | 'bom';
 /** Bom: het team slaat een vraag over die het niet weet (een nieuwe vraag, de bom tikt verder). */
 export const OVERSLAAN = '⏭';
 
-export const TEAMBORD_SPELLEN: readonly string[] = ['quizbord', 'vieropeenrij', 'bom'];
+export const TEAMBORD_SPELLEN: readonly string[] = BORD_SPELLEN;
 
 export type TeambordFase = 'teamkeuze' | 'kiezen' | 'vraag' | 'zet';
 

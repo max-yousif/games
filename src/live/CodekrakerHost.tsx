@@ -13,6 +13,7 @@ import { beurtenGelijk, leerlingenVan, synchroniseer } from './logic';
 import { LiveFout, type Beoordeling, type LiveAntwoord, type LiveSessie, type LiveSpeler, type StandRij } from './types';
 import { schermNaam } from './logic';
 import { bevestig } from '../lib/bevestig';
+import { metBeslist, useNakijken } from './useNakijken';
 
 const fmt = (n: number) => n.toLocaleString('nl-BE');
 
@@ -62,35 +63,14 @@ function CodekrakerActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   const resterend = sessie.timer ? sessie.timer * 1000 - verstreken : null;
 
   // Alles meteen nakijken: vragen, kistjes, doelwitten en wachtwoorden.
-  const nakijken = useRef(false);
-  const [ronde, setRonde] = useState(0);
-  useEffect(() => {
-    const bekend = antwoorden.map((a) => {
-      const b = a.juist === null ? beslist.current.get(a.id) : undefined;
-      return b ? { ...a, juist: b.juist, punten: b.punten, beloning: b.beloning ?? null } : a;
-    });
-    const items = codekrakerBeoordelingen(vragen, { hacken: live.hacken ?? true }, spelers, bekend);
-    if (items.length === 0 || nakijken.current) return;
-    nakijken.current = true;
-    void (async () => {
-      try {
-        await be.beoordeel(live.sessieId, items);
-        for (const i of items) beslist.current.set(i.id, i);
-        const bijgewerkt = bekend.map((a) => {
-          const i = items.find((x) => x.id === a.id);
-          return i ? { ...a, juist: i.juist, punten: i.punten, beloning: i.beloning ?? null } : a;
-        });
-        await be.wijzigSessie(live.sessieId, { stand: codekrakerStand(codekrakerToestand(spelers, bijgewerkt), verstrekenRef.current) });
-        setFout(null);
-      } catch (e) {
-        setFout(e instanceof LiveFout ? e.message : 'Nakijken mislukt; nieuwe poging binnen enkele seconden.');
-        await new Promise((r) => window.setTimeout(r, 3000));
-      } finally {
-        nakijken.current = false;
-        setRonde((r) => r + 1);
-      }
-    })();
-  }, [antwoorden, vragen, be, live.sessieId, live.hacken, spelers, ronde]);
+  useNakijken(() => codekrakerBeoordelingen(vragen, { hacken: live.hacken ?? true }, spelers, metBeslist(antwoorden, beslist.current)), [antwoorden, vragen, be, live.sessieId, live.hacken, spelers], {
+    be,
+    sessieId: live.sessieId,
+    setFout,
+    beslist,
+    // Met wat net beslist is (staat al in beslist).
+    daarna: () => be.wijzigSessie(live.sessieId, { stand: codekrakerStand(codekrakerToestand(spelers, metBeslist(antwoorden, beslist.current)), verstrekenRef.current) }),
+  });
 
   // Wie het spel verliet: de leerkracht beslist (straf = munten naar de laatsten, of geen straf).
   const wegOpen = antwoorden.filter((a) => a.juist === null && isWegActie(a) && toestand.spelers.has(a.spelerId)).sort((a, b) => a.tijdMs - b.tijdMs);

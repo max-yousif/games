@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
 import { cloud } from '../live/config';
 import type { Vragenset } from './types';
@@ -19,19 +20,29 @@ export function zonderEigen(gedeeld: readonly GedeeldeSet[], eigen: readonly Vra
   return gedeeld.filter((g) => !g.set.voorbeeld && !ids.has(g.set.id));
 }
 
-async function haal(uid: string): Promise<GedeeldeSet[]> {
-  const sb = await cloud()!.sb();
+/** Wat al opgehaald werd, per set (eigenaar:id), met het tijdstip van de laatste wijziging. */
+export type Versies = Map<string, { bijgewerkt: string; set: Vragenset }>;
+
+type Rij = { eigenaar: string; id: string; bijgewerkt: string; data?: Vragenset | null };
+
+/**
+ * De gedeelde sets ophalen: eerst een lichte lijst (id en laatste wijziging), dan enkel de inhoud
+ * van wat nieuw of gewijzigd is (met covers kan een set groot zijn).
+ */
+export async function haalGedeeld(sb: SupabaseClient, uid: string, vorige: Versies): Promise<{ sets: GedeeldeSet[]; versies: Versies }> {
   const { data: delen, error } = await sb.from('leerkracht_delen').select('eigenaar').eq('lezer', uid);
   // Geen tabel (schema nog niet bijgewerkt) of offline: gewoon niets gedeeld.
-  if (error || !delen?.length) return [];
+  if (error || !delen?.length) return { sets: [], versies: new Map() };
   const eigenaars = (delen as { eigenaar: string }[]).map((d) => d.eigenaar);
   const { data: namen } = await sb.from('leerkrachten').select('uid, naam').in('uid', eigenaars);
   const naam = new Map(((namen ?? []) as { uid: string; naam: string }[]).map((n) => [n.uid, n.naam]));
-  const uit: GedeeldeSet[] = [];
+  const sleutel = (r: Pick<Rij, 'eigenaar' | 'id'>) => `${r.eigenaar}:${r.id}`;
+
+  const lijst: Rij[] = [];
   for (let van = 0; ; van += PAGINA) {
     const { data, error: f } = await sb
       .from('leerkracht_items')
-      .select('eigenaar, id, data')
+      .select('eigenaar, id, bijgewerkt')
       .eq('soort', 'set')
       .eq('verwijderd', false)
       .in('eigenaar', eigenaars)
@@ -39,14 +50,39 @@ async function haal(uid: string): Promise<GedeeldeSet[]> {
       .order('id')
       .range(van, van + PAGINA - 1);
     if (f) throw f;
-    for (const r of data as { eigenaar: string; data: Vragenset | null }[]) if (r.data?.vragen) uit.push({ set: r.data, van: naam.get(r.eigenaar) ?? 'collega' });
+    lijst.push(...(data as Rij[]));
     if (data.length < PAGINA) break;
   }
-  return uit;
+
+  const nieuw = lijst.filter((r) => vorige.get(sleutel(r))?.bijgewerkt !== r.bijgewerkt);
+  const opgehaald = new Map<string, Rij>();
+  for (let i = 0; i < nieuw.length; i += 50) {
+    const { data, error: f } = await sb
+      .from('leerkracht_items')
+      .select('eigenaar, id, bijgewerkt, data')
+      .eq('soort', 'set')
+      .in('eigenaar', eigenaars)
+      .in('id', nieuw.slice(i, i + 50).map((r) => r.id));
+    if (f) throw f;
+    for (const r of data as Rij[]) opgehaald.set(sleutel(r), r);
+  }
+
+  const versies: Versies = new Map();
+  for (const r of lijst) {
+    const k = sleutel(r);
+    const vers = opgehaald.get(k);
+    if (vers?.data?.vragen) versies.set(k, { bijgewerkt: vers.bijgewerkt, set: vers.data });
+    else if (!vers && vorige.has(k)) versies.set(k, vorige.get(k)!);
+  }
+  const sets = lijst.flatMap((r) => {
+    const v = versies.get(sleutel(r));
+    return v ? [{ set: v.set, van: naam.get(r.eigenaar) ?? 'collega' }] : [];
+  });
+  return { sets, versies };
 }
 
 // In het geheugen (niet in de browseropslag: ze horen niet bij dit account), per account.
-const cache = new Map<string, { tijd: number; sets: GedeeldeSet[] }>();
+const cache = new Map<string, { tijd: number; sets: GedeeldeSet[]; versies: Versies }>();
 
 /**
  * Vragensets die andere leerkrachten met deze leerkracht delen. Enkel in het geheugen: ze horen niet
@@ -66,14 +102,18 @@ export function useGedeeld(uid: string | null, actief = true): GedeeldeSet[] {
     const ophalen = () => {
       const c = cache.get(uid);
       if (c && Date.now() - c.tijd < OPNIEUW_MS) return;
-      cache.set(uid, { tijd: Date.now(), sets: c?.sets ?? [] });
-      haal(uid).then(
-        (sets) => {
-          cache.set(uid, { tijd: Date.now(), sets });
-          if (bezig) setGedeeld(sets);
-        },
-        () => cache.set(uid, { tijd: 0, sets: c?.sets ?? [] }), // later opnieuw proberen
-      );
+      const vorige = { sets: c?.sets ?? [], versies: c?.versies ?? new Map() };
+      cache.set(uid, { tijd: Date.now(), ...vorige });
+      void cloud()!
+        .sb()
+        .then((sb) => haalGedeeld(sb, uid, vorige.versies))
+        .then(
+          ({ sets, versies }) => {
+            cache.set(uid, { tijd: Date.now(), sets, versies });
+            if (bezig) setGedeeld(sets);
+          },
+          () => cache.set(uid, { tijd: 0, ...vorige }), // later opnieuw proberen
+        );
     };
     ophalen();
     const zichtbaar = () => document.visibilityState === 'visible' && ophalen();

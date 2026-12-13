@@ -1,10 +1,8 @@
 import { LIVE_AANTALLEN } from './keuzes';
-import { Keuze, Timer, type InstellingenProps, type SpelDef } from './gedeeld';
+import { Keuze, Timer, type InstellingenProps, type SpelBron } from './gedeeld';
 
-export const LIVE_QUIZ: SpelDef = {
+export const LIVE_QUIZ: SpelBron = {
   type: 'live',
-  icoon: '💻',
-  naam: 'Live quiz',
   tekst: 'Klassieke quiz, elk op de eigen laptop.',
   uitleg:
     'Elke leerling beantwoordt dezelfde vraag op de eigen laptop; jij volgt live mee op het bord en kan afwijkende antwoorden nog goedkeuren. Met de snelheidsbonus levert sneller juist meer punten op.',

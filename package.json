@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "typecheck": "tsc -b",
+    "lint": "oxlint src tests",
     "mathlive:fonts": "node -e \"require('fs').cpSync('node_modules/mathlive/fonts','public/mathlive-fonts',{recursive:true})\"",
     "test:belasting": "playwright test --config playwright.belasting.config.ts"
   },
@@ -35,6 +36,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.1",
     "jsdom": "^29.1.1",
+    "oxlint": "^1.97.0",
     "tailwindcss": "^4.3.3",
     "typescript": "^7.0.2",
     "vite": "^8.3.2",

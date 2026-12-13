@@ -78,6 +78,8 @@ export function WiskundeInvoer({
       veld.current = null;
     };
     // Enkel bij het tonen opbouwen; label, kleur en autoFocus veranderen niet.
+    // Het veld één keer maken; label, kleur en autoFocus gelden enkel bij het begin.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function voegIn(latex: string) {

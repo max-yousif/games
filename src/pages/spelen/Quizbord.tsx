@@ -1,9 +1,7 @@
-import { AantalTeams, KnopKeuze, Timer, type InstellingenProps, type SpelDef } from './gedeeld';
+import { AantalTeams, KnopKeuze, Timer, type InstellingenProps, type SpelBron } from './gedeeld';
 
-export const QUIZBORD: SpelDef = {
+export const QUIZBORD: SpelBron = {
   type: 'quizbord',
-  icoon: '🟦',
-  naam: 'Quizbord',
   tekst: 'Teams kiezen om beurt een vak. 2 tot 6 teams.',
   uitleg:
     'Een bord met categorieën en punten. De teams kiezen om beurt een vak en beantwoorden de vraag; juist = de punten. Met dubbele punten verdient een leerling die alleen antwoordt (zonder overleggen) het dubbele. Op de laptops kiest één teamlid (om beurt) het vak en antwoordt elk teamlid; de meerderheid beslist.',

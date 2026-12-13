@@ -2,7 +2,7 @@ import { labelClass } from '../../components/ui';
 import type { Vraag, Vragenset } from '../../lib/types';
 import { BASIS_IDS, BASISFUNCTIES, TRANSFORMATIES } from '../../live/grafiekjacht';
 import { AANTAL_GRAFIEKEN } from './keuzes';
-import { Chip, Keuze, TotaleTijd, type InstellingenProps, type SpelDef } from './gedeeld';
+import { Chip, Keuze, TotaleTijd, type InstellingenProps, type SpelBron } from './gedeeld';
 
 /** Grafiekjacht heeft geen vragenset: de grafieken worden bij de start gemaakt. */
 export function grafiekSet(vragen: Vraag[]): Vragenset {
@@ -10,10 +10,8 @@ export function grafiekSet(vragen: Vraag[]): Vragenset {
   return { id: 'grafiekjacht', titel: 'Graph Sniper', beschrijving: '', vak: 'wiskunde', leerjaar: '', vragen, aangemaakt: nu, gewijzigd: nu };
 }
 
-export const GRAFIEKJACHT: SpelDef = {
+export const GRAFIEKJACHT: SpelBron = {
   type: 'grafiekjacht',
-  icoon: '🎯',
-  naam: 'Graph Sniper',
   tekst: 'Voorschrift zoeken bij een grafiek. Zonder vragenset.',
   uitleg:
     'Elke leerling zoekt in eigen tempo het voorschrift bij dezelfde reeks grafieken en ziet de eigen grafiek meteen over de doelgrafiek. De leerling ziet de vorm (bv. y = a(x − c)² + d) en punten met gehele coördinaten. Eerst één transformatie per grafiek (bij de sinus twee), daarna telkens meer, op het einde alle gekozen. Vanaf grafiek 4 kan bij de sinus de horizontale as in stappen van π/4 of π/3 staan. Vanaf grafiek 7 ziet de leerling de eigen grafiek pas bij het indienen. Eerste poging juist = 3 punten, tweede = 2, daarna 1. Na 2 foute pogingen mag een leerling de oplossing zien en verdergaan.',

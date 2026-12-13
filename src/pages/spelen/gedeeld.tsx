@@ -45,6 +45,9 @@ export interface SpelDef {
   Onder?: FC<InstellingenProps>;
 }
 
+/** Een spel zoals in zijn eigen bestand: naam en icoon komen uit het register (lib/spellen.ts). */
+export type SpelBron = Omit<SpelDef, 'naam' | 'icoon'>;
+
 /** Een keuzelijst met label (de waarden als tekst; '' voor null). */
 export function Keuze({
   label,

@@ -1,10 +1,8 @@
 import { HARTEN, KLAS_TIJDEN, PER_BEURT } from './keuzes';
-import { Keuze, type InstellingenProps, type SpelDef } from './gedeeld';
+import { Keuze, type InstellingenProps, type SpelBron } from './gedeeld';
 
-export const CHALLENGER: SpelDef = {
+export const CHALLENGER: SpelBron = {
   type: 'challenger',
-  icoon: '⚔️',
-  naam: 'Challenger',
   tekst: 'Eén leerling tegen de hele klas.',
   uitleg:
     'Eén leerling is de challenger, de rest is de klas. De klas antwoordt eerst, dan de challenger alleen. Juist? Wie in de klas fout was, vliegt naar de Comeback Zone (GET OUT!) en komt terug met twee juiste antwoorden na elkaar. Fout? Een hart minder. Hulplijnen, elk één keer per leerling in het hele spel: 📊 Wat denkt de klas?, 🐱 Copycat en 🎯 Tweede kans. Eén keer per beurt: 💰 inzet ×2.',

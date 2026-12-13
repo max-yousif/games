@@ -11,22 +11,8 @@ export function tijdTekst(ms: number): string {
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 }
 
-export const SPEL_NAMEN: Record<Sessie['spelType'], string> = {
-  quizbord: 'Quizbord',
-  vieropeenrij: 'Vier op een rij',
-  bom: 'Bom doorgeven',
-  live: 'Live quiz',
-  escape: 'Escape room',
-  whodunit: 'Whodunit',
-  codekraker: 'Codekraker',
-  kwadratentoren: 'Kwadratentoren',
-  cluedo: 'Murder Mystery',
-  territorium: 'Territorium',
-  grafiekjacht: 'Graph Sniper',
-  puzzel: 'Puzzel',
-  challenger: 'Challenger',
-  touwtrek: 'Touwtrekken',
-};
+import { SPEL_NAMEN } from './spellen';
+export { SPEL_NAMEN };
 
 const bold = (value: string) => ({ value, fontWeight: 'bold' as const });
 

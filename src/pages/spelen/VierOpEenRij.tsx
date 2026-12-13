@@ -1,10 +1,8 @@
 import { VIER_RONDE_TIJDEN } from '../../live/vierduel';
-import { Keuze, Timer, type InstellingenProps, type SpelDef } from './gedeeld';
+import { Keuze, Timer, type InstellingenProps, type SpelBron } from './gedeeld';
 
-export const VIER_OP_EEN_RIJ: SpelDef = {
+export const VIER_OP_EEN_RIJ: SpelBron = {
   type: 'vieropeenrij',
-  icoon: '🔴',
-  naam: 'Vier op een rij',
   tekst: 'Juist = een schijf. Groepjes, borden tegelijk.',
   uitleg:
     'Twee teams beantwoorden om beurt een vraag op hun laptops; de meerderheid van het team beslist. Juist = een teamlid kiest de kolom voor de schijf (de eerste klik telt). Wie eerst vier op een rij heeft, wint. In groepjes van 2 of 3 spelen een paar borden tegelijk, in rondes iedereen tegen iedereen; met 2 grote teams speelt de klas op één bord.',

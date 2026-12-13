@@ -1,9 +1,7 @@
-import { Keuze, Straftijd, TeamGrootte, TotaleTijd, type InstellingenProps, type SpelDef } from './gedeeld';
+import { Keuze, Straftijd, TeamGrootte, TotaleTijd, type InstellingenProps, type SpelBron } from './gedeeld';
 
-export const ESCAPE_ROOM: SpelDef = {
+export const ESCAPE_ROOM: SpelBron = {
   type: 'escape',
-  icoon: '🗝️',
-  naam: 'Escape room',
   tekst: 'Elk antwoord geeft een cijfer van de code.',
   uitleg:
     'Elk antwoord geeft een cijfer van de code, juist of niet. Wie denkt de code te hebben, test ze: juist = ontsnapt, fout = straftijd. Volledig scherm; wie langer dan 5 s het spel verlaat, hoort een alarm en moet 30 s wachten.',

@@ -1,10 +1,8 @@
 import { KLEURPLATEN, TEKENTIJDEN } from '../../live/territorium';
-import { Keuze, TotaleTijd, Wachttijd, type InstellingenProps, type SpelDef } from './gedeeld';
+import { Keuze, TotaleTijd, Wachttijd, type InstellingenProps, type SpelBron } from './gedeeld';
 
-export const TERRITORIUM: SpelDef = {
+export const TERRITORIUM: SpelBron = {
   type: 'territorium',
-  icoon: '🖌️',
-  naam: 'Territorium',
   tekst: 'Juist = even tekenen in je eigen kleur.',
   uitleg:
     'Juist antwoord = even tekenen in je eigen kleur; meer juist na elkaar = een groter penseel. 1 tegen allen: het meeste gebied wint, je mag over anderen kleuren. Samen inkleuren: samen één tekening inkleuren, elk in de eigen kleur. Volledig scherm; wie langer dan 5 s het spel verlaat, hoort een alarm en moet 30 s wachten.',

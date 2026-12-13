@@ -1,10 +1,8 @@
 import { BOM_TIJDEN, type BomTijd } from '../../lib/bom';
-import { AantalTeams, Keuze, type InstellingenProps, type SpelDef } from './gedeeld';
+import { AantalTeams, Keuze, type InstellingenProps, type SpelBron } from './gedeeld';
 
-export const BOM: SpelDef = {
+export const BOM: SpelBron = {
   type: 'bom',
-  icoon: '💣',
-  naam: 'Bom doorgeven',
   tekst: 'Juist = bom naar het volgende team. In teams.',
   uitleg:
     'De bom tikt bij het team aan de beurt. Juist = de bom naar het volgende team; fout = een nieuwe vraag terwijl de bom verder tikt. Niemand weet wanneer ze ontploft. Alle vragen komen aan bod; de minste ontploffingen wint. Het eerste antwoord van het team met de bom telt. Overslaan kan, maar kost 20 s straftijd terwijl de bom verder tikt; de vraag kan later bij een ander team terugkomen.',
