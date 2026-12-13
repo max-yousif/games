@@ -40,7 +40,7 @@ function LiveHostActief({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie: S
   const nr = server?.vraagNr ?? -1;
   const vraag = nr >= 0 ? vraagVan(nr) : null;
   const huidige = useMemo(() => antwoorden.filter((a) => a.vraagNr === nr), [antwoorden, nr]);
-  // Laatste overblijver: levens per leerling, na de vragen die al nagekeken zijn.
+  // Last man standing: levens per leerling, na de vragen die al nagekeken zijn.
   const levens = live.overblijver?.levens;
   const afgewerkt = server?.status === 'antwoord' || server?.status === 'einde' ? nr + 1 : Math.max(0, nr);
   const ob = useMemo(() => (levens ? overblijvers(spelers, antwoorden, afgewerkt, levens) : null), [levens, spelers, antwoorden, afgewerkt]);
@@ -147,7 +147,7 @@ function LiveHostActief({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie: S
   const [resterend, setResterend] = useState<number | null>(null);
   const startRef = useRef<{ nr: number; t: number } | null>(null);
   const autoRef = useRef(-1);
-  // Bij de laatste overblijver wacht het bord enkel op wie nog meedoet.
+  // Bij Last man standing wacht het bord enkel op wie nog meedoet.
   const verbonden = spelers.filter((s) => s.verbonden && (!ob || (ob.find((o) => o.id === s.id)?.levens ?? 1) > 0));
   const iedereen = verbonden.length > 0 && verbonden.every((s) => huidige.some((a) => a.spelerId === s.id));
   const gedaan = !!ob && server?.status === 'antwoord' && isGedaan(ob);
@@ -210,7 +210,7 @@ function LiveHostActief({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie: S
           sessie={sessie}
           spelers={spelers}
           bezig={bezig}
-          startTekst={levens ? 'Start Laatste overblijver' : 'Start de quiz'}
+          startTekst={levens ? 'Start Last man standing' : 'Start de quiz'}
           onStart={volgende}
           onOntkoppel={(id) => actie(() => be.ontkoppel(id))}
           onWisBijnaam={(id) => actie(() => be.wisBijnaam(id))}

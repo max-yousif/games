@@ -248,6 +248,7 @@ export function lokaalBackend(uid: string = tabbladId(), opslag: Opslag = browse
           puzzel: input.puzzel ?? null,
           challenger: input.challenger ?? null,
           overblijver: input.overblijver ?? null,
+          codewedstrijd: input.codewedstrijd ?? null,
           touwtrek: input.touwtrek ?? null,
           vierduel: input.vierduel ?? null,
           teamspel: input.teamspel ?? null,

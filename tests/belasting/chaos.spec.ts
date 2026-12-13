@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 /**
  * Belastingstest met "onnozele" leerlingen, voor elk live spel. Instellingen via omgeving:
- *   SPEL        codekraker | escape | detectivezaak | territorium | puzzel | grafiekjacht | whodunit | quiz | overblijver | challenger | touwtrek | vierduel | kwadratentoren
+ *   SPEL        codekraker | escape | detectivezaak | territorium | puzzel | grafiekjacht | whodunit | quiz | overblijver | challenger | touwtrek | vierduel | kwadratentoren | codewedstrijd
  *   ZELF        1 = de leerlingen kiezen zelf hun team (touwtrek, vierduel), na 20 s vult het bord de rest aan
  *   LEERLINGEN  aantal leerlingen (standaard 5)
  *   MINUTEN     duur (standaard 1)
@@ -170,8 +170,8 @@ function bewaak(p: Page, m: Meting) {
 
 /** Aanmelden met de code en een naam (ook na herladen of verlaten). */
 async function meldAan(p: Page, code: string, naam: string) {
-  if (await p.getByLabel('Code').isVisible().catch(() => false)) {
-    await p.getByLabel('Code').fill(code);
+  if (await p.getByLabel('Code', { exact: true }).isVisible().catch(() => false)) {
+    await p.getByLabel('Code', { exact: true }).fill(code);
     await p.getByRole('button', { name: /Verder|Zoek|Meedoen/ }).first().click();
   }
   const veld = p.getByLabel('Je naam');
@@ -181,10 +181,32 @@ async function meldAan(p: Page, code: string, naam: string) {
   }
 }
 
+/** Codewedstrijd: wat leerlingen zoal indienen. */
+const CODE: Record<'kwadraat' | 'som', string[]> = {
+  kwadraat: ['def kwadraat(x):\n    return x * x', 'def kwadraat(x):\n    return x * 2', 'def kwadraat(x)\n    return x', 'def kwadraat(x):\n    while True:\n        pass', 'print("hallo")', 'def kwadraat(x):\n    print(x)\n    return x ** 2'],
+  som: ['def som(lijst):\n    return sum(lijst)', 'def som(lijst):\n    return len(lijst)', 'def som(lijst):\n    t = 0\n    for x in lijst:\n        t += x\n    return t', 'def som(lijst):\n    return lijst[0]', 'x = 1 / 0'],
+};
+
 /** Eén slimme of onnozele actie op het scherm van een leerling. */
 async function doeIets(p: Page, m: Meting) {
   const main = p.locator('main');
   const invoer = p.getByLabel('Je antwoord');
+  const code = p.getByLabel('Jouw code');
+  if (await code.isVisible().catch(() => false)) {
+    // Codewedstrijd: code indienen (juist, fout, syntaxfout, oneindige lus of onzin), of een andere opdracht kiezen.
+    const indienen = p.getByRole('button', { name: '▶ Testen en indienen' });
+    if (kans(0.25) || !(await indienen.isEnabled().catch(() => false))) {
+      const opdrachten = main.getByRole('group', { name: 'Opdrachten' }).locator('button');
+      await opdrachten.nth(Math.floor(Math.random() * (await opdrachten.count()))).click({ timeout: 2000 });
+      m.acties++;
+      return;
+    }
+    const f = ((await main.textContent()) ?? '').includes('kwadraat(') ? 'kwadraat' : 'som';
+    await code.fill(kies(CODE[f]), { timeout: 2000 });
+    await indienen.click({ timeout: 2000 });
+    m.antwoorden++;
+    return;
+  }
   const voorschrift = p.getByLabel('Voorschrift');
   const knoppen = main.locator('button:enabled');
   if (await invoer.isVisible().catch(() => false)) {
@@ -322,16 +344,18 @@ async function zetKlaar(page: Page) {
     grafiekjacht: 'Grafiekjacht',
     whodunit: 'Whodunit',
     quiz: 'Live quiz',
-    overblijver: 'Laatste overblijver',
+    overblijver: 'Last man standing',
     challenger: 'Challenger',
     touwtrek: 'Touwtrekken',
     vierduel: 'Vier op een rij',
     kwadratentoren: 'Kwadratentoren',
+    codewedstrijd: 'Codewedstrijd',
   };
   if (!naam[SPEL]) throw new Error(`Onbekend spel: ${SPEL}`);
   // Vaste testsets, onafhankelijk van wat er in het account staat.
   if (SPEL === 'escape') await testset('escape-set.json');
   else if (SPEL === 'whodunit') await testset('whodunit-set.json');
+  else if (SPEL === 'codewedstrijd') await testset('python-set.json');
   // Quiz en challenger: alle soorten vragen (meerkeuze, open, invullen, koppelen ...).
   else if (SPEL === 'quiz' || SPEL === 'overblijver' || SPEL === 'challenger') await testset('quiz-set.json');
   else if (['codekraker', 'detectivezaak', 'territorium', 'puzzel', 'touwtrek', 'vierduel', 'kwadratentoren'].includes(SPEL)) await testset('codekraker-set.json');
@@ -340,6 +364,7 @@ async function zetKlaar(page: Page) {
   await zonderKlas();
   if (SPEL === 'escape') await kiesSet('Ontsnap uit het wiskundelokaal (test)');
   else if (SPEL === 'whodunit') await kiesSet('Whodunit: de nacht van de 50 dagen (test) (5e–6e jaar)');
+  else if (SPEL === 'codewedstrijd') await kiesSet('Python-opdrachten (test)');
   else if (SPEL === 'quiz' || SPEL === 'overblijver' || SPEL === 'challenger') await kiesSet('Algebra: merkwaardige producten en ontbinden (test) (3e jaar (5 u))');
   else if (SPEL !== 'grafiekjacht') await kiesSet('Codekraker test (test)');
   if (await select('Totale tijd').count()) await select('Totale tijd').selectOption('');
@@ -350,7 +375,7 @@ async function zetKlaar(page: Page) {
   }
   if (SPEL === 'grafiekjacht') await page.getByLabel('Aantal grafieken').selectOption('15');
   if (SPEL === 'quiz') await select('Timer per vraag').selectOption('30');
-  // Laatste overblijver: veel levens, zodat het spel de hele test duurt (de leerlingen antwoorden willekeurig).
+  // Last man standing: veel levens, zodat het spel de hele test duurt (de leerlingen antwoorden willekeurig).
   if (SPEL === 'overblijver') await page.getByLabel('Levens').selectOption('5');
   if (SPEL === 'challenger') await page.getByLabel('Tijd voor de klas').selectOption('15');
   if (SPEL === 'touwtrek') await page.getByLabel('Tijd per ronde').selectOption('120');

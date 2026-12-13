@@ -56,7 +56,7 @@ export function LevensUitslag({ rijen, nr, gedaan }: { rijen: readonly Overblijv
   const winnaar = gedaan ? rijen.find((o) => o.levens > 0) : undefined;
   return (
     <div className="space-y-2 text-center text-2xl font-semibold" data-levensuitslag>
-      {winnaar && <div className="pop text-4xl">🏆 {winnaar.naam} is de laatste overblijver!</div>}
+      {winnaar && <div className="pop text-4xl">🏆 {winnaar.naam}: last man standing!</div>}
       {uit.length > 0 && <div className="text-red-700">💀 Uitgeschakeld: {uit.map((o) => o.naam).join(', ')}</div>}
       {verloren.length > 0 && <div className="text-amber-700">💔 Een leven minder: {verloren.map((o) => o.naam).join(', ')}</div>}
       {!winnaar && !uit.length && !verloren.length && <div className="text-emerald-700">Niemand verliest een leven!</div>}

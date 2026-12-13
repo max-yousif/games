@@ -3,6 +3,7 @@ import { BOM } from './Bom';
 import { CHALLENGER } from './Challenger';
 import { CLUEDO } from './Cluedo';
 import { CODEKRAKER } from './Codekraker';
+import { CODEWEDSTRIJD } from './Codewedstrijd';
 import { ESCAPE_ROOM } from './EscapeRoom';
 import type { SpelDef } from './gedeeld';
 import { GRAFIEKJACHT } from './Grafiekjacht';
@@ -17,7 +18,7 @@ import { VIER_OP_EEN_RIJ } from './VierOpEenRij';
 import { WHODUNIT } from './Whodunit';
 
 /** Alle spellen, in de volgorde van stap 1. */
-export const SPELLEN: SpelDef[] = [QUIZBORD, VIER_OP_EEN_RIJ, BOM, LIVE_QUIZ, OVERBLIJVER, ESCAPE_ROOM, KWADRATENTOREN, CODEKRAKER, TERRITORIUM, CHALLENGER, TOUWTREKKEN, PUZZEL, GRAFIEKJACHT, CLUEDO, WHODUNIT].map((d) => ({
+export const SPELLEN: SpelDef[] = [QUIZBORD, VIER_OP_EEN_RIJ, BOM, LIVE_QUIZ, OVERBLIJVER, ESCAPE_ROOM, KWADRATENTOREN, CODEKRAKER, TERRITORIUM, CHALLENGER, TOUWTREKKEN, PUZZEL, GRAFIEKJACHT, CODEWEDSTRIJD, CLUEDO, WHODUNIT].map((d) => ({
   ...d,
   naam: SPEL_INFO[d.type].naam,
   icoon: SPEL_INFO[d.type].icoon,

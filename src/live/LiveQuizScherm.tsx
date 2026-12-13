@@ -23,7 +23,7 @@ export function Antwoorden({
   antwoorden: LiveAntwoord[];
   spelers: LiveSpeler[];
   stand: TussenstandRij[];
-  /** In de plaats van de tussenstand (bv. de levens bij de laatste overblijver). */
+  /** In de plaats van de tussenstand (bv. de levens bij Last man standing). */
   rechts?: ReactNode;
   bezig: boolean;
   onZetGroep: (g: AntwoordGroep, juist: boolean) => void;

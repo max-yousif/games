@@ -7,7 +7,9 @@ wens eerst; staat er niets, dan kiest hij zelf een verbetering of een nieuw spel
 
 ## Gedaan
 
-- Nieuw spel Laatste overblijver (live quiz met levens; uitgeschakeld mag nog oefenen).
+- Nieuw vraagtype 🐍 Python-opdracht (functie met zichtbare en verborgen tests) en nieuw spel
+  Codewedstrijd: de laptop van de leerkracht test elke inzending met Python in de browser (Pyodide).
+- Nieuw spel Last man standing (live quiz met levens; uitgeschakeld mag nog oefenen).
 - Opruimen: linter (oxlint) in de controles, spellenregister (`src/lib/spellen.ts`), gedeelde
   nakijklus voor de bordschermen (`src/live/useNakijken.ts`).
 - Variabele vragen: {{a}}, {{2a+1}} … met eigen getallen per leerling (in eigen tempo) of per klas.

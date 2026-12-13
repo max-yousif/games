@@ -10,6 +10,7 @@ import type { TouwInstellingen, TouwLive } from './touwtrek';
 import type { VierInstellingen, VierLive } from './vierduel';
 import type { TeamspelInstellingen, TeamspelLive } from './teamspel';
 import type { OverblijverInstellingen } from './overblijver';
+import type { CodewedstrijdInstellingen } from './codewedstrijd';
 
 /** Vraag zoals leerlingen ze zien: zonder antwoord. */
 export interface PubliekeVraag {
@@ -28,6 +29,8 @@ export interface PubliekeVraag {
   categorie: string;
   /** Afbeelding of grafiek; de afbeelding in een quiz als verwijzing "#n" naar LiveSessie.afbeeldingen. */
   figuur?: Figuur;
+  /** Python-opdracht: de functie, de startcode en de zichtbare tests (de verborgen enkel geteld). */
+  code?: { functie: string; start?: string; voorbeelden: { invoer: string; verwacht: string }[]; verborgen: number };
   /** Spellen in eigen tempo: de laptop vult de getallen zelf in (zelfde getallen als bij het nakijken). */
   variabelen?: Variabele[];
   /** Challenger: fase, wie de challenger is en de hulplijnen. */
@@ -69,7 +72,7 @@ export interface StandRij {
   /** Territorium: kleurnummer en huidige reeks juiste antwoorden. */
   kleur?: number;
   reeks?: number;
-  /** Laatste overblijver: levens die nog over zijn (0 = uitgeschakeld). */
+  /** Last man standing: levens die nog over zijn (0 = uitgeschakeld). */
   levens?: number;
   /** Challenger: rol en harten (van de challenger). */
   rol?: 'klas' | 'zone' | 'challenger';
@@ -124,8 +127,10 @@ export interface LiveSessie {
   puzzel?: PuzzelPubliek | null;
   /** Challenger (quiz-modus): de instellingen. */
   challenger?: ChallengerInstellingen | null;
-  /** Laatste overblijver: levens bij de start. */
+  /** Last man standing: levens bij de start. */
   overblijver?: OverblijverInstellingen | null;
+  /** Codewedstrijd: de opdrachten staan in vragen (met de zichtbare tests). */
+  codewedstrijd?: CodewedstrijdInstellingen | null;
   /** Touwtrekken (escape-modus): de instellingen. */
   touwtrek?: TouwInstellingen | null;
   /** Vier op een rij in duels (escape-modus): de instellingen. */
@@ -283,6 +288,7 @@ export interface LiveBackend {
     puzzel?: PuzzelPubliek;
     challenger?: ChallengerInstellingen;
     overblijver?: OverblijverInstellingen;
+    codewedstrijd?: CodewedstrijdInstellingen;
     touwtrek?: TouwInstellingen;
     vierduel?: VierInstellingen;
     teamspel?: TeamspelInstellingen;

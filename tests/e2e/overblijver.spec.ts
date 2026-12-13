@@ -7,16 +7,16 @@ async function antwoord(p: Page, tekst: string) {
   await expect(p.getByText('Antwoord verstuurd!')).toBeVisible();
 }
 
-test('laatste overblijver: fout of niets kost een leven, uitgeschakeld mag oefenen, de laatste wint', async ({ page }) => {
+test('last man standing: fout of niets kost een leven, uitgeschakeld mag oefenen, de laatste wint', async ({ page }) => {
   const controleer = geenFouten(page);
   await maakKlas(page, '5O', ['Peeters Anna', 'Claes Bert', 'Wouters Cas']);
   await page.goto('#/sets');
   await openVragenset(page, 'teambord-set.json');
-  await kiesSpel(page, 'Teams op de laptops (test)', 'Laatste overblijver');
+  await kiesSpel(page, 'Teams op de laptops (test)', 'Last man standing');
   await page.getByLabel('Levens').selectOption('2');
   const code = await startLive(page);
   const [anna, bert, cas] = [await leerling(page, code, 'Anna'), await leerling(page, code, 'Bert'), await leerling(page, code, 'Cas')];
-  await page.getByRole('button', { name: /Start Laatste overblijver/ }).click();
+  await page.getByRole('button', { name: /Start Last man standing/ }).click();
 
   // Vraag 1: Anna juist, Bert fout, Cas antwoordt niet.
   await expect(anna.locator('[data-levens="2"]')).toBeVisible();
@@ -30,12 +30,12 @@ test('laatste overblijver: fout of niets kost een leven, uitgeschakeld mag oefen
     await bert.screenshot({ path: process.env.SCHERMAFDRUK.replace('.png', '-laptop.png') });
   }
 
-  // Vraag 2: Bert en Cas fout: uitgeschakeld, Anna is de laatste overblijver.
+  // Vraag 2: Bert en Cas fout: uitgeschakeld, Anna blijft als laatste over.
   await page.getByRole('button', { name: 'Volgende vraag ▶' }).click();
   await antwoord(anna, '4');
   await antwoord(bert, '3');
   await antwoord(cas, '3');
-  await expect(page.locator('[data-levensuitslag]')).toContainText('Anna is de laatste overblijver!');
+  await expect(page.locator('[data-levensuitslag]')).toContainText('Anna: last man standing!');
   await expect(page.locator('[data-levensuitslag]')).toContainText('Uitgeschakeld: Bert, Cas');
   await expect(cas.locator('[data-uitgeschakeld]')).toBeVisible();
   await page.getByRole('button', { name: '📊 Tussenstand' }).click();

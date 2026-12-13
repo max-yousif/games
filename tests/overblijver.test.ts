@@ -7,7 +7,7 @@ let n = 0;
 const antw = (spelerId: string, vraagNr: number, juist: boolean, tijdMs = 1000): LiveAntwoord => ({ id: `a${n++}`, spelerId, vraagNr, antwoord: '', tijdMs, juist, punten: 0, poging: 1, beloning: null });
 const spelers = ['Anna', 'Bert', 'Cas'].map(speler);
 
-describe('laatste overblijver', () => {
+describe('last man standing', () => {
   it('fout of geen antwoord kost een leven; zonder levens uitgeschakeld', () => {
     // Vraag 0: Anna juist, Bert fout, Cas niets. Vraag 1: Anna juist, Bert fout.
     const a = [antw('Anna', 0, true), antw('Bert', 0, false), antw('Anna', 1, true), antw('Bert', 1, false)];

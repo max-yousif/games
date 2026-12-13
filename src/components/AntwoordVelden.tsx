@@ -1,4 +1,7 @@
-import type { Vraag } from '../lib/types';
+import { useState } from 'react';
+import { testPython, type TestUitslag } from '../lib/python';
+import type { PythonOpdracht, PythonTestgeval, Vraag } from '../lib/types';
+import { CodeVeld } from './CodeVeld';
 import { LETTERS, WAAR_ONWAAR } from '../lib/vraagtypes';
 import { Button, inputClass, labelClass } from './ui';
 
@@ -103,6 +106,8 @@ export function AntwoordVelden({ vraag: v, onChange }: { vraag: Vraag; onChange:
           </label>
         </div>
       );
+    case 'python':
+      return <PythonVelden vraag={v} onChange={onChange} />;
     case 'koppelen': {
       const paren = v.paren ?? [];
       const zet = (i: number, kant: 0 | 1, waarde: string) =>
@@ -176,6 +181,83 @@ function MeerkeuzeVelden({ vraag: v, onChange }: { vraag: Vraag; onChange: Wijzi
           </Button>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Python-opdracht: functie, startcode, tests en een voorbeeldoplossing om de tests te controleren. */
+function PythonVelden({ vraag: v, onChange }: { vraag: Vraag; onChange: Wijzig }) {
+  const code = v.code ?? { functie: '', tests: [{ invoer: '', verwacht: '' }] };
+  const zet = (c: Partial<PythonOpdracht>) => onChange((x) => ({ ...x, code: { ...(x.code ?? code), ...c } }));
+  const zetTest = (i: number, t: Partial<PythonTestgeval>) => zet({ tests: code.tests.map((x, j) => (j === i ? { ...x, ...t } : x)) });
+  const [uitslag, setUitslag] = useState<TestUitslag | 'bezig' | string | null>(null);
+  async function probeer() {
+    setUitslag('bezig');
+    try {
+      setUitslag(await testPython(code.oplossing ?? '', code.functie, code.tests));
+    } catch {
+      setUitslag('Python kon niet laden in deze browser.');
+    }
+  }
+  return (
+    <div className="space-y-3" data-python-editor>
+      <div className="w-64">
+        <label className={labelClass}>Naam van de functie</label>
+        <input aria-label="Naam van de functie" className={`${inputClass} font-mono`} placeholder="kwadraat" value={code.functie} onChange={(e) => zet({ functie: e.target.value.trim() })} />
+      </div>
+      <div>
+        <label className={labelClass}>Tests (argumenten → verwacht resultaat, in Python)</label>
+        <div className="space-y-2">
+          {code.tests.map((t, i) => (
+            <div key={i} className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-sm text-slate-500">{code.functie || 'f'}(</span>
+              <input aria-label={`Test ${i + 1}: argumenten`} className={`${inputClass.replace('w-full', 'w-40')} font-mono`} placeholder="3" value={t.invoer} onChange={(e) => zetTest(i, { invoer: e.target.value })} />
+              <span className="font-mono text-sm text-slate-500">) →</span>
+              <input aria-label={`Test ${i + 1}: verwacht`} className={`${inputClass.replace('w-full', 'w-40')} font-mono`} placeholder="9" value={t.verwacht} onChange={(e) => zetTest(i, { verwacht: e.target.value })} />
+              <label className="flex cursor-pointer items-center gap-1 text-sm text-slate-600">
+                <input type="checkbox" checked={!!t.verborgen} onChange={(e) => zetTest(i, { verborgen: e.target.checked || undefined })} />
+                verborgen
+              </label>
+              {code.tests.length > 1 && (
+                <button type="button" className="cursor-pointer px-1 text-slate-400 hover:text-red-600" aria-label={`Test ${i + 1} verwijderen`} onClick={() => zet({ tests: code.tests.filter((_, j) => j !== i) })}>
+                  ✕
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+        <Button variant="ghost" className="mt-1" onClick={() => zet({ tests: [...code.tests, { invoer: '', verwacht: '' }] })}>
+          + test
+        </Button>
+      </div>
+      <div>
+        <label className={labelClass}>Startcode voor de leerlingen (optioneel)</label>
+        <CodeVeld label="Startcode" rijen={3} waarde={code.start ?? ''} placeholder={`def ${code.functie || 'kwadraat'}(x):\n    `} onChange={(t) => zet({ start: t || undefined })} />
+      </div>
+      <div>
+        <label className={labelClass}>Voorbeeldoplossing (enkel voor jou, om de tests te controleren)</label>
+        <CodeVeld label="Voorbeeldoplossing" rijen={4} waarde={code.oplossing ?? ''} placeholder={`def ${code.functie || 'kwadraat'}(x):\n    return x * x`} onChange={(t) => zet({ oplossing: t || undefined })} />
+        <Button className="mt-2" disabled={uitslag === 'bezig' || !code.oplossing?.trim()} onClick={() => void probeer()}>
+          {uitslag === 'bezig' ? 'Testen…' : '▶ Tests uitvoeren'}
+        </Button>
+        {uitslag && uitslag !== 'bezig' && <TestResultaten uitslag={typeof uitslag === 'string' ? { fout: uitslag } : uitslag} tests={code.tests} />}
+      </div>
+    </div>
+  );
+}
+
+/** Per test juist of fout, met wat de functie teruggaf. */
+export function TestResultaten({ uitslag, tests }: { uitslag: TestUitslag; tests: readonly { invoer: string; verwacht: string; verborgen?: boolean }[] }) {
+  return (
+    <div className="mt-2 space-y-1 font-mono text-sm" data-testresultaten>
+      {uitslag.fout && <p className="rounded-lg bg-red-50 px-3 py-2 text-red-700">{uitslag.fout}</p>}
+      {uitslag.resultaten?.map((r, i) => (
+        <p key={i} className={`rounded-lg px-3 py-1.5 ${r.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'}`}>
+          {r.ok ? '✓' : '✗'} {tests[i]?.verborgen ? '(verborgen) ' : ''}({tests[i]?.invoer}) → {tests[i]?.verwacht}
+          {!r.ok && (r.fout ? ` · ${r.fout}` : ` · kreeg ${r.kreeg}`)}
+        </p>
+      ))}
+      {uitslag.uitvoer && <pre className="rounded-lg bg-slate-100 px-3 py-2 whitespace-pre-wrap text-slate-700">{uitslag.uitvoer}</pre>}
     </div>
   );
 }

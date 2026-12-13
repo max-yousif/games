@@ -2,7 +2,7 @@ import { schermNaam } from './logic';
 import type { LiveAntwoord, LiveSpeler, StandRij } from './types';
 
 /**
- * Laatste overblijver: een live quiz met levens. Wie een vraag fout of niet beantwoordt, verliest
+ * Last man standing: een live quiz met levens. Wie een vraag fout of niet beantwoordt, verliest
  * een leven; zonder levens ben je uitgeschakeld (je mag nog oefenen, maar het telt niet meer).
  * Zouden alle overblijvers tegelijk uitgeschakeld worden, dan blijven ze allemaal in het spel met
  * één leven: er is altijd een winnaar. Het spel stopt als er nog één overblijver is.

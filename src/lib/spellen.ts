@@ -23,7 +23,7 @@ export const SPEL_INFO: Record<SpelType, SpelInfo> = {
   vieropeenrij: { naam: 'Vier op een rij', icoon: '🔴', soort: 'bord' },
   bom: { naam: 'Bom doorgeven', icoon: '💣', soort: 'bord' },
   live: { naam: 'Live quiz', icoon: '💻', soort: 'live' },
-  overblijver: { naam: 'Laatste overblijver', icoon: '❤️', soort: 'live' },
+  overblijver: { naam: 'Last man standing', icoon: '❤️', soort: 'live' },
   kwadratentoren: { naam: 'Kwadratentoren', icoon: '🟧', soort: 'live', eigenTempo: true },
   escape: { naam: 'Escape room', icoon: '🗝️', soort: 'live', eigenTempo: true, inTeams: true, raadsel: true },
   codekraker: { naam: 'Codekraker', icoon: '🔐', soort: 'live', eigenTempo: true },
@@ -32,6 +32,7 @@ export const SPEL_INFO: Record<SpelType, SpelInfo> = {
   territorium: { naam: 'Territorium', icoon: '🖌️', soort: 'live', eigenTempo: true },
   puzzel: { naam: 'Puzzel', icoon: '🧩', soort: 'live', eigenTempo: true },
   grafiekjacht: { naam: 'Graph Sniper', icoon: '🎯', soort: 'live', eigenTempo: true },
+  codewedstrijd: { naam: 'Codewedstrijd', icoon: '🐍', soort: 'live', eigenTempo: true },
   cluedo: { naam: 'Murder Mystery', icoon: '🔎', soort: 'live', eigenTempo: true, inTeams: true, raadsel: true },
   whodunit: { naam: 'Whodunit', icoon: '🕵️', soort: 'live', eigenTempo: true, inTeams: true, raadsel: true },
 };

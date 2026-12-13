@@ -1,13 +1,31 @@
 import type { Toestand as ChallengerToestand, Uitslag as ChallengerUitslag } from '../live/challenger';
 export type Vak = 'wiskunde' | 'python' | 'ict' | 'andere';
 
-export type VraagType = 'open' | 'meerkeuze' | 'waaronwaar' | 'getal' | 'invullen' | 'ordenen' | 'koppelen';
+export type VraagType = 'open' | 'meerkeuze' | 'waaronwaar' | 'getal' | 'invullen' | 'ordenen' | 'koppelen' | 'python';
 
 /** Een grafiek bij een vraag: één tot drie voorschriften (f, g, h) in een assenstelsel. */
 export interface GrafiekFiguur {
   functies: string[];
   /** Zichtbaar deel van het assenstelsel (standaard x van −8 tot 8 en y van −6 tot 6). */
   venster?: { xMin: number; xMax: number; yMin: number; yMax: number };
+}
+
+/** Een test van een Python-opdracht: de argumenten en het verwachte resultaat, als Python. */
+export interface PythonTestgeval {
+  invoer: string;
+  verwacht: string;
+  /** Niet getoond aan de leerlingen (tegen uitkomsten die er gewoon in geschreven worden). */
+  verborgen?: boolean;
+}
+
+/** Python-opdracht (Codewedstrijd): schrijf een functie die de tests doorstaat. */
+export interface PythonOpdracht {
+  functie: string;
+  /** Code waarmee de leerling begint, bv. "def kwadraat(x):\n    ". */
+  start?: string;
+  tests: PythonTestgeval[];
+  /** Voorbeeldoplossing (enkel voor de leerkracht, om de tests te controleren). */
+  oplossing?: string;
 }
 
 /** Een variabele in een vraag: elke leerling krijgt een getal uit het bereik (stap 1, tenzij anders). */
@@ -57,6 +75,8 @@ export interface Vraag {
   alsCode?: boolean;
   /** Afbeelding of grafiek bij de vraag. */
   figuur?: Figuur;
+  /** Python-opdracht (type python). */
+  code?: PythonOpdracht;
   /** Variabelen: {{a}} of {{2*a}} in de tekst, de antwoorden en de grafiek krijgen per leerling andere getallen. */
   variabelen?: Variabele[];
   uitleg: string;
@@ -171,7 +191,7 @@ export interface CluedoOplossing {
   wapen: string;
 }
 
-export type SpelType = 'quizbord' | 'vieropeenrij' | 'bom' | 'live' | 'overblijver' | 'escape' | 'whodunit' | 'codekraker' | 'cluedo' | 'territorium' | 'grafiekjacht' | 'puzzel' | 'challenger' | 'touwtrek' | 'kwadratentoren';
+export type SpelType = 'quizbord' | 'vieropeenrij' | 'bom' | 'live' | 'overblijver' | 'codewedstrijd' | 'escape' | 'whodunit' | 'codekraker' | 'cluedo' | 'territorium' | 'grafiekjacht' | 'puzzel' | 'challenger' | 'touwtrek' | 'kwadratentoren';
 
 export interface Team {
   naam: string;
@@ -202,7 +222,7 @@ export interface LiveInfo {
   snelheidsbonus: boolean;
   /** true wanneer de server-gegevens gewist zijn (na "Afsluiten"). */
   afgesloten: boolean;
-  /** Laatste overblijver: levens per leerling bij de start. */
+  /** Last man standing: levens per leerling bij de start. */
   overblijver?: { levens: number };
   /** Escape room: de geheime code (enkel bij de leerkracht). */
   escapeCode?: string;

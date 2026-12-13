@@ -410,7 +410,7 @@ function VraagEditor({
           </div>
           <div>
             <label className={labelClass} htmlFor={`${id}-tekst`}>
-              {v.type === 'waaronwaar' ? 'Stelling' : v.type === 'invullen' ? 'Tekst met [[gaten]]' : 'Vraag'}
+              {v.type === 'waaronwaar' ? 'Stelling' : v.type === 'invullen' ? 'Tekst met [[gaten]]' : v.type === 'python' ? 'Opdracht' : 'Vraag'}
             </label>
             <textarea
               id={`${id}-tekst`}

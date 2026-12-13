@@ -46,7 +46,7 @@ export interface Keuzes {
   /** Escape room: aantal sloten (0 = alle vragen). */
   aantalSloten: number;
   strafTijd: number;
-  /** Laatste overblijver: levens per leerling. */
+  /** Last man standing: levens per leerling. */
   levens: number;
 }
 

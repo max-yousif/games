@@ -18,6 +18,16 @@ export function publiekeVraag(v: Vraag): PubliekeVraag {
     categorie: v.categorie,
     ...(heeftFiguur(v.figuur) ? { figuur: v.figuur } : {}),
     ...(v.variabelen?.length ? { variabelen: v.variabelen } : {}),
+    ...(v.type === 'python' && v.code
+      ? {
+          code: {
+            functie: v.code.functie,
+            ...(v.code.start ? { start: v.code.start } : {}),
+            voorbeelden: v.code.tests.filter((t) => !t.verborgen).map(({ invoer, verwacht }) => ({ invoer, verwacht })),
+            verborgen: v.code.tests.filter((t) => t.verborgen).length,
+          },
+        }
+      : {}),
   };
 }
 

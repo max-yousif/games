@@ -19,6 +19,7 @@ import { plaatsVan, schermNaam } from './logic';
 import { LiveFout, type LiveAntwoord, type LiveBackend, type LiveSessie, type LiveSpeler, type SessieInfo } from './types';
 import { ReactieKnoppen } from './Reacties';
 import { WegControle } from './WegControle';
+import { CodewedstrijdSpeler } from './CodewedstrijdSpeler';
 import { isWegActie, volgendeActieNr } from './codekraker';
 import { VerbindingsBolletje } from './VerbindingsBolletje';
 import { bevestig } from '../lib/bevestig';
@@ -359,6 +360,7 @@ function Spel({ be, deelname, onWeg }: { be: LiveBackend; deelname: Deelname; on
   if (sessie.modus === 'escape' && sessie.grafiekjacht) return metMelding(bordStil, <GrafiekjachtSpeler be={be} sessie={sessie} antwoorden={antwoorden} spelerId={ik?.id ?? null} nieuwSpel={nieuwSpel} />);
   if (sessie.modus === 'escape' && sessie.territorium) return metMelding(bordStil, weg(<TerritoriumSpeler be={be} sessie={sessie} antwoorden={antwoorden} spelerId={ik?.id ?? null} nieuwSpel={nieuwSpel} />));
   if (sessie.modus === 'escape' && sessie.cluedo) return metMelding(bordStil, weg((sessie.teamspel ? <TeamspelSpeler be={be} sessie={sessie} antwoorden={antwoorden} spelerId={ik?.id ?? null} spel={(a, id) => <CluedoSpeler be={be} sessie={sessie} antwoorden={a} spelerId={id} nieuwSpel={nieuwSpel} />} /> : <CluedoSpeler be={be} sessie={sessie} antwoorden={antwoorden} spelerId={ik?.id ?? null} nieuwSpel={nieuwSpel} />)));
+  if (sessie.modus === 'escape' && sessie.codewedstrijd) return metMelding(bordStil, weg(<CodewedstrijdSpeler be={be} sessie={sessie} antwoorden={antwoorden} spelerId={ik?.id ?? null} nieuwSpel={nieuwSpel} />));
   if (sessie.modus === 'escape' && sessie.kwadratentoren) return metMelding(bordStil, <KwadratentorenSpeler be={be} sessie={sessie} antwoorden={antwoorden} spelerId={ik?.id ?? null} nieuwSpel={nieuwSpel} />);
   if (sessie.modus === 'escape' && sessie.codekraker) return metMelding(
       bordStil,
@@ -402,7 +404,7 @@ function Spel({ be, deelname, onWeg }: { be: LiveBackend; deelname: Deelname; on
 
   const v = sessie.vraag;
   if (!v) return <p className="text-center text-xl text-slate-500">Even wachten…</p>;
-  // Laatste overblijver: de eigen levens (volgens de stand van het bord).
+  // Last man standing: de eigen levens (volgens de stand van het bord).
   const ob = sessie.overblijver;
   const mijnLevens = ob ? (sessie.stand.find((r) => r.id === ik?.id)?.levens ?? ob.levens) : null;
 

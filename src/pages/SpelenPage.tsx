@@ -5,7 +5,7 @@ import { supabaseIngesteld } from '../live/config';
 import { metOpgaven, nodigeVragen, opgaveVragen, STANDAARD_THEMA, themaProblemen, trekOplossing } from '../live/cluedo';
 import { raadselProblemen } from '../live/whodunit';
 import { LiveFout } from '../live/types';
-import { samenSpelen, speelbareVragen } from '../lib/questions';
+import { samenSpelen, speelbareVragen, vragenVoorSpel } from '../lib/questions';
 import { ga, href } from '../lib/route';
 import { maakTeams } from '../lib/session';
 import { korteNamen, naamVolgordeVan } from '../lib/students';
@@ -52,7 +52,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   const hoofdSet = bronSets[0] ?? null;
   const set = useMemo(() => (bronSets.length ? samenSpelen(bronSets) : null), [bronSets]);
   const gekozenSet = set?.id ?? '';
-  const alleVragen = set ? speelbareVragen(set) : [];
+  const alleVragen = set ? vragenVoorSpel(spel, speelbareVragen(set)) : [];
   // Vragen die niet meedoen in dit spel (de vragenset zelf blijft ongewijzigd).
   const [uit, setUit] = useState<Set<string>>(new Set());
   const vragen = alleVragen.filter((v) => !uit.has(v.id));
@@ -251,7 +251,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
                     ? `${nodigeVragen(cluedo.thema)} opgaven`
                     : spel === 'cluedo' && metOpgaven(cluedo.thema)
                       ? `${opgaveVragen(cluedo.thema, trekOplossing(cluedo.thema, () => 0), set!.vragen).length} opgaven`
-                      : `${liveAantal || vragen.length} vragen`}
+                      : `${liveAantal || vragen.length} ${spel === 'codewedstrijd' ? 'opdrachten' : 'vragen'}`}
               </strong>
               {klas && <> · {klas.leerlingen.length - afwezig.length} aanwezig</>}
             </div>

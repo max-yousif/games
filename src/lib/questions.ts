@@ -1,5 +1,5 @@
 import { newId, nu } from './ids';
-import type { Vak, Vraag, Vragenset } from './types';
+import type { SpelType, Vak, Vraag, Vragenset } from './types';
 import { gatenVan, gatLabel, WAAR_ONWAAR } from './vraagtypes';
 import { metGetallen, onbekendeVariabelen } from './variabelen';
 
@@ -148,6 +148,8 @@ export function juistAntwoord(v: Vraag): string {
       return v.alsCode ? `\`\`\`\n${v.opties.join('\n')}\n\`\`\`` : v.opties.map((o, i) => `${i + 1}. ${o}`).join('\n');
     case 'koppelen':
       return (v.paren ?? []).map(([l, r]) => `${l}  →  ${r}`).join('\n');
+    case 'python':
+      return v.code?.oplossing ? `\`\`\`\n${v.code.oplossing}\n\`\`\`` : '';
     default:
       // Enkel het eerste antwoord; andere schrijfwijzen ("ook juist") tellen mee bij het nakijken.
       return juisteAntwoorden(v)[0] ?? '';
@@ -189,6 +191,10 @@ export function vraagProblemen(sjabloon: Vraag): string[] {
     case 'ordenen':
       if (v.opties.filter((o) => o.trim()).length < 2) p.push('Geef minstens twee items om te ordenen.');
       break;
+    case 'python':
+      if (!/^[A-Za-z_]\w*$/.test(v.code?.functie ?? '')) p.push('Geef de naam van de functie (zonder haakjes).');
+      if (!v.code?.tests.some((t) => t.verwacht.trim())) p.push('Geef minstens één test.');
+      break;
     case 'koppelen': {
       const volledig = (v.paren ?? []).filter(([l, r]) => l.trim() && r.trim());
       if (volledig.length < 2) p.push('Geef minstens twee volledige paren.');
@@ -198,6 +204,9 @@ export function vraagProblemen(sjabloon: Vraag): string[] {
   }
   return p;
 }
+
+/** Python-opdrachten enkel in de Codewedstrijd, en daar enkel die. */
+export const vragenVoorSpel = (spel: SpelType | null, vragen: Vraag[]): Vraag[] => vragen.filter((v) => (v.type === 'python') === (spel === 'codewedstrijd'));
 
 /** Vragen die klaar zijn om te spelen; lege opties, items en paren worden weggelaten. */
 export function speelbareVragen(set: Vragenset): Vraag[] {

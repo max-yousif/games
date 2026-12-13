@@ -8,6 +8,7 @@ export const VRAAG_TYPES: { type: VraagType; icoon: string; naam: string; uitleg
   { type: 'invullen', icoon: '🧩', naam: 'Invullen', uitleg: 'Vul de ontbrekende woorden, getallen of code in.' },
   { type: 'ordenen', icoon: '↕️', naam: 'Ordenen', uitleg: 'Zet de stappen of codelijnen in de juiste volgorde.' },
   { type: 'koppelen', icoon: '🔗', naam: 'Koppelen', uitleg: 'Verbind wat bij elkaar hoort.' },
+  { type: 'python', icoon: '🐍', naam: 'Python-opdracht', uitleg: 'Schrijf een functie die de tests doorstaat (enkel in de Codewedstrijd).' },
 ];
 
 export const typeNaam = (t: VraagType) => VRAAG_TYPES.find((x) => x.type === t)?.naam ?? t;

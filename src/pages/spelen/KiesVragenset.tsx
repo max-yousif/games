@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, inputClass, Notice, Section } from '../../components/ui';
 import { metOpgaven, opgaveVragen, trekOplossing } from '../../live/cluedo';
-import { speelbareVragen, vakkenVan } from '../../lib/questions';
+import { speelbareVragen, vakkenVan, vragenVoorSpel } from '../../lib/questions';
 import { href } from '../../lib/route';
 import type { SpelType, Vak, Vragenset } from '../../lib/types';
 import { jarenVanSet, urenVanSet, VAK_LABELS } from '../SetsPage';
@@ -93,7 +93,7 @@ export function KiesVragenset({
       {set && gekozenSets.length > 1 && (
         <div className="sticky top-2 z-20 mb-4 flex flex-wrap items-center gap-3 rounded-xl border-2 border-[var(--accent)] bg-[var(--accent-soft)] p-3">
           <span className="font-semibold text-[var(--accent-tekst)]">
-            {set.titel} · {speelbareVragen(set).length} vragen
+            {set.titel} · {vragenVoorSpel(spel, speelbareVragen(set)).length} {spel === 'codewedstrijd' ? 'opdrachten' : 'vragen'}
           </span>
           <Button variant="primary" className="ml-auto" onClick={onVerder}>
             Verder →
@@ -135,7 +135,7 @@ export function KiesVragenset({
       )}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {sets.map((s) => {
-          const n = speelbareVragen(s).length;
+          const n = vragenVoorSpel(spel, speelbareVragen(s)).length;
           // Cluedo met opgaven per kaart heeft geen gewone vragen nodig.
           const opgaven = spel === 'cluedo' && s.cluedo && metOpgaven(s.cluedo) ? opgaveVragen(s.cluedo, trekOplossing(s.cluedo, () => 0), s.vragen).length : 0;
           const gekozen = gekozenSets.includes(s.id);

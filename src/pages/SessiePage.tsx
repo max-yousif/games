@@ -10,7 +10,7 @@ import { CoverContext } from '../live/Wachtruimte';
 import { VerbindingsBolletje } from '../live/VerbindingsBolletje';
 import { bouwRooster, winnaar } from '../lib/connectFour';
 import { SPEL_NAMEN } from '../lib/exportResults';
-import { samenSpelen, speelbareVragen } from '../lib/questions';
+import { samenSpelen, speelbareVragen, vragenVoorSpel } from '../lib/questions';
 import { ga, href } from '../lib/route';
 import { beeindig, nieuweSessie, setIds } from '../lib/session';
 import type { Store } from '../lib/store';
@@ -18,6 +18,7 @@ import type { Sessie } from '../lib/types';
 import { BomSpel } from '../games/BomSpel';
 import { bomWinnaar, nieuweBom } from '../lib/bom';
 import { CodekrakerHost } from '../live/CodekrakerHost';
+import { CodewedstrijdHost } from '../live/CodewedstrijdHost';
 import { CluedoHost } from '../live/CluedoHost';
 import { TerritoriumHost } from '../live/TerritoriumHost';
 import { GrafiekjachtHost } from '../live/GrafiekjachtHost';
@@ -68,7 +69,7 @@ export function SessiePage({ id, store }: { id: string; store: Store }) {
     const s = sessie!;
     const bronnen = setIds(s.setId).flatMap((id) => store.sets.filter((x) => x.id === id));
     const set = bronnen.length ? samenSpelen(bronnen) : undefined;
-    const vragen = set ? speelbareVragen(set) : s.vragen;
+    const vragen = set ? vragenVoorSpel(s.spelType, speelbareVragen(set)) : s.vragen;
     const nieuw = nieuweSessie({
       spelType: s.spelType,
       set: set ?? { id: s.setId, titel: s.setTitel, beschrijving: '', vak: 'andere', leerjaar: '', vragen, aangemaakt: s.gestart, gewijzigd: s.gestart },
@@ -150,6 +151,8 @@ export function SessiePage({ id, store }: { id: string; store: Store }) {
         <CluedoHost sessie={sessie} onUpdate={store.bewaarSessie} onBewaar={() => store.telGespeeld(sessie.id)} onVerwijder={verwijder} />
       ) : sessie.spelType === 'kwadratentoren' ? (
         <KwadratentorenHost sessie={sessie} onUpdate={store.bewaarSessie} onBewaar={() => store.telGespeeld(sessie.id)} onVerwijder={verwijder} />
+      ) : sessie.spelType === 'codewedstrijd' ? (
+        <CodewedstrijdHost sessie={sessie} onUpdate={store.bewaarSessie} onBewaar={() => store.telGespeeld(sessie.id)} onVerwijder={verwijder} />
       ) : sessie.spelType === 'codekraker' ? (
         <CodekrakerHost sessie={sessie} onUpdate={store.bewaarSessie} onBewaar={() => store.telGespeeld(sessie.id)} onVerwijder={verwijder} />
       ) : sessie.spelType === 'escape' || sessie.spelType === 'whodunit' ? (
