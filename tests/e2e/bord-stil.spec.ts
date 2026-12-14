@@ -12,9 +12,9 @@ test('laptop van de leerkracht weg: leerlingen zien een melding, daarna wordt al
   await page.getByRole('button', { name: /Start de escape room/ }).click();
   await expect(anna.locator('main button', { hasText: 'Slot 1' })).toBeVisible();
 
-  // Pauzeren tijdens een live spel: eerst bevestigen, dan kijkt niemand na.
+  // Naar de startpagina tijdens een live spel: eerst bevestigen, dan kijkt niemand na.
   const sessie = page.url();
-  await page.getByRole('button', { name: '⏸ Pauzeren' }).click();
+  await page.getByRole('button', { name: '🏠 Startpagina' }).click();
   await bevestig(page, /niets nagekeken/);
 
   await anna.locator('main button', { hasText: 'Slot 1' }).click();

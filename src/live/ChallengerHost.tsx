@@ -33,6 +33,7 @@ import { antwoordWeergave, automatischJuist, beurtenGelijk, oplossingVan, publie
 import { ReactiesOpBord } from './Reacties';
 import { LiveFout, type Beoordeling, type LiveAntwoord, type LiveSessie, type LiveSpeler, type StandRij } from './types';
 import { VraagTekst } from '../components/VraagFiguur';
+import { useAfstand } from './AfstandBord';
 
 type Props = { sessie: Sessie; onUpdate: (s: Sessie) => void; onBewaar: () => void; onVerwijder: () => void };
 type Log = NonNullable<NonNullable<Sessie['live']>['challenger']>['log'];
@@ -84,6 +85,8 @@ function ChallengerActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   const [fout, setFout] = useState<string | null>(null);
   const [bezig, setBezig] = useState(false);
   useEffect(() => be.volgSessie(live.sessieId, setServer), [be, live.sessieId]);
+  // Afstandsbediening: pauzeren kan altijd tijdens het spel.
+  useAfstand({}, {}, server);
   useEffect(() => be.volgSpelers(live.sessieId, setSpelers), [be, live.sessieId]);
   useEffect(() => be.volgAntwoorden(live.sessieId, setAntwoorden), [be, live.sessieId]);
 

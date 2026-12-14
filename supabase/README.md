@@ -86,7 +86,9 @@ Deze waarschuwingen zijn normaal:
   wachtwoord.
 
 **Na een update van de website** met wijzigingen aan `schema.sql`: voer het script opnieuw uit
-in de SQL Editor (het bewaart bestaande gegevens). Laatste wijziging (versie 6): de functies van
+in de SQL Editor (het bewaart bestaande gegevens). Laatste wijziging (versie 7): de
+afstandsbediening (`live_afstand`, `live_opdrachten`; enkel de leerkracht van het spel leest en
+schrijft) en de pauze (`live_sessies.pauze`). Daarvoor (versie 6): de functies van
 de oude kluis (`kluis_lees`, `kluis_schrijf`) zijn weg, zodat niemand er nog in kan schrijven.
 Daarvoor (versie 5): een vaste
 `search_path` voor elke functie en de deelfunctie enkel voor aangemelde gebruikers (wat de

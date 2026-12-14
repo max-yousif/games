@@ -17,6 +17,7 @@ import { teamId, voorLeden } from './teamspel';
 import { speel, useMuziek } from '../lib/geluid';
 import { bevestig } from '../lib/bevestig';
 import { metBeoordelingen, useNakijken } from './useNakijken';
+import { useAfstand } from './AfstandBord';
 
 /** Escape room en whodunit: elke leerling werkt in eigen tempo; de leerkracht volgt de voortgang. */
 /** Antwoorden per vraag in plaats van per slot (elke leerling heeft de vragen in een andere volgorde). */
@@ -47,6 +48,8 @@ function EscapeHostActief({ sessie, onUpdate: onUpdateProp, onBewaar, onVerwijde
   const spelNaam = whodunit ? 'De whodunit' : 'De escape room';
 
   useEffect(() => be.volgSessie(live.sessieId, setServer), [be, live.sessieId]);
+  // Afstandsbediening: pauzeren kan altijd tijdens het spel.
+  useAfstand({}, {}, server);
   useEffect(() => be.volgSpelers(live.sessieId, setSpelers), [be, live.sessieId]);
   useEffect(() => be.volgAntwoorden(live.sessieId, setAntwoorden), [be, live.sessieId]);
 

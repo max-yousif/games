@@ -32,6 +32,8 @@ import { TEAMBORD_SPELLEN } from '../live/teambord';
 import { useWakker } from '../lib/useWakker';
 import { bevestig } from '../lib/bevestig';
 import { LIVE_SPELLEN } from '../lib/spellen';
+import { AfstandBord, usePauzeKnop } from '../live/AfstandBord';
+import { backend } from '../live/config';
 
 /** Maakt de laatste handeling ongedaan (bij vier op een rij eerst de laatste schijf). */
 export function ongedaanMaken(s: Sessie): Sessie {
@@ -102,8 +104,7 @@ export function SessiePage({ id, store }: { id: string; store: Store }) {
   // Foto's van de vragenset(s) voor de wachtzaal (niet bij de puzzel: dat zou de oplossing verklappen).
   const covers = sessie.spelType === 'puzzel' ? [] : setIds(sessie.setId).flatMap((id) => store.sets.find((x) => x.id === id)?.cover ?? []);
 
-  return (
-    <CoverContext.Provider value={covers}>
+  const scherm = (
     <div className="flex h-screen flex-col bg-slate-100">
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 sm:flex-nowrap sm:px-6 sm:py-3">
         <div className="min-w-0 basis-full sm:flex-1 sm:basis-auto">
@@ -119,12 +120,13 @@ export function SessiePage({ id, store }: { id: string; store: Store }) {
           )}
           <GeluidMenu />
           <ToolKnop onClick={() => (volScherm ? document.exitFullscreen() : document.documentElement.requestFullscreen())} icoon={volScherm ? '⤡' : '⤢'} tekst={volScherm ? 'Venster' : 'Volledig scherm'} />
+          {liveLoopt && <PauzeKnop />}
           {!sessie.beeindigd && (
             <ToolKnop
-              onClick={async () => (!liveLoopt || (await bevestig('Pauzeren? Tot je terugkeert, wordt er niets nagekeken en wachten de leerlingen.', { ja: 'Pauzeren' }))) && ga({ pagina: 'start' })}
+              onClick={async () => (!liveLoopt || (await bevestig('Naar de startpagina? Tot je terugkeert, wordt er niets nagekeken en wachten de leerlingen.', { ja: 'Naar de startpagina' }))) && ga({ pagina: 'start' })}
               title="Het spel blijft bewaard; je kan het later hervatten"
-              icoon="⏸"
-              tekst="Pauzeren"
+              icoon={liveLoopt ? '🏠' : '⏸'}
+              tekst={liveLoopt ? 'Startpagina' : 'Pauzeren'}
             />
           )}
           {!sessie.beeindigd && !isLive && (
@@ -171,8 +173,26 @@ export function SessiePage({ id, store }: { id: string; store: Store }) {
         <VierOpEenRij sessie={sessie} onUpdate={store.bewaarSessie} />
       )}
     </div>
+  );
+
+  return (
+    <CoverContext.Provider value={covers}>
+      {liveLoopt ? (
+        <AfstandBord be={backend(sessie.live!.backend)} sessieId={sessie.live!.sessieId} spel={SPEL_NAMEN[sessie.spelType]} titel={sessie.setTitel} code={sessie.live!.code}>
+          {scherm}
+        </AfstandBord>
+      ) : (
+        scherm
+      )}
     </CoverContext.Provider>
   );
+}
+
+/** Live spel: alle laptops even stilzetten (ook met de afstandsbediening). */
+function PauzeKnop() {
+  const p = usePauzeKnop();
+  if (!p || p.pauze === null) return null;
+  return <ToolKnop onClick={() => p.zet(!p.pauze)} icoon={p.pauze ? '▶' : '⏸'} tekst={p.pauze ? 'Verder' : 'Pauze'} title="Alle laptops even stilzetten" />;
 }
 
 /** Knop in de bovenbalk; op een gsm of klein scherm enkel het icoon. */

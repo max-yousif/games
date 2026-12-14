@@ -14,6 +14,7 @@ import { LiveFout, type Beoordeling, type LiveAntwoord, type LiveSessie, type Li
 import { schermNaam } from './logic';
 import { bevestig } from '../lib/bevestig';
 import { metBeslist, useNakijken } from './useNakijken';
+import { useAfstand } from './AfstandBord';
 
 const fmt = (n: number) => n.toLocaleString('nl-BE');
 
@@ -45,6 +46,8 @@ function CodekrakerActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   const [bezig, setBezig] = useState(false);
 
   useEffect(() => be.volgSessie(live.sessieId, setServer), [be, live.sessieId]);
+  // Afstandsbediening: pauzeren kan altijd tijdens het spel.
+  useAfstand({}, {}, server);
   useEffect(() => be.volgSpelers(live.sessieId, setSpelers), [be, live.sessieId]);
   useEffect(() => be.volgAntwoorden(live.sessieId, setAntwoorden), [be, live.sessieId]);
 
@@ -155,6 +158,35 @@ function CodekrakerActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
       void actie(einde);
     }
   });
+
+  // Afstandsbediening: straffen en beëindigen.
+  const afstandActies: Record<string, () => unknown> = {};
+  const afstandKnop = (id: string, f: () => unknown) => {
+    afstandActies[id] = () => !bezig && f();
+    return id;
+  };
+  useAfstand(
+    server?.status === 'bezig'
+      ? {
+          info: stand.slice(0, 3).map((r, i) => `${i + 1}. ${r.naam}: ${r.punten.toLocaleString('nl-BE')}`),
+          knoppen: [{ id: afstandKnop('einde', () => actie(einde)), tekst: '⏹ Beëindigen', soort: 'gevaar', bevestig: 'Codekraker nu beëindigen?' }],
+          rijenTitel: wegOpen.length ? 'Verliet het spel' : undefined,
+          rijen: wegOpen.map((a) => {
+            const p = toestand.spelers.get(a.spelerId)!;
+            const b = wegStraf(toestand, a.spelerId);
+            return {
+              id: a.id,
+              tekst: `🙈 ${schermNaam(p.speler)}${p.wegStraffen > 0 ? ` (al ${p.wegStraffen}×)` : ''}: ${b.procent}% = ${b.straf.toLocaleString('nl-BE')} munten?`,
+              knoppen: [
+                { id: afstandKnop(`straf:${a.id}`, () => beslisWeg(a, true)), tekst: 'Straf', soort: 'primair' },
+                { id: afstandKnop(`geen:${a.id}`, () => beslisWeg(a, false)), tekst: 'Geen straf' },
+              ],
+            };
+          }),
+        }
+      : {},
+    afstandActies,
+  );
 
   if (server === undefined) return <div className="p-10 text-center text-xl text-slate-500">Verbinden met de server…</div>;
   if (server === null) {

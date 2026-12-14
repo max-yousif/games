@@ -15,6 +15,7 @@ import { beurtenGelijk, schermNaam, synchroniseer } from './logic';
 import { ReactiesOpBord } from './Reacties';
 import { LiveFout, type Beoordeling, type LiveAntwoord, type LiveSessie, type LiveSpeler, type StandRij } from './types';
 import { useNakijken } from './useNakijken';
+import { useAfstand } from './AfstandBord';
 
 const SYNC_MS = 10_000;
 
@@ -43,6 +44,8 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   const [fout, setFout] = useState<string | null>(null);
   const [bezig, setBezig] = useState(false);
   useEffect(() => be.volgSessie(live.sessieId, setServer), [be, live.sessieId]);
+  // Afstandsbediening: pauzeren kan altijd tijdens het spel.
+  useAfstand({}, {}, server);
   useEffect(() => be.volgSpelers(live.sessieId, setSpelers), [be, live.sessieId]);
   useEffect(() => be.volgAntwoorden(live.sessieId, setAntwoorden), [be, live.sessieId]);
 
@@ -244,6 +247,44 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
       void actie(einde);
     }
   });
+
+  // Afstandsbediening: gouden minuut, straffen en beëindigen.
+  const afstandActies: Record<string, () => unknown> = {};
+  const afstandKnop = (id: string, f: () => unknown) => {
+    afstandActies[id] = () => !bezig && f();
+    return id;
+  };
+  useAfstand(
+    server?.status === 'bezig'
+      ? {
+          kop: goudBezig ? '⭐ Gouden minuut' : `${spelers.filter((s) => s.verbonden).length} klimmers`,
+          info: lijst.slice(0, 3).map((p, i) => `${i + 1}. ${p.naam}: ${p.k.hoogte}`),
+          tot: resterend !== null && server.vraagStart ? new Date(server.vraagStart).getTime() + sessie.timer! * 1000 : null,
+          vanaf: resterend === null && server.vraagStart ? new Date(server.vraagStart).getTime() : null,
+          knoppen: [
+            ...(goudBezig ? [] : [{ id: afstandKnop(`goud:${goud.length}`, startGoud), tekst: '⭐ Gouden minuut' }]),
+            { id: afstandKnop('einde', () => actie(einde)), tekst: '⏹ Beëindigen', soort: 'gevaar' as const, bevestig: 'De Kwadratentoren nu beëindigen?' },
+          ],
+          rijenTitel: wegOpen.length ? 'Verliet het spel' : undefined,
+          rijen: wegOpen.flatMap((a) => {
+            const p = lijst.find((x) => x.id === a.spelerId);
+            return p
+              ? [
+                  {
+                    id: a.id,
+                    tekst: `🙈 ${p.naam}${p.k.weg > 0 ? ` (al ${p.k.weg}×)` : ''}: −${WEG_STRAF} platformen?`,
+                    knoppen: [
+                      { id: afstandKnop(`straf:${a.id}`, () => beslisWeg(a, true)), tekst: 'Straf', soort: 'primair' as const },
+                      { id: afstandKnop(`geen:${a.id}`, () => beslisWeg(a, false)), tekst: 'Geen straf' },
+                    ],
+                  },
+                ]
+              : [];
+          }),
+        }
+      : {},
+    afstandActies,
+  );
 
   if (server === undefined) return <div className="p-10 text-center text-xl text-slate-500">Verbinden met de server…</div>;
   if (server === null) {

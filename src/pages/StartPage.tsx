@@ -87,6 +87,12 @@ export function StartPage({ store }: { store: Store }) {
         </Section>
       )}
 
+      {aangemeld && (
+        <a href={href({ pagina: 'afstand', demo: false })} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-surface px-4 py-3 font-semibold shadow-sm hover:bg-slate-50 sm:hidden">
+          📱 Afstandsbediening
+        </a>
+      )}
+
       {opnieuw.length > 0 && (
         <Section title="Opnieuw">
           <ul className="divide-y divide-slate-100" data-opnieuw>

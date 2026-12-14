@@ -15,6 +15,7 @@ import { LiveFout, type Beoordeling, type LiveAntwoord, type LiveSessie, type Li
 import { VierBord } from './VierBord';
 import { bordLive, leesVierBeloning, nieuweBorden, vierStap, vierUitslag, VRAAG_SEC, ZET_SEC, type Bord, type VierLive } from './vierduel';
 import { useNakijken } from './useNakijken';
+import { useAfstand } from './AfstandBord';
 
 type Props = { sessie: Sessie; onUpdate: (s: Sessie) => void; onBewaar: () => void; onVerwijder: () => void };
 type Toestand = NonNullable<NonNullable<Sessie['live']>['vierduel']>;
@@ -38,6 +39,8 @@ function VierDuelActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   const [fout, setFout] = useState<string | null>(null);
   const [bezig, setBezig] = useState(false);
   useEffect(() => be.volgSessie(live.sessieId, setServer), [be, live.sessieId]);
+  // Afstandsbediening: pauzeren kan altijd tijdens het spel.
+  useAfstand({}, {}, server);
   useEffect(() => be.volgSpelers(live.sessieId, setSpelers), [be, live.sessieId]);
   useEffect(() => be.volgAntwoorden(live.sessieId, setAntwoorden), [be, live.sessieId]);
 

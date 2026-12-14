@@ -5,6 +5,7 @@ import type { Sessie } from '../lib/types';
 import { bevestig } from '../lib/bevestig';
 import { schermNaam } from './logic';
 import type { LiveSpeler } from './types';
+import { useAfstand } from './AfstandBord';
 
 /** Link die leerlingen openen op hun laptop. */
 export function deelnameLink(code: string, demo: boolean): string {
@@ -36,6 +37,11 @@ export function Wachtruimte({
   const link = deelnameLink(live.code, live.backend === 'lokaal');
   const aantal = spelers.filter((s) => s.verbonden).length;
   const covers = useContext(CoverContext);
+  const kanStarten = !bezig && sessie.vraagVolgorde.length > 0;
+  useAfstand(
+    { kop: 'Wachtzaal', info: [`${aantal} ${aantal === 1 ? 'leerling' : 'leerlingen'} verbonden`], knoppen: kanStarten ? [{ id: 'start', tekst: startTekst, soort: 'primair' }] : [] },
+    { start: () => kanStarten && onStart() },
+  );
   return (
     <div className="flex flex-1 flex-col items-center gap-6 pt-4">
       {covers.length > 0 ? (

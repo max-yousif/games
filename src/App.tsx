@@ -15,6 +15,7 @@ const SetsPage = lazy(() => import('./pages/SetsPage').then((m) => ({ default: m
 const SpelenPage = lazy(() => import('./pages/SpelenPage').then((m) => ({ default: m.SpelenPage })));
 const AanmeldenPage = lazy(() => import('./pages/AanmeldenPage').then((m) => ({ default: m.AanmeldenPage })));
 const ImporterenPage = lazy(() => import('./pages/ImporterenPage').then((m) => ({ default: m.ImporterenPage })));
+const AfstandPage = lazy(() => import('./pages/AfstandPage').then((m) => ({ default: m.AfstandPage })));
 const LiveSpelerPage = lazy(() => import('./live/LiveSpelerPage').then((m) => ({ default: m.LiveSpelerPage })));
 
 const laden = <div className="p-10 text-center text-slate-400">Laden…</div>;
@@ -154,6 +155,7 @@ export default function App() {
         {route.pagina === 'resultaten' && <ResultatenPage store={store} />}
         {route.pagina === 'aanmelden' && <AanmeldenPage store={store} />}
         {route.pagina === 'importeren' && <ImporterenPage key={route.setId ?? ''} setId={route.setId} store={store} />}
+        {route.pagina === 'afstand' && <AfstandPage store={store} demo={route.demo} />}
         </Suspense>
       </main>
     </div>

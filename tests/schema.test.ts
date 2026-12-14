@@ -107,7 +107,7 @@ describe('supabase-schema', () => {
     expect(await fout(als(ANNA, `insert into live_vragen (sessie_id, data) values ($1, '{}')`, [sessieId]))).toContain('row-level security');
     expect(await fout(als(ANNA, `update live_vragen set data = '{}' where sessie_id = $1`, [sessieId]))).not.toBe('geen fout');
     expect((await als<{ data: { vragen: unknown[] } }>(LEERKRACHT, 'select data from live_vragen where sessie_id = $1', [sessieId]))[0].data.vragen).toHaveLength(1);
-    expect((await als<{ live_schema_versie: number }>(ANNA, 'select live_schema_versie()'))[0].live_schema_versie).toBe(6);
+    expect((await als<{ live_schema_versie: number }>(ANNA, 'select live_schema_versie()'))[0].live_schema_versie).toBe(7);
   });
 
   it('laat geen antwoord toe als er geen vraag loopt', async () => {
@@ -372,6 +372,34 @@ describe('supabase-schema: leerkrachten en cloudopslag', () => {
     expect(await fout(als(VREEMDE, 'select live_melding($1, $2)', [s3.id, 'weg']))).toContain('geen_speler');
     expect(await fout(als(BERT, 'select live_melding($1, $2)', [s3.id, 'iets anders']))).not.toBe('geen fout');
     await als(LEERKRACHT, 'delete from live_sessies where id = $1', [s3.id]);
+  });
+
+  it('afstandsbediening en pauze: enkel de leerkracht van het spel', async () => {
+    const [s4] = await als<{ id: string; code: string }>(LEERKRACHT, `insert into live_sessies (titel, vrije_naam, modus, aantal_vragen) values ('Afstand', true, 'escape', 10) returning id, code`);
+    await als(ANNA, 'select * from live_deelnemen($1, $2)', [s4.code, 'Anna']);
+    // Het bord zet wat je kan bedienen; de gsm (zelfde account) leest het en stuurt een opdracht.
+    await als(LEERKRACHT, `insert into live_afstand (sessie_id, toestand) values ($1, '{"kop":"x"}') on conflict (sessie_id) do update set toestand = excluded.toestand`, [s4.id]);
+    await als(LEERKRACHT, `insert into live_afstand (sessie_id, toestand) values ($1, '{"kop":"y"}') on conflict (sessie_id) do update set toestand = excluded.toestand`, [s4.id]);
+    expect(await als(LEERKRACHT, 'select toestand from live_afstand where sessie_id = $1', [s4.id])).toEqual([{ toestand: { kop: 'y' } }]);
+    await als(LEERKRACHT, `insert into live_opdrachten (sessie_id, opdracht) values ($1, '{"knop":"start"}')`, [s4.id]);
+    expect(await als(LEERKRACHT, 'select opdracht from live_opdrachten where sessie_id = $1', [s4.id])).toEqual([{ opdracht: { knop: 'start' } }]);
+    // Leerlingen en andere leerkrachten zien niets en kunnen niets sturen.
+    for (const wie of [ANNA, VREEMDE, COLLEGA]) {
+      expect(await als(wie, 'select * from live_afstand')).toEqual([]);
+      expect(await als(wie, 'select * from live_opdrachten')).toEqual([]);
+      expect(await fout(als(wie, `insert into live_opdrachten (sessie_id, opdracht) values ($1, '{"knop":"start"}')`, [s4.id]))).toContain('row-level security');
+      expect(await fout(als(wie, `insert into live_afstand (sessie_id, toestand) values ($1, '{}')`, [s4.id]))).not.toBe('geen fout');
+    }
+    // Te groot: geweigerd.
+    expect(await fout(als(LEERKRACHT, `insert into live_opdrachten (sessie_id, opdracht) values ($1, jsonb_build_object('x', repeat('a', 2000)))`, [s4.id]))).not.toBe('geen fout');
+    // Pauze: de leerkracht zet ze aan, de leerling ziet ze maar kan ze niet wijzigen.
+    await als(LEERKRACHT, 'update live_sessies set pauze = true where id = $1', [s4.id]);
+    expect(await als(ANNA, 'select pauze from live_sessies where id = $1', [s4.id])).toEqual([{ pauze: true }]);
+    await als(ANNA, 'update live_sessies set pauze = false where id = $1', [s4.id]);
+    expect(await als(LEERKRACHT, 'select pauze from live_sessies where id = $1', [s4.id])).toEqual([{ pauze: true }]);
+    // Weg met het spel.
+    await als(LEERKRACHT, 'delete from live_sessies where id = $1', [s4.id]);
+    expect(await als(LEERKRACHT, 'select * from live_afstand where sessie_id = $1', [s4.id])).toEqual([]);
   });
 
   it('hoogstens 20 antwoorden per 10 seconden per leerling', async () => {

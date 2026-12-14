@@ -299,6 +299,36 @@ create policy melding_lezen on public.live_meldingen for select to authenticated
   using (public.live_is_host(sessie_id));
 grant select on public.live_meldingen to authenticated;
 
+-- Pauze: de leerkracht zet alle laptops even stil (met de afstandsbediening of op het bord).
+alter table public.live_sessies add column if not exists pauze boolean not null default false;
+
+-- Afstandsbediening: de gsm van de leerkracht (hetzelfde account) bedient het bord. Het bord zet
+-- in live_afstand wat je kan bedienen, de gsm stuurt opdrachten in live_opdrachten. Enkel de
+-- leerkracht van het spel leest en schrijft (leerlingen kunnen dus niets bedienen).
+create table if not exists public.live_afstand (
+  sessie_id uuid primary key references public.live_sessies (id) on delete cascade,
+  toestand jsonb not null check (pg_column_size(toestand) < 20000),
+  bijgewerkt timestamptz not null default now()
+);
+alter table public.live_afstand enable row level security;
+drop policy if exists afstand_host on public.live_afstand;
+create policy afstand_host on public.live_afstand for all to authenticated
+  using (public.live_is_host(sessie_id)) with check (public.live_is_host(sessie_id));
+grant select, insert, update on public.live_afstand to authenticated;
+
+create table if not exists public.live_opdrachten (
+  id bigint generated always as identity primary key,
+  sessie_id uuid not null references public.live_sessies (id) on delete cascade,
+  opdracht jsonb not null check (pg_column_size(opdracht) < 1000),
+  aangemaakt timestamptz not null default now()
+);
+create index if not exists live_opdrachten_sessie on public.live_opdrachten (sessie_id);
+alter table public.live_opdrachten enable row level security;
+drop policy if exists opdracht_host on public.live_opdrachten;
+create policy opdracht_host on public.live_opdrachten for all to authenticated
+  using (public.live_is_host(sessie_id)) with check (public.live_is_host(sessie_id));
+grant select, insert on public.live_opdrachten to authenticated;
+
 -- Een melding van de eigen laptop (hoogstens één per 5 seconden per leerling).
 create or replace function public.live_melding(p_sessie uuid, p_soort text)
 returns void
@@ -468,7 +498,7 @@ $$;
 -- Versie van dit schema (de controle-workflow kijkt of de database bij is).
 create or replace function public.live_schema_versie()
 returns int
-language sql stable set search_path = public as $$ select 6 $$;
+language sql stable set search_path = public as $$ select 7 $$;
 grant execute on function public.live_schema_versie() to anon, authenticated;
 
 -- ---------- Functies voor de leerkracht ----------
@@ -544,6 +574,12 @@ begin
     end if;
     if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'live_meldingen') then
       alter publication supabase_realtime add table public.live_meldingen;
+    end if;
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'live_afstand') then
+      alter publication supabase_realtime add table public.live_afstand;
+    end if;
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'live_opdrachten') then
+      alter publication supabase_realtime add table public.live_opdrachten;
     end if;
   end if;
 end;

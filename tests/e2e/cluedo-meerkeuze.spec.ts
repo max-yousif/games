@@ -21,7 +21,7 @@ test('cluedo met meerkeuzevragen: kaarten uit de uitleg, elke keuze streept stil
   if (process.env.SCHERMAFDRUK) await page.screenshot({ path: process.env.SCHERMAFDRUK.replace('.png', '-editor.png'), fullPage: true });
   const code = await startLive(page);
   const anna = await leerling(page, code, 'Anna');
-  await page.getByRole('button', { name: /Start/ }).click();
+  await page.getByRole('button', { name: /Start Murder Mystery/ }).click();
 
   await expect(anna.locator('[data-opgave]')).toHaveCount(3);
   // Geen uitkomsten op het blad (die zouden het antwoord verraden).

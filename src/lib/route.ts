@@ -12,7 +12,8 @@ export type Route =
   | { pagina: 'resultaten' }
   | { pagina: 'aanmelden' }
   | { pagina: 'importeren'; setId?: string }
-  | { pagina: 'live'; code?: string; demo: boolean };
+  | { pagina: 'live'; code?: string; demo: boolean }
+  | { pagina: 'afstand'; demo: boolean };
 
 export function parseHash(hash: string): Route {
   const [pad, query = ''] = hash.replace(/^#\/?/, '').split('?');
@@ -41,6 +42,8 @@ export function parseHash(hash: string): Route {
       return { pagina: 'importeren', setId: params.get('set') ?? undefined };
     case 'live':
       return { pagina: 'live', code: params.get('code') ?? undefined, demo: params.get('demo') === '1' };
+    case 'afstand':
+      return { pagina: 'afstand', demo: params.get('demo') === '1' };
     default:
       return { pagina: 'start' };
   }
@@ -65,6 +68,8 @@ export function href(r: Route): string {
       if (r.demo) q.set('demo', '1');
       return `#/live${q.size ? `?${q}` : ''}`;
     }
+    case 'afstand':
+      return r.demo ? '#/afstand?demo=1' : '#/afstand';
     default:
       return `#/${r.pagina}`;
   }

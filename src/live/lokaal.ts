@@ -1,3 +1,4 @@
+import { leesOpdracht, leesToestand, type AfstandToestand } from './afstand';
 import { zetVerbinding } from './verbinding';
 import { BONUS_NR } from './challenger';
 import { isGeldigeReactie, LiveFout, type Beoordeling, type LiveAntwoord, type LiveBackend, type LiveSessie, type LiveSpeler, type PubliekeVraag } from './types';
@@ -14,6 +15,8 @@ interface Rijen {
   antwoorden: (LiveAntwoord & { sessieId: string; aangemaaktMs: number })[];
   /** Bijlage per sessie (de foto van de puzzel). */
   bijlagen?: Record<string, string>;
+  /** Afstandsbediening: wat het bord te bedienen geeft, per sessie. */
+  afstand?: Record<string, AfstandToestand>;
 }
 
 const SLEUTEL = 'klasspelen.lokaal-live';
@@ -201,6 +204,41 @@ export function lokaalBackend(uid: string = tabbladId(), opslag: Opslag = browse
       return () => kanaal.close();
     },
 
+    // Afstandsbediening. In deze demo is elk tabblad een ander toestel: de gsm (een ander tabblad)
+    // mag dus het bord van deze browser bedienen. Op de echte server enkel met hetzelfde account.
+    async mijnSessies() {
+      const r = await lees();
+      return r.sessies
+        .filter((s) => s.status !== 'einde')
+        .sort((a, b) => b.aangemaakt - a.aangemaakt)
+        .map((s) => ({ id: s.id, titel: s.titel, code: s.code }));
+    },
+
+    async zetAfstand(sessieId, toestand) {
+      await wijzig((r) => {
+        if (isHost(r, sessieId)) r.afstand = { ...r.afstand, [sessieId]: toestand };
+      });
+    },
+
+    volgAfstand(sessieId, cb) {
+      return volg((r) => (sessie(r, sessieId) ? leesToestand(r.afstand?.[sessieId]) : null), cb);
+    },
+
+    async stuurOpdracht(sessieId, opdracht) {
+      const kanaal = new BroadcastChannel(`klasspelen-afstand-${sessieId}`);
+      kanaal.postMessage(opdracht);
+      kanaal.close();
+    },
+
+    volgOpdrachten(sessieId, cb) {
+      const kanaal = new BroadcastChannel(`klasspelen-afstand-${sessieId}`);
+      kanaal.onmessage = (e: MessageEvent) => {
+        const o = leesOpdracht(e.data);
+        if (o) cb(o);
+      };
+      return () => kanaal.close();
+    },
+
     async reageer(sessieId, reactie) {
       // Andere tabbladen van deze browser (het bord) ontvangen de reactie.
       const kanaal = new BroadcastChannel(`klasspelen-reacties-${sessieId}`);
@@ -329,6 +367,7 @@ export function lokaalBackend(uid: string = tabbladId(), opslag: Opslag = browse
       await wijzig((r) => {
         if (!isHost(r, sessieId)) return;
         if (r.bijlagen) delete r.bijlagen[sessieId];
+        if (r.afstand) delete r.afstand[sessieId];
         r.sessies = r.sessies.filter((s) => s.id !== sessieId);
         r.spelers = r.spelers.filter((p) => p.sessieId !== sessieId);
         r.antwoorden = r.antwoorden.filter((a) => a.sessieId !== sessieId);

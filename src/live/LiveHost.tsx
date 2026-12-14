@@ -6,7 +6,7 @@ import type { Sessie, Vraag } from '../lib/types';
 import { tekstMetGaten } from '../lib/vraagtypes';
 import { backend } from './config';
 import { ReactiesOpBord } from './Reacties';
-import { type AntwoordGroep, automatischeBeoordelingen, berekenStand, beurtenGelijk, oplossingVan, publiekeVraagIn, puntenVoor, synchroniseer, tussenstand } from './logic';
+import { type AntwoordGroep, antwoordWeergave, groepeerAntwoorden, publiekeVraag, automatischeBeoordelingen, berekenStand, beurtenGelijk, oplossingVan, publiekeVraagIn, puntenVoor, synchroniseer, tussenstand } from './logic';
 import { LiveFout, type Beoordeling, type LiveAntwoord, type LiveSessie, type LiveSpeler } from './types';
 import { speel, useMuziek } from '../lib/geluid';
 import { bevestig } from '../lib/bevestig';
@@ -15,6 +15,9 @@ import { Antwoorden, LiveEinde, TussenstandScherm } from './LiveQuizScherm';
 import { isGedaan, overblijvers, overblijverStand } from './overblijver';
 import { LevensBord, LevensLijst, LevensUitslag } from './OverblijverBord';
 import { VraagTekst } from '../components/VraagFiguur';
+import { useAfstand } from './AfstandBord';
+import { kort, platteTekst, type AfstandDeel } from './afstand';
+import { isKeuzeVraag } from '../lib/vraagtypes';
 
 /** Live quiz: elke leerling beantwoordt dezelfde vraag op de eigen laptop. */
 export function LiveHost({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie: Sessie; onUpdate: (s: Sessie) => void; onBewaar: () => void; onVerwijder: () => void }) {
@@ -33,6 +36,8 @@ function LiveHostActief({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie: S
   const [bezig, setBezig] = useState(false);
 
   useEffect(() => be.volgSessie(live.sessieId, setServer), [be, live.sessieId]);
+  // Afstandsbediening: pauzeren kan altijd tijdens het spel.
+  useAfstand({}, {}, server);
   useEffect(() => be.volgSpelers(live.sessieId, setSpelers), [be, live.sessieId]);
   useEffect(() => be.volgAntwoorden(live.sessieId, setAntwoorden), [be, live.sessieId]);
 
@@ -145,7 +150,7 @@ function LiveHostActief({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie: S
 
   // Automatisch het antwoord tonen als de tijd om is of iedereen geantwoord heeft.
   const [resterend, setResterend] = useState<number | null>(null);
-  const startRef = useRef<{ nr: number; t: number } | null>(null);
+  const startRef = useRef<{ nr: number; t: number; vanaf: string | null } | null>(null);
   const autoRef = useRef(-1);
   // Bij Last man standing wacht het bord enkel op wie nog meedoet.
   const verbonden = spelers.filter((s) => s.verbonden && (!ob || (ob.find((o) => o.id === s.id)?.levens ?? 1) > 0));
@@ -156,19 +161,71 @@ function LiveHostActief({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie: S
       setResterend(null);
       return;
     }
-    if (startRef.current?.nr !== nr) startRef.current = { nr, t: Date.now() };
+    // Een nieuwe vraag, of dezelfde vraag opnieuw gestart na een pauze: de tijd begint opnieuw.
+    if (startRef.current?.nr !== nr || startRef.current.vanaf !== server.vraagStart) startRef.current = { nr, t: Date.now(), vanaf: server.vraagStart };
     if (!sessie.timer) return;
     const tik = () => setResterend(Math.max(0, sessie.timer! - Math.floor((Date.now() - startRef.current!.t) / 1000)));
     tik();
     const id = window.setInterval(tik, 250);
     return () => window.clearInterval(id);
-  }, [server?.status, nr, sessie.timer]);
+  }, [server?.status, server?.vraagStart, nr, sessie.timer]);
+
+  // Na een pauze tijdens een vraag met een timer: de tijd voor die vraag begint opnieuw.
+  const wasPauze = useRef(false);
+  useEffect(() => {
+    const p = !!server?.pauze;
+    if (wasPauze.current && !p && server?.status === 'vraag' && sessie.timer && vraag) void actie(() => be.startVraag(live.sessieId, nr, publiekeVraagIn(vraag, sessie.vragen)));
+    wasPauze.current = p;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [server?.pauze]);
   useEffect(() => {
     if (resterend !== null && resterend > 0 && resterend <= 5) speel('tik');
   }, [resterend]);
+
+  // Afstandsbediening: de quiz verder zetten en afwijkende antwoorden goed- of afkeuren.
+  const laatste = nr + 1 >= sessie.vraagVolgorde.length || gedaan;
+  const afstand: AfstandDeel = {};
+  const acties: Record<string, () => unknown> = {};
+  const knop = (id: string, f: () => unknown) => {
+    acties[id] = () => !bezig && f();
+    return id;
+  };
+  if (vraag && server?.status === 'vraag') {
+    const n = huidige.filter((a) => verbonden.some((s) => s.id === a.spelerId)).length;
+    afstand.kop = `Vraag ${nr + 1} / ${sessie.vraagVolgorde.length}`;
+    afstand.info = [platteTekst(vraag.tekst), `${n} / ${verbonden.length} ${ob ? 'overblijvers ' : ''}geantwoord`];
+    afstand.tot = sessie.timer && startRef.current?.nr === nr ? startRef.current.t + sessie.timer * 1000 : null;
+    afstand.knoppen = [{ id: knop(`toon:${nr}`, toonAntwoord), tekst: 'Toon antwoord', soort: 'primair' }];
+  } else if (vraag && server?.status === 'antwoord') {
+    afstand.kop = `Vraag ${nr + 1} / ${sessie.vraagVolgorde.length}: antwoord`;
+    afstand.info = [`✓ ${platteTekst(oplossingVan(vraag).antwoord)}`, `${huidige.filter((a) => a.juist).length} van ${huidige.length} juist`];
+    afstand.knoppen = [
+      laatste
+        ? { id: knop(`einde:${nr}`, () => actie(einde)), tekst: 'Eindstand 🏆', soort: 'primair' }
+        : { id: knop(`volgende:${nr}`, volgende), tekst: 'Volgende vraag ▶', soort: 'primair' },
+      { id: knop(`stand:${nr}:${toonStand ? 1 : 0}`, () => setToonStand((t) => !t)), tekst: toonStand ? '← Terug naar het antwoord' : '📊 Tussenstand' },
+      ...(laatste ? [] : [{ id: knop(`stop:${nr}`, () => actie(einde)), tekst: '⏹ Nu stoppen', soort: 'gevaar' as const, bevestig: 'De quiz nu beëindigen en de eindstand tonen?' }]),
+    ];
+    if (!isKeuzeVraag(vraag)) {
+      const publiek = publiekeVraag(vraag);
+      afstand.rijenTitel = 'Antwoorden';
+      afstand.rijen = groepeerAntwoorden(huidige).map((g) => {
+        const k = kort(g.sleutel);
+        return {
+          id: k,
+          tekst: `${g.juist ? '✅' : g.juist === false ? '❌' : '❔'} ${g.antwoorden.length}× ${platteTekst(antwoordWeergave(publiek, g.tekst), 80)}`,
+          knoppen: [
+            { id: knop(`goed:${nr}:${k}`, () => zetGroep(g, true)), tekst: '✓', soort: g.juist ? ('primair' as const) : undefined },
+            { id: knop(`fout:${nr}:${k}`, () => zetGroep(g, false)), tekst: '✗', soort: g.juist === false ? ('gevaar' as const) : undefined },
+          ],
+        };
+      });
+    }
+  }
+  useAfstand(afstand, acties);
   const toonRef = useRef(toonAntwoord);
   toonRef.current = toonAntwoord;
-  const moetTonen = server?.status === 'vraag' && (iedereen || resterend === 0);
+  const moetTonen = server?.status === 'vraag' && !server.pauze && (iedereen || resterend === 0);
   useEffect(() => {
     if (!moetTonen || autoRef.current === nr) return;
     // Even wachten zodat antwoorden die net op tijd verstuurd werden nog binnenkomen.

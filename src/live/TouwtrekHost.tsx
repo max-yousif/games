@@ -18,6 +18,7 @@ import { aantalTouwTeams, DREMPEL, KEUZE_NR, positie, rustIn, schema, teamStand,
 import { maxPerTeam, verwerkKeuzes, vulAan } from './teamkeuze';
 import { LiveFout, type Beoordeling, type LiveAntwoord, type LiveSessie, type LiveSpeler, type StandRij } from './types';
 import { useNakijken } from './useNakijken';
+import { useAfstand } from './AfstandBord';
 
 type Props = { sessie: Sessie; onUpdate: (s: Sessie) => void; onBewaar: () => void; onVerwijder: () => void };
 type Toestand = NonNullable<NonNullable<Sessie['live']>['touwtrek']>;
@@ -45,6 +46,8 @@ function TouwtrekActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   const [fout, setFout] = useState<string | null>(null);
   const [bezig, setBezig] = useState(false);
   useEffect(() => be.volgSessie(live.sessieId, setServer), [be, live.sessieId]);
+  // Afstandsbediening: pauzeren kan altijd tijdens het spel.
+  useAfstand({}, {}, server);
   useEffect(() => be.volgSpelers(live.sessieId, setSpelers), [be, live.sessieId]);
   useEffect(() => be.volgAntwoorden(live.sessieId, setAntwoorden), [be, live.sessieId]);
 

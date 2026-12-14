@@ -1,4 +1,5 @@
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
+import { leesOpdracht, leesToestand } from './afstand';
 import { zetVerbinding } from './verbinding';
 import { isGeldigeReactie, LiveFout, type Beoordeling, type FoutCode, type LiveAntwoord, type LiveBackend, type LiveSessie, type LiveSpeler, type Reactie, type SessieInfo } from './types';
 
@@ -26,7 +27,7 @@ export function vertaal(error: { message?: string; code?: string; status?: numbe
   // school delen alle laptops één adres (Authentication → Rate Limits).
   if (error?.status === 429 || error?.code === 'over_request_rate_limit' || /rate limit/i.test(msg)) throw new LiveFout('te_veel_laptops');
   // Functie of kolom bestaat nog niet: het schema werd niet opnieuw uitgevoerd na een update.
-  if (error?.code === 'PGRST202' || error?.code === 'PGRST205' || error?.code === '42P01' || error?.code === '42883' || /could not find the function/i.test(msg)) throw new LiveFout('schema_oud');
+  if (error?.code === 'PGRST202' || error?.code === 'PGRST204' || error?.code === 'PGRST205' || error?.code === '42703' || error?.code === '42P01' || error?.code === '42883' || /could not find the function/i.test(msg)) throw new LiveFout('schema_oud');
   const code = CODES.find((c) => msg.includes(c));
   if (code) throw new LiveFout(code);
   if (/anonymous sign-ins are disabled/i.test(msg)) throw new LiveFout('anoniem_uit');
@@ -72,11 +73,14 @@ function sessieUit(r: any, statisch?: unknown): LiveSessie {
     timer: r.timer,
     oplossing: r.oplossing,
     stand: r.stand ?? [],
+    pauze: r.pauze === true,
   };
 }
 
 /** De kolommen van live_sessies die een laptop opvraagt (niet de vragen: die komen één keer uit live_vragen). */
 const SESSIE_KOLOMMEN = 'id,code,titel,modus,namen,vrije_naam,status,vraag_nr,aantal_vragen,vraag,wachttijd,vraag_start,timer,oplossing,stand';
+/** Met de pauze (schema 7); een oudere database kent die kolom nog niet. */
+let metPauze = true;
 
 const spelerUit = (r: any): LiveSpeler => ({ id: r.id, naam: r.naam, bijnaam: r.bijnaam ?? null, verbonden: r.uid !== null });
 
@@ -181,7 +185,7 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
   const TOUW_MS = 1500;
   /** Per sessie: de lijsten met antwoorden die een beoordeling van dit bord meteen moeten tonen. */
   const nagekeken = new Map<string, Set<(items: Beoordeling[]) => void>>();
-  const standWacht = new Map<string, { patch: Partial<Pick<LiveSessie, 'status' | 'oplossing' | 'stand'>>; timer: number }>();
+  const standWacht = new Map<string, { patch: Partial<Pick<LiveSessie, 'status' | 'oplossing' | 'stand' | 'pauze'>>; timer: number }>();
   const standLaatst = new Map<string, number>();
 
   function volg<T>(
@@ -453,6 +457,56 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
       };
     },
 
+    async mijnSessies() {
+      const ik = await uid();
+      const { data, error } = await (await sb()).from('live_sessies').select('id,titel,code').eq('host', ik).neq('status', 'einde').order('aangemaakt', { ascending: false }).limit(10);
+      if (error) vertaal(error);
+      return (data ?? []) as { id: string; titel: string; code: string }[];
+    },
+
+    async zetAfstand(sessieId, toestand) {
+      const { error } = await (await sb()).from('live_afstand').upsert({ sessie_id: sessieId, toestand, bijgewerkt: new Date().toISOString() });
+      if (error) vertaal(error);
+    },
+
+    volgAfstand(sessieId, cb) {
+      return volg(
+        'live_afstand',
+        `sessie_id=eq.${sessieId}`,
+        async () => {
+          const { data, error } = await (await sb()).from('live_afstand').select('toestand').eq('sessie_id', sessieId).maybeSingle();
+          if (error) vertaal(error);
+          return leesToestand((data as { toestand?: unknown } | null)?.toestand);
+        },
+        cb,
+        (p) => (p.eventType === 'DELETE' ? null : p.new ? (leesToestand((p.new as { toestand?: unknown }).toestand) ?? undefined) : undefined),
+      );
+    },
+
+    async stuurOpdracht(sessieId, opdracht) {
+      const { error } = await (await sb()).from('live_opdrachten').insert({ sessie_id: sessieId, opdracht });
+      if (error) vertaal(error);
+    },
+
+    volgOpdrachten(sessieId, cb) {
+      let actief = true;
+      let kanaal: RealtimeChannel | null = null;
+      void sb().then((c) => {
+        if (!actief) return;
+        kanaal = c
+          .channel(`live_opdrachten:${sessieId}:${Math.random().toString(36).slice(2)}`)
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'live_opdrachten', filter: `sessie_id=eq.${sessieId}` }, (p: { new: { opdracht?: unknown } }) => {
+            const o = leesOpdracht(p.new?.opdracht);
+            if (o) cb(o);
+          })
+          .subscribe();
+      });
+      return () => {
+        actief = false;
+        if (kanaal) void sb().then((c) => c.removeChannel(kanaal!));
+      };
+    },
+
     async reageer(sessieId, reactie) {
       const ch = await reactieKanaal(sessieId).kanaal;
       await ch.send({ type: 'broadcast', event: 'reactie', payload: reactie });
@@ -714,7 +768,12 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
         async () => {
           const c = await sb();
           // Alles behalve de (grote) vragen: dit gebeurt ook elke minuut als vangnet.
-          const { data, error } = await c.from('live_sessies').select(SESSIE_KOLOMMEN).eq('id', sessieId).maybeSingle();
+          let { data, error } = await c.from('live_sessies').select(metPauze ? `${SESSIE_KOLOMMEN},pauze` : SESSIE_KOLOMMEN).eq('id', sessieId).maybeSingle();
+          if (error?.code === '42703' && metPauze) {
+            // Schema nog niet bijgewerkt: zonder pauze verder.
+            metPauze = false;
+            ({ data, error } = await c.from('live_sessies').select(SESSIE_KOLOMMEN).eq('id', sessieId).maybeSingle());
+          }
           if (error) vertaal(error);
           if (data && statisch === undefined) statisch = await haalStatisch(c);
           ruw = data as Record<string, unknown> | null;

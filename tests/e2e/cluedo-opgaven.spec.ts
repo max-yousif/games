@@ -11,7 +11,7 @@ test('cluedo met opgaven per kaart: een gelijkwaardige uitkomst streept die kaar
   if (process.env.SCHERMAFDRUK) await page.screenshot({ path: process.env.SCHERMAFDRUK.replace('.png', '-editor.png'), fullPage: true });
   const code = await startLive(page);
   const anna = await leerling(page, code, 'Anna');
-  await page.getByRole('button', { name: /Start/ }).click();
+  await page.getByRole('button', { name: /Start Murder Mystery/ }).click();
 
   // Drie opgaven (de oplossing heeft er geen); het blad toont alle uitkomsten.
   await expect(anna.locator('[data-opgave]')).toHaveCount(3);

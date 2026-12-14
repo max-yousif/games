@@ -29,6 +29,7 @@ import { LiveFout, type Beoordeling, type LiveAntwoord, type LiveSessie, type Li
 import { kleurVlak, VeldBeeld } from './Veld';
 import { bevestig } from '../lib/bevestig';
 import { metBeslist, useNakijken } from './useNakijken';
+import { useAfstand } from './AfstandBord';
 
 type Props = { sessie: Sessie; onUpdate: (s: Sessie) => void; onBewaar: () => void; onVerwijder: () => void };
 
@@ -60,6 +61,8 @@ function TerritoriumActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   const [bezig, setBezig] = useState(false);
 
   useEffect(() => be.volgSessie(live.sessieId, setServer), [be, live.sessieId]);
+  // Afstandsbediening: pauzeren kan altijd tijdens het spel.
+  useAfstand({}, {}, server);
   useEffect(() => be.volgSpelers(live.sessieId, setSpelers), [be, live.sessieId]);
   useEffect(() => be.volgAntwoorden(live.sessieId, setAntwoorden), [be, live.sessieId]);
 

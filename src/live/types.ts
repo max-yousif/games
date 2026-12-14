@@ -1,3 +1,4 @@
+import type { AfstandToestand, Opdracht } from './afstand';
 import type { CluedoThema, Figuur, Variabele, VraagType } from '../lib/types';
 import type { CodekrakerInstellingen } from './codekraker';
 import type { PubliekRaadsel } from './whodunit';
@@ -141,6 +142,8 @@ export interface LiveSessie {
   timer: number | null;
   oplossing: Oplossing | null;
   stand: StandRij[];
+  /** De leerkracht pauzeerde het spel: alle laptops staan stil. */
+  pauze?: boolean;
 }
 
 export interface LiveSpeler {
@@ -295,7 +298,7 @@ export interface LiveBackend {
   }): Promise<LiveSessie>;
   startVraag(sessieId: string, nr: number, vraag: PubliekeVraag): Promise<void>;
   startEscape(sessieId: string): Promise<void>;
-  wijzigSessie(sessieId: string, patch: Partial<Pick<LiveSessie, 'status' | 'oplossing' | 'stand'>>): Promise<void>;
+  wijzigSessie(sessieId: string, patch: Partial<Pick<LiveSessie, 'status' | 'oplossing' | 'stand' | 'pauze'>>): Promise<void>;
   beoordeel(sessieId: string, items: Beoordeling[]): Promise<void>;
   ontkoppel(spelerId: string): Promise<void>;
   wisBijnaam(spelerId: string): Promise<void>;
@@ -332,4 +335,12 @@ export interface LiveBackend {
   // Meldingen voor het bord (bv. "verliet het spel"): via de server, die zelf de naam invult.
   meld(sessieId: string, soort: MeldingSoort): Promise<void>;
   volgMeldingen(sessieId: string, cb: (m: Melding) => void): () => void;
+
+  // Afstandsbediening: enkel de leerkracht van het spel (ook op een ander toestel, met hetzelfde account).
+  /** De lopende spellen van deze leerkracht, nieuwste eerst. */
+  mijnSessies(): Promise<{ id: string; titel: string; code: string }[]>;
+  zetAfstand(sessieId: string, toestand: AfstandToestand): Promise<void>;
+  volgAfstand(sessieId: string, cb: (t: AfstandToestand | null) => void): () => void;
+  stuurOpdracht(sessieId: string, opdracht: Opdracht): Promise<void>;
+  volgOpdrachten(sessieId: string, cb: (o: Opdracht) => void): () => void;
 }

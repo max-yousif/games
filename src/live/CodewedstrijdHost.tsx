@@ -13,6 +13,7 @@ import { beurtenGelijk, synchroniseer } from './logic';
 import { ReactiesOpBord } from './Reacties';
 import { LiveFout, type Beoordeling, type LiveAntwoord, type LiveSessie, type LiveSpeler } from './types';
 import { Wachtruimte } from './Wachtruimte';
+import { useAfstand } from './AfstandBord';
 
 const SYNC_MS = 10_000;
 /** Zoveel inzendingen tegelijk testen. */
@@ -35,6 +36,8 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   const [fout, setFout] = useState<string | null>(null);
   const [bezig, setBezig] = useState(false);
   useEffect(() => be.volgSessie(live.sessieId, setServer), [be, live.sessieId]);
+  // Afstandsbediening: pauzeren kan altijd tijdens het spel.
+  useAfstand({}, {}, server);
   useEffect(() => be.volgSpelers(live.sessieId, setSpelers), [be, live.sessieId]);
   useEffect(() => be.volgAntwoorden(live.sessieId, setAntwoorden), [be, live.sessieId]);
   // Python alvast laden (dat duurt een paar seconden), en alles stoppen na het spel of bij het verlaten.

@@ -20,6 +20,7 @@ import { LiveFout, type LiveAntwoord, type LiveBackend, type LiveSessie, type Li
 import { ReactieKnoppen } from './Reacties';
 import { WegControle } from './WegControle';
 import { CodewedstrijdSpeler } from './CodewedstrijdSpeler';
+import { PauzeLaag, useMeldPauze } from './Pauze';
 import { isWegActie, volgendeActieNr } from './codekraker';
 import { VerbindingsBolletje } from './VerbindingsBolletje';
 import { bevestig } from '../lib/bevestig';
@@ -125,6 +126,7 @@ export function LiveSpelerPage({ code: startCode, demo }: { code?: string; demo:
           />
         )}
       </main>
+      <PauzeLaag />
     </div>
   );
 }
@@ -317,6 +319,9 @@ function Spel({ be, deelname, onWeg }: { be: LiveBackend; deelname: Deelname; on
     };
   }, [sessie, be, deelname.code, onWeg]);
 
+  // Gepauzeerd door de leerkracht: alles staat stil tot het verder gaat.
+  useMeldPauze(!!sessie?.pauze && sessie.status !== 'einde' && sessie.status !== 'lobby');
+
   // In de spellen in eigen tempo kijkt de laptop van de leerkracht elk antwoord meteen na.
   const bordStil = useBordStil(antwoorden, sessie?.modus === 'escape' && sessie.status !== 'einde');
 
@@ -422,7 +427,7 @@ function Spel({ be, deelname, onWeg }: { be: LiveBackend; deelname: Deelname; on
         ) : (
           <span className="ml-auto font-mono">{totaal} punten</span>
         )}
-        {sessie.status === 'vraag' && sessie.timer && !mijn && <Aftellen key={sessie.vraagNr} seconden={sessie.timer} />}
+        {sessie.status === 'vraag' && sessie.timer && !mijn && <Aftellen key={`${sessie.vraagNr}:${sessie.vraagStart}`} seconden={sessie.timer} />}
       </div>
       {mijnLevens === 0 && (
         <div className="rounded-xl bg-slate-200 px-4 py-3 text-center text-lg text-slate-700" data-uitgeschakeld>
