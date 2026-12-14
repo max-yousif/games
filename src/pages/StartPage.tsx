@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Button, FileButton, Notice, Section } from '../components/ui';
 import { BackupError, backupLater, backupNodig, downloadJson, laatsteBackup, leesBestand, maakBackup, onthoudBackup, voegSamen } from '../lib/backup';
 import { beeindigSpel } from '../lib/beeindigen';
@@ -7,6 +7,8 @@ import { href } from '../lib/route';
 import { isBewaard } from '../lib/session';
 import type { Store } from '../lib/store';
 import { bevestig } from '../lib/bevestig';
+import { kanOpnieuw, leesRecent } from '../lib/recent';
+import { SPEL_INFO } from '../lib/spellen';
 
 const TEGELS = [
   { href: href({ pagina: 'spelen' }), icoon: '🎮', titel: 'Spelen' },
@@ -22,6 +24,8 @@ export function StartPage({ store }: { store: Store }) {
   const eigenData = store.sets.some((s) => !s.voorbeeld) || store.klassen.length > 0 || store.sessies.some(isBewaard);
   const [herinner, setHerinner] = useState(() => backupNodig());
   const laatste = laatsteBackup();
+  const alleSets = useMemo(() => [...store.sets, ...store.gedeeld.map((g) => g.set)], [store.sets, store.gedeeld]);
+  const opnieuw = useMemo(() => leesRecent().filter((o) => kanOpnieuw(o, alleSets, store.klassen)).slice(0, 3), [alleSets, store.klassen]);
 
   function downloadBackup() {
     downloadJson(`klasspelen-backup-${new Date().toISOString().slice(0, 10)}.json`, maakBackup(store.sets, store.klassen, store.sessies.filter(isBewaard)));
@@ -79,6 +83,30 @@ export function StartPage({ store }: { store: Store }) {
                 </Button>
               </li>
             ))}
+          </ul>
+        </Section>
+      )}
+
+      {opnieuw.length > 0 && (
+        <Section title="Opnieuw">
+          <ul className="divide-y divide-slate-100" data-opnieuw>
+            {opnieuw.map((o) => {
+              const info = SPEL_INFO[o.spel];
+              const sets = o.sets.map((id) => alleSets.find((s) => s.id === id)?.titel ?? '').join(' + ');
+              const klas = store.klassen.find((k) => k.id === o.klas)?.naam ?? 'Zonder klas';
+              return (
+                <li key={`${o.spel}:${o.klas}:${o.sets.join(',')}`}>
+                  <a href={href({ pagina: 'spelen', opnieuw: o })} className="flex items-center gap-3 rounded-lg py-2 hover:bg-slate-50 sm:px-2">
+                    <span className="text-2xl">{info.icoon}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium">{info.naam}</span>
+                      <span className="block truncate text-sm text-slate-500">{[klas, sets].filter(Boolean).join(' · ')}</span>
+                    </span>
+                    <span className="shrink-0 rounded-lg bg-[var(--accent)] px-3 py-2 text-sm font-medium text-white">↻ Opnieuw</span>
+                  </a>
+                </li>
+              );
+            })}
           </ul>
         </Section>
       )}

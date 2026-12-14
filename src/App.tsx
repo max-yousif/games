@@ -150,7 +150,7 @@ export default function App() {
         {route.pagina === 'sets' && <SetsPage store={store} />}
         {route.pagina === 'set' && <SetEditorPage key={route.id} id={route.id} store={store} />}
         {route.pagina === 'klassen' && <KlassenPage store={store} />}
-        {route.pagina === 'spelen' && <SpelenPage key={route.setId ?? ''} setId={route.setId} store={store} />}
+        {route.pagina === 'spelen' && <SpelenPage key={href(route)} setId={route.setId} opnieuw={route.opnieuw} store={store} />}
         {route.pagina === 'resultaten' && <ResultatenPage store={store} />}
         {route.pagina === 'aanmelden' && <AanmeldenPage store={store} />}
         {route.pagina === 'importeren' && <ImporterenPage key={route.setId ?? ''} setId={route.setId} store={store} />}

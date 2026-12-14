@@ -25,22 +25,26 @@ import { Teams } from './spelen/Teams';
 import { startLive, startOpBord, startOpLaptops, type Start } from './spelen/starten';
 import { bewaarVraagKeuze, leesVraagKeuze } from './spelen/vraagkeuze';
 import { BORD_SPELLEN } from '../lib/spellen';
+import { bewaarRecent, kanOpnieuw, leesRecent, recenteSpellen, type Opnieuw } from '../lib/recent';
 
 type Stap = 1 | 2 | 3 | 4;
 
-export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
-  // Niets vooraf gekozen: zo kan je niet per ongeluk met de verkeerde vragenset of klas starten.
-  const [stap, setStap] = useState<Stap>(1);
-  // Eén of meer vragensets (meerdere: samen in dit spel, de sets zelf blijven apart).
-  const [gekozenSets, setGekozenSets] = useState<string[]>(setId ? [setId] : []);
+export function SpelenPage({ setId, opnieuw, store }: { setId?: string; opnieuw?: Opnieuw; store: Store }) {
   // Eigen sets en die van collega's die met jou delen (die kan je enkel spelen).
   const alleSets = useMemo(() => [...store.sets, ...store.gedeeld.map((g) => g.set)], [store.sets, store.gedeeld]);
   const vanWie = useMemo(() => new Map(store.gedeeld.map((g) => [g.set.id, g.van])), [store.gedeeld]);
-  const [spel, setSpel] = useState<SpelType | null>(null);
+  // "Opnieuw": hetzelfde spel, dezelfde klas en sets, meteen bij de instellingen (als alles nog bestaat).
+  const [terug] = useState(() => (opnieuw && kanOpnieuw(opnieuw, alleSets, store.klassen) ? opnieuw : null));
+  // Anders niets vooraf gekozen: zo kan je niet per ongeluk met de verkeerde vragenset of klas starten.
+  const [stap, setStap] = useState<Stap>(terug ? 4 : 1);
+  // Eén of meer vragensets (meerdere: samen in dit spel, de sets zelf blijven apart).
+  const [gekozenSets, setGekozenSets] = useState<string[]>(terug ? terug.sets : setId ? [setId] : []);
+  const [spel, setSpel] = useState<SpelType | null>(terug?.spel ?? null);
   // null = nog niet gekozen, '' = zonder klas.
-  const [klasId, setKlasId] = useState<string | null>(null);
+  const [klasId, setKlasId] = useState<string | null>(terug?.klas ?? null);
   const filters = useSetFilters();
-  const [k, setKeuzes] = useState<Keuzes>(BEGIN_KEUZES);
+  const [k, setKeuzes] = useState<Keuzes>(() => (terug ? beginKeuzes(terug.spel, terug.klas) : BEGIN_KEUZES));
+  const [recent] = useState(() => recenteSpellen(leesRecent()));
   const zet: InstellingenProps['zet'] = (naam, waarde) => setKeuzes((x) => ({ ...x, [naam]: waarde }));
   // Zonder live server (enkel bij het testen van de website) speelt alles in deze browser.
   const demo = !supabaseIngesteld;
@@ -54,7 +58,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   const gekozenSet = set?.id ?? '';
   const alleVragen = set ? vragenVoorSpel(spel, speelbareVragen(set)) : [];
   // Vragen die niet meedoen in dit spel (de vragenset zelf blijft ongewijzigd).
-  const [uit, setUit] = useState<Set<string>>(new Set());
+  const [uit, setUit] = useState<Set<string>>(() => (terug && set ? leesVraagKeuze(set.id, terug.klas) : new Set()));
   const vragen = alleVragen.filter((v) => !uit.has(v.id));
   // Live quiz met een aantal vragen: evenveel uit elke gekozen set en categorie (bij de start getrokken).
   const liveAantal = (spel === 'live' || spel === 'overblijver') && k.aantalLive > 0 && k.aantalLive < vragen.length ? k.aantalLive : 0;
@@ -67,7 +71,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   const inTeams = spel !== null && KAN_IN_TEAMS.includes(spel) && k.teamGrootte > 0;
   // De foto van de puzzel staat bij de vragenset (anders de cover).
   const puzzelFoto = set?.puzzelFoto ?? set?.cover ?? null;
-  const cluedo = useCluedoKeuze(alleSets.find((s) => s.id === (setId ?? alleSets[0]?.id)));
+  const cluedo = useCluedoKeuze(alleSets.find((s) => s.id === (terug?.sets[0] ?? setId ?? alleSets[0]?.id)));
   const cluedoFouten =
     spel === 'cluedo'
       ? [
@@ -89,7 +93,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   }, [klas, naamVolgorde]);
   const kortNaam = (l: Leerling) => kort.get(l.id) ?? l.naam;
 
-  const [teams, setTeams] = useState<Team[]>(() => maakTeams(klas?.leerlingen ?? [], aantalTeams));
+  const [teams, setTeams] = useState<Team[]>(() => maakTeams(klas?.leerlingen ?? [], terug ? teamsVoor(terug.spel, k.aantal) : aantalTeams));
   const [afwezig, setAfwezig] = useState<Leerling[]>([]);
   const verdeel = (leerlingen = klas?.leerlingen ?? [], n = aantalTeams, zonder = afwezig) => {
     const aanwezig = leerlingen.filter((l) => !zonder.some((a) => a.id === l.id));
@@ -118,6 +122,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
   function start() {
     if (!(set || zonderSet) || !spel) return;
     bewaarInstellingen(spel, klasId ?? '', { ...k, opLaptops });
+    bewaarRecent({ spel, sets: zonderSet ? [] : gekozenSets, klas: klasId ?? '' });
     const gegevens: Start = { spel, set, bronSets, vragen, liveAantal, klas, teams, naamVolgorde, kortNaam, k, demo, puzzelFoto, cluedoThema: cluedo.thema };
     if (isLive) {
       void begin(() => startLive(gegevens), 'Het live spel kon niet gestart worden. Controleer de internetverbinding.');
@@ -146,7 +151,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
     setSpel(type);
     const n = klasId !== null ? laadInstellingen(type, klasId) : teamsVoor(type, k.aantal);
     verdeel(klas?.leerlingen, n, afwezig);
-    if ((type === 'live' || type === 'overblijver') && k.timer === null && leesInstellingen(type, klasId ?? '').timer === undefined) zet('timer', type === 'overblijver' ? 20 : 30);
+    if (zonderTimer(type, k, klasId ?? '')) zet('timer', type === 'overblijver' ? 20 : 30);
     setStap(klasGekozen ? (set || type === 'grafiekjacht' ? 4 : 3) : 2);
   }
 
@@ -232,7 +237,7 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
         ))}
       </ol>
 
-      {stap === 1 && <KiesSpel spel={spel} onKies={kiesSpel} />}
+      {stap === 1 && <KiesSpel spel={spel} recent={recent} onKies={kiesSpel} />}
 
       {stap === 3 && (
         <KiesVragenset filters={filters} alleSets={alleSets} vanWie={vanWie} set={set} gekozenSets={gekozenSets} spel={spel} onKies={kiesSet} onWissel={wisselSet} onVerder={() => setStap(4)} />
@@ -353,3 +358,15 @@ export function SpelenPage({ setId, store }: { setId?: string; store: Store }) {
     </div>
   );
 }
+
+/** Live quiz en Last man standing beginnen met een timer, tenzij anders onthouden. */
+function zonderTimer(type: SpelType, k: Keuzes, klasId: string) {
+  return (type === 'live' || type === 'overblijver') && k.timer === null && leesInstellingen(type, klasId).timer === undefined;
+}
+
+/** De onthouden instellingen van dit spel en deze klas (zoals bij het kiezen van het spel). */
+function beginKeuzes(type: SpelType, klasId: string): Keuzes {
+  const k = metOnthouden(BEGIN_KEUZES, type, leesInstellingen(type, klasId));
+  return zonderTimer(type, k, klasId) ? { ...k, timer: type === 'overblijver' ? 20 : 30 } : k;
+}
+

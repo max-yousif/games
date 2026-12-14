@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
+import type { Opnieuw } from './recent';
+import type { SpelType } from './types';
 
 export type Route =
   | { pagina: 'start' }
   | { pagina: 'sets' }
   | { pagina: 'set'; id: string }
   | { pagina: 'klassen' }
-  | { pagina: 'spelen'; setId?: string }
+  | { pagina: 'spelen'; setId?: string; opnieuw?: Opnieuw }
   | { pagina: 'sessie'; id: string }
   | { pagina: 'resultaten' }
   | { pagina: 'aanmelden' }
@@ -23,8 +25,12 @@ export function parseHash(hash: string): Route {
       return delen[1] ? { pagina: 'set', id: delen[1] } : { pagina: 'sets' };
     case 'klassen':
       return { pagina: 'klassen' };
-    case 'spelen':
+    case 'spelen': {
+      const spel = params.get('spel');
+      const klas = params.get('klas');
+      if (spel && klas !== null) return { pagina: 'spelen', opnieuw: { spel: spel as SpelType, klas, sets: (params.get('sets') ?? '').split(',').filter(Boolean) } };
       return { pagina: 'spelen', setId: params.get('set') ?? undefined };
+    }
     case 'sessie':
       return delen[1] ? { pagina: 'sessie', id: delen[1] } : { pagina: 'start' };
     case 'resultaten':
@@ -47,6 +53,7 @@ export function href(r: Route): string {
     case 'set':
       return `#/set/${r.id}`;
     case 'spelen':
+      if (r.opnieuw) return `#/spelen?${new URLSearchParams({ spel: r.opnieuw.spel, sets: r.opnieuw.sets.join(','), klas: r.opnieuw.klas })}`;
       return r.setId ? `#/spelen?set=${r.setId}` : '#/spelen';
     case 'importeren':
       return r.setId ? `#/importeren?set=${r.setId}` : '#/importeren';
