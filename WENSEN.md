@@ -7,6 +7,8 @@ wens eerst; staat er niets, dan kiest hij zelf een verbetering of een nieuw spel
 
 ## Gedaan
 
+- Opnieuw spelen vanaf de startpagina (spel, klas en sets al gekozen), laatst gespeelde spellen
+  bovenaan stap 1, app-manifest (als app op het beginscherm van de gsm).
 - Nieuw vraagtype 🐍 Python-opdracht (functie met zichtbare en verborgen tests) en nieuw spel
   Codewedstrijd: de laptop van de leerkracht test elke inzending met Python in de browser (Pyodide).
 - Nieuw spel Last man standing (live quiz met levens; uitgeschakeld mag nog oefenen).
