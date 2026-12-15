@@ -7,6 +7,8 @@ wens eerst; staat er niets, dan kiest hij zelf een verbetering of een nieuw spel
 
 ## Gedaan
 
+- Afstandsbediening op de gsm (zelfde account): starten, volgende vraag, antwoorden goedkeuren,
+  gouden minuut, straffen; pauze voor alle live spellen (schema 7).
 - Opnieuw spelen vanaf de startpagina (spel, klas en sets al gekozen), laatst gespeelde spellen
   bovenaan stap 1, app-manifest (als app op het beginscherm van de gsm).
 - Nieuw vraagtype 🐍 Python-opdracht (functie met zichtbare en verborgen tests) en nieuw spel
