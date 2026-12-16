@@ -158,7 +158,7 @@ function EscapeHostActief({ sessie, onUpdate: onUpdateProp, onBewaar, onVerwijde
   // Automatisch stoppen als de tijd om is (met wat speling voor late antwoorden).
   const gestopt = useRef(false);
   useEffect(() => {
-    if (server?.status === 'bezig' && !tsp.keuze && resterend !== null && resterend < -3000 && !gestopt.current) {
+    if (server?.status === 'bezig' && !tsp.keuze && resterend !== null && resterend < -3000 && !server.pauze && !gestopt.current) {
       gestopt.current = true;
       void actie(einde);
     }

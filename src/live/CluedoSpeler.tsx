@@ -8,6 +8,7 @@ import { Beantwoord, foutTekst, FoutAntwoord } from './Invoer';
 import type { LiveAntwoord, LiveBackend, LiveSessie, LiveSpeler } from './types';
 import { VraagFiguur, VraagTekst } from '../components/VraagFiguur';
 import { metGetallen, zaadVan } from '../lib/variabelen';
+import { isGepauzeerd } from './Pauze';
 
 const zelfde = (a: Kaart, b: Kaart) => a.soort === b.soort && a.naam === b.naam;
 
@@ -37,7 +38,7 @@ export function CluedoSpeler({
   const [gezien, setGezien] = useState<Set<number>>(new Set());
 
   useEffect(() => {
-    const id = window.setInterval(() => setNu(Date.now()), 500);
+    const id = window.setInterval(() => !isGepauzeerd() && setNu(Date.now()), 500);
     return () => window.clearInterval(id);
   }, []);
 

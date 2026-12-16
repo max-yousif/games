@@ -39,8 +39,6 @@ function VierDuelActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   const [fout, setFout] = useState<string | null>(null);
   const [bezig, setBezig] = useState(false);
   useEffect(() => be.volgSessie(live.sessieId, setServer), [be, live.sessieId]);
-  // Afstandsbediening: pauzeren kan altijd tijdens het spel.
-  useAfstand({}, {}, server);
   useEffect(() => be.volgSpelers(live.sessieId, setSpelers), [be, live.sessieId]);
   useEffect(() => be.volgAntwoorden(live.sessieId, setAntwoorden), [be, live.sessieId]);
 
@@ -53,6 +51,11 @@ function VierDuelActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
     sessieRef.current = ns;
     onUpdate(ns);
   };
+  // Afstandsbediening: pauzeren kan altijd tijdens het spel; na een pauze schuift het einde van de ronde op.
+  useAfstand({}, {}, server, (ms) => {
+    const nu = huidigeToestand();
+    if (nu.fase === 'spel' && nu.eindeOm) bewaar({ eindeOm: nu.eindeOm + ms });
+  });
 
   async function actie(f: () => Promise<void>) {
     setBezig(true);
@@ -139,7 +142,7 @@ function VierDuelActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   const resterend = t.fase === 'spel' && t.eindeOm ? Math.max(0, t.eindeOm - nu) : null;
   const alleKlaar = t.borden.length > 0 && t.borden.every((b) => b.klaar);
   useEffect(() => {
-    if (t.fase !== 'spel' || !(alleKlaar || (resterend !== null && resterend <= 0))) return;
+    if (t.fase !== 'spel' || !(alleKlaar || (resterend !== null && resterend <= 0 && !server?.pauze))) return;
     bewaar({ fase: 'pauze', eindeOm: undefined, uitslagen: [...t.uitslagen.filter((u) => u.ronde !== t.ronde), vierUitslag(t.ronde, t.borden)] });
     speel('fanfare');
   });

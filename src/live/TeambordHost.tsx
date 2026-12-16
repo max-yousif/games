@@ -243,7 +243,7 @@ function TeambordActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
       return;
     }
     if (!vraag || !huidig || huidig.nr !== server.vraagNr) return;
-    const klaar = afsluiten === server.vraagNr || (resterend !== null && resterend <= -1);
+    const klaar = afsluiten === server.vraagNr || (resterend !== null && resterend <= -1 && !server.pauze);
     const uit = eerste ? eerste.antwoord !== OVERSLAAN && automatischJuist(vraag, eerste.antwoord) : meerderheid(aantalJuist, teamAntwoorden.length - aantalJuist, teamleden.length, klaar);
     if (uit === null || (spel === 'bom' && !eerste && !klaar)) return;
     afgehandeld.current.add(sleutel);
@@ -501,7 +501,7 @@ function TeambordActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
           }}
         />
       )}
-      {spel === 'bom' && <BomSpel sessie={sessie} onUpdate={(s) => pas(() => ({ s }))} laptop={{ uitslag: bomUitslag, status: teller, onFase: bomFase }} />}
+      {spel === 'bom' && <BomSpel sessie={sessie} onUpdate={(s) => pas(() => ({ s }))} laptop={{ uitslag: bomUitslag, status: teller, onFase: bomFase, pauze: !!server?.pauze }} />}
 
       {spel !== 'bom' && vraagOpen && vraag && (
         <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/60 p-6">

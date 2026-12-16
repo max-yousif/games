@@ -4,6 +4,7 @@ import { AntwoordTekst, Beantwoord } from './Invoer';
 import { BONUS_NR, bonusNummer } from './challenger';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 import { VraagTekst } from '../components/VraagFiguur';
+import { isGepauzeerd } from './Pauze';
 
 /** Challenger voor de leerling: in de klas, als challenger of in de Comeback Zone. */
 export function ChallengerSpeler({
@@ -29,7 +30,7 @@ export function ChallengerSpeler({
   const mijn = antwoorden.find((a) => a.spelerId === spelerId && a.vraagNr === sessie.vraagNr);
   const [nu, setNu] = useState(() => Date.now());
   useEffect(() => {
-    const id = window.setInterval(() => setNu(Date.now()), 250);
+    const id = window.setInterval(() => !isGepauzeerd() && setNu(Date.now()), 250);
     return () => window.clearInterval(id);
   }, []);
 

@@ -7,6 +7,7 @@ import { KEUZE_NR, leesBeloning, TOUW_TEAMS, type TouwLive } from './touwtrek';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 import { VraagTekst } from '../components/VraagFiguur';
 import { metGetallen, zaadVan } from '../lib/variabelen';
+import { isGepauzeerd } from './Pauze';
 
 /** Touwtrekken op de laptop: het eigen duel, het touw en vragen in eigen tempo. */
 export function TouwtrekSpeler({
@@ -28,7 +29,7 @@ export function TouwtrekSpeler({
   const [nu, setNu] = useState(() => Date.now());
   const [fout, setFout] = useState<string | null>(null);
   useEffect(() => {
-    const id = window.setInterval(() => setNu(Date.now()), 500);
+    const id = window.setInterval(() => !isGepauzeerd() && setNu(Date.now()), 500);
     return () => window.clearInterval(id);
   }, []);
 

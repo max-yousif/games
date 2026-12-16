@@ -10,6 +10,7 @@ import { basisUiterlijk, checkpointOnder, eindGoud, isWeg, WEG_ACTIE, WEG_STRAF,
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 import { VraagTekst } from '../components/VraagFiguur';
 import { metGetallen, zaadVan } from '../lib/variabelen';
+import { isGepauzeerd } from './Pauze';
 
 // Het horloge staat bij de accessoires, maar kan samen met een voorwerp in de hand.
 const groep = (p: Plek): Plek => (p === 'pols' ? 'voorwerp' : p);
@@ -35,7 +36,7 @@ export function KwadratentorenSpeler({ be, sessie, antwoorden, spelerId, nieuwSp
   const [fout, setFout] = useState<string | null>(null);
   const [nu, setNu] = useState(() => Date.now());
   useEffect(() => {
-    const id = window.setInterval(() => setNu(Date.now()), 1000);
+    const id = window.setInterval(() => !isGepauzeerd() && setNu(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, []);
 

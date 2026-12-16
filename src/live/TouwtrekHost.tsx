@@ -46,8 +46,6 @@ function TouwtrekActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   const [fout, setFout] = useState<string | null>(null);
   const [bezig, setBezig] = useState(false);
   useEffect(() => be.volgSessie(live.sessieId, setServer), [be, live.sessieId]);
-  // Afstandsbediening: pauzeren kan altijd tijdens het spel.
-  useAfstand({}, {}, server);
   useEffect(() => be.volgSpelers(live.sessieId, setSpelers), [be, live.sessieId]);
   useEffect(() => be.volgAntwoorden(live.sessieId, setAntwoorden), [be, live.sessieId]);
 
@@ -60,6 +58,11 @@ function TouwtrekActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
     sessieRef.current = ns;
     onUpdate(ns);
   };
+  // Afstandsbediening: pauzeren kan altijd tijdens het spel; na een pauze schuift het einde van de ronde op.
+  useAfstand({}, {}, server, (ms) => {
+    const nu = sessieRef.current.live!.touwtrek ?? t;
+    if (nu.fase === 'spel' && nu.eindeOm) bewaar({ eindeOm: nu.eindeOm + ms });
+  });
 
   async function actie(f: () => Promise<void>) {
     setBezig(true);
@@ -141,7 +144,7 @@ function TouwtrekActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
     });
   });
   useEffect(() => {
-    if (t.fase !== 'spel' || !(alleBeslist || (resterend !== null && resterend <= 0))) return;
+    if (t.fase !== 'spel' || !(alleBeslist || (resterend !== null && resterend <= 0 && !server?.pauze))) return;
     const uitslag: RondeUitslag = { ronde: t.ronde, duels: duels.map((d, i) => ({ ...d, pos: posities[i], winnaar: winnaarVan(d, posities[i], true) })) };
     bewaar({ fase: 'pauze', eindeOm: undefined, uitslagen: [...t.uitslagen.filter((u) => u.ronde !== t.ronde), uitslag] });
     speel('fanfare');

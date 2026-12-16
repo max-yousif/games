@@ -8,6 +8,7 @@ import { VierBord } from './VierBord';
 import { leesVierBeloning, zettenUitTekst, type VierLive } from './vierduel';
 import { VraagTekst } from '../components/VraagFiguur';
 import { metGetallen, zaadVan } from '../lib/variabelen';
+import { isGepauzeerd } from './Pauze';
 
 const kleur = (team: number) => TOUW_TEAMS[team].kleur;
 
@@ -18,7 +19,7 @@ export function VierDuelSpeler({ be, sessie, antwoorden, spelerId, nieuwSpel }: 
   const [nu, setNu] = useState(() => Date.now());
   const [fout, setFout] = useState<string | null>(null);
   useEffect(() => {
-    const id = window.setInterval(() => setNu(Date.now()), 500);
+    const id = window.setInterval(() => !isGepauzeerd() && setNu(Date.now()), 500);
     return () => window.clearInterval(id);
   }, []);
   const eigen = antwoorden.filter((a) => a.spelerId === spelerId);

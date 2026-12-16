@@ -6,6 +6,7 @@ import { tijdTekst } from '../lib/exportResults';
 import { leesCodeBeloning } from './codewedstrijd';
 import { foutTekst } from './Invoer';
 import type { LiveAntwoord, LiveBackend, LiveSessie, PubliekeVraag } from './types';
+import { isGepauzeerd } from './Pauze';
 
 /** Langer kan niet (de server bewaart hoogstens 2000 tekens per antwoord). */
 const MAX = 2000;
@@ -27,7 +28,7 @@ export function CodewedstrijdSpeler({ be, sessie, antwoorden, spelerId, nieuwSpe
   const [nr, setNr] = useState(() => Math.max(0, opdrachten.findIndex((_, i) => !opgelost(i))));
   const [nu, setNu] = useState(() => Date.now());
   useEffect(() => {
-    const id = window.setInterval(() => setNu(Date.now()), 1000);
+    const id = window.setInterval(() => !isGepauzeerd() && setNu(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, []);
   const verstreken = sessie.vraagStart ? Math.max(0, nu - new Date(sessie.vraagStart).getTime()) : 0;

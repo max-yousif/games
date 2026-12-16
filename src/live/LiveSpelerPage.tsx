@@ -20,7 +20,8 @@ import { LiveFout, type LiveAntwoord, type LiveBackend, type LiveSessie, type Li
 import { ReactieKnoppen } from './Reacties';
 import { WegControle } from './WegControle';
 import { CodewedstrijdSpeler } from './CodewedstrijdSpeler';
-import { PauzeLaag, useMeldPauze } from './Pauze';
+import { isGepauzeerd, PauzeLaag, useMeldPauze } from './Pauze';
+import { verschil } from './afstand';
 import { isWegActie, volgendeActieNr } from './codekraker';
 import { VerbindingsBolletje } from './VerbindingsBolletje';
 import { bevestig } from '../lib/bevestig';
@@ -141,7 +142,7 @@ function useBordStil(antwoorden: LiveAntwoord[], actief: boolean): boolean {
   const open = actief ? antwoorden.filter((a) => a.juist === null && !isWegActie(a)) : [];
   useEffect(() => {
     if (!open.length) return;
-    const id = window.setInterval(() => setNu(Date.now()), 2000);
+    const id = window.setInterval(() => !isGepauzeerd() && setNu(Date.now()), 2000);
     return () => window.clearInterval(id);
   }, [open.length]);
   for (const a of open) if (!gezien.current.has(a.id)) gezien.current.set(a.id, Date.now());
@@ -427,7 +428,7 @@ function Spel({ be, deelname, onWeg }: { be: LiveBackend; deelname: Deelname; on
         ) : (
           <span className="ml-auto font-mono">{totaal} punten</span>
         )}
-        {sessie.status === 'vraag' && sessie.timer && !mijn && <Aftellen key={`${sessie.vraagNr}:${sessie.vraagStart}`} seconden={sessie.timer} />}
+        {sessie.status === 'vraag' && sessie.timer && !mijn && <Aftellen key={sessie.vraagNr} seconden={sessie.timer} vanaf={sessie.vraagStart} />}
       </div>
       {mijnLevens === 0 && (
         <div className="rounded-xl bg-slate-200 px-4 py-3 text-center text-lg text-slate-700" data-uitgeschakeld>
@@ -536,11 +537,13 @@ function Bijnaam({ be, sessieId, ik }: { be: LiveBackend; sessieId: string; ik: 
   );
 }
 
-function Aftellen({ seconden }: { seconden: number }) {
-  const [start] = useState(() => Date.now());
+/** Telt af vanaf het moment dat de vraag hier verscheen; na een pauze schuift de start op. */
+function Aftellen({ seconden, vanaf }: { seconden: number; vanaf: string | null }) {
+  const [begin] = useState(() => ({ t: Date.now(), vanaf }));
+  const start = begin.t + verschil(begin.vanaf, vanaf);
   const [nu, setNu] = useState(() => Date.now());
   useEffect(() => {
-    const id = window.setInterval(() => setNu(Date.now()), 250);
+    const id = window.setInterval(() => !isGepauzeerd() && setNu(Date.now()), 250);
     return () => window.clearInterval(id);
   }, []);
   const rest = Math.max(0, seconden - Math.floor((nu - start) / 1000));

@@ -127,3 +127,9 @@ export function platteTekst(tekst: string, max = 120): string {
   const t = tekst.replace(/\$|`|\*\*|\[\[|\]\]/g, '').replace(/\s+/g, ' ').trim();
   return t.length > max ? `${t.slice(0, max - 1)}…` : t;
 }
+
+/** Een tijdstip (zoals de server het geeft) zoveel ms later: na een pauze schuift de klok op. */
+export const later = (iso: string, ms: number) => new Date(Date.parse(iso) + ms).toISOString();
+
+/** Hoeveel ms de start van de klok opschoof (0 als een van beide ontbreekt). */
+export const verschil = (van: string | null | undefined, naar: string | null | undefined) => (van && naar ? Date.parse(naar) - Date.parse(van) : 0);

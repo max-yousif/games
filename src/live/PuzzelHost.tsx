@@ -131,7 +131,7 @@ function PuzzelActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   const iedereenKlaar = stand.length > 0 && stand.every((r) => r.tijdMs != null);
   const gestopt = useRef(false);
   useEffect(() => {
-    if (server?.status === 'bezig' && ((resterend !== null && resterend < -3000) || iedereenKlaar) && !gestopt.current) {
+    if (server?.status === 'bezig' && ((resterend !== null && resterend < -3000 && !server.pauze) || iedereenKlaar) && !gestopt.current) {
       gestopt.current = true;
       void actie(einde);
     }

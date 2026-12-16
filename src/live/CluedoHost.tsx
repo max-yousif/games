@@ -176,7 +176,7 @@ function CluedoActief({ sessie, onUpdate: onUpdateProp, onBewaar, onVerwijder }:
 
   const gestopt = useRef(false);
   useEffect(() => {
-    if (server?.status === 'bezig' && !tsp.keuze && resterend !== null && resterend < -3000 && !gestopt.current) {
+    if (server?.status === 'bezig' && !tsp.keuze && resterend !== null && resterend < -3000 && !server.pauze && !gestopt.current) {
       gestopt.current = true;
       void actie(einde);
     }

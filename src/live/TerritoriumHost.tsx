@@ -162,7 +162,7 @@ function TerritoriumActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   const samenKlaar = masker !== null && gekleurd(toestand.veld) >= totaal;
   const gestopt = useRef(false);
   useEffect(() => {
-    if (server?.status === 'bezig' && ((resterend !== null && resterend < -3000) || samenKlaar) && !gestopt.current) {
+    if (server?.status === 'bezig' && ((resterend !== null && resterend < -3000 && !server.pauze) || samenKlaar) && !gestopt.current) {
       gestopt.current = true;
       void actie(einde);
     }

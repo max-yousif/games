@@ -90,10 +90,14 @@ function Paneel({ sessieId, lokaal }: { sessieId: string; lokaal: boolean }) {
   const [verstuurd, setVerstuurd] = useState<string | null>(null);
   const [nu, setNu] = useState(() => Date.now());
   useEffect(() => be.volgAfstand(sessieId, setT), [be, sessieId]);
+  // Tijdens de pauze staat de klok stil (het interval loopt niet).
+  const pauze = !!t?.pauze;
   useEffect(() => {
+    if (pauze) return;
+    setNu(Date.now());
     const id = window.setInterval(() => setNu(Date.now()), 1000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [pauze]);
   // Na een nieuwe toestand van het bord mag dezelfde knop opnieuw.
   useEffect(() => setVerstuurd(null), [t]);
   useEffect(() => {

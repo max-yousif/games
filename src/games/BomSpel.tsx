@@ -16,6 +16,8 @@ export interface BomLaptop {
   uitslag: { sleutel: number; juist: boolean; overgeslagen?: boolean } | null;
   status?: ReactNode;
   onFase: (fase: BomFase, vraag: Vraag | null, sleutel: number) => void;
+  /** Live spel gepauzeerd: de bom en de straftijd staan stil. */
+  pauze?: boolean;
 }
 
 /**
@@ -49,8 +51,9 @@ export function BomSpel({ sessie, onUpdate, laptop }: { sessie: Sessie; onUpdate
   sessieRef.current = sessie;
 
   // Klok en tikken: van 1 tik per seconde naar 7 per seconde vlak voor de ontploffing.
+  const stil = !!laptop?.pauze;
   useEffect(() => {
-    if (fase !== 'tikt') return;
+    if (fase !== 'tikt' || stil) return;
     let vorige = Date.now();
     let volgendeTik = 0;
     const id = window.setInterval(() => {
@@ -72,7 +75,7 @@ export function BomSpel({ sessie, onUpdate, laptop }: { sessie: Sessie; onUpdate
       }
     }, 50);
     return () => window.clearInterval(id);
-  }, [fase, onUpdate]);
+  }, [fase, stil, onUpdate]);
 
   function nieuweRonde() {
     totaal.current = bomTijd(bom.tijd);
@@ -119,7 +122,7 @@ export function BomSpel({ sessie, onUpdate, laptop }: { sessie: Sessie; onUpdate
   // Straftijd na overslaan: telt enkel af terwijl de bom tikt; daarna een andere vraag.
   const onUpdateRef = useRef(onUpdate);
   onUpdateRef.current = onUpdate;
-  const strafLoopt = straf !== null && straf > 0 && fase === 'tikt';
+  const strafLoopt = straf !== null && straf > 0 && fase === 'tikt' && !stil;
   useEffect(() => {
     if (!strafLoopt) return;
     const id = window.setInterval(() => setStraf((x) => (x === null ? x : x - 250)), 250);

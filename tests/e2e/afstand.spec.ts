@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { bevestig, geenFouten, kiesSpel, leerling, maakKlas, openVragenset, startLive, verlaat } from './helpers';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { bevestig, geenFouten, kiesSpel, klokVooruit, leerling, maakKlas, openVragenset, startLive, verlaat } from './helpers';
 
 /** De gsm van de leerkracht: een ander tabblad met de afstandsbediening (demo-server). */
 async function gsm(page: Page): Promise<Page> {
@@ -8,6 +8,12 @@ async function gsm(page: Page): Promise<Page> {
   await p.goto('#/afstand?demo=1');
   await expect(p.locator('[data-afstand]')).toBeVisible();
   return p;
+}
+
+/** De tijd op een klok ("⏱ 2:54") in seconden. */
+async function seconden(klok: Locator): Promise<number> {
+  const [m, s] = (await klok.textContent())!.replace('⏱', '').trim().split(':').map(Number);
+  return m * 60 + s;
 }
 
 test('afstandsbediening: quiz starten, pauzeren, antwoord tonen, goedkeuren en verder', async ({ page }) => {
@@ -95,11 +101,49 @@ test('afstandsbediening: kwadratentoren met gouden minuut en straffen', async ({
   await expect(rij).toHaveCount(0);
   await expect(page.locator('[data-weg-beslis]')).toHaveCount(0);
 
-  // Pauze in een spel in eigen tempo.
+  // Pauze in een spel in eigen tempo: de klok staat stil, ook als de pauze langer duurt dan het spel.
+  const klok = page.getByText(/^⏱ \d+:\d\d$/);
+  const voor = await seconden(klok);
   await tel.getByRole('button', { name: '⏸ Pauze' }).click();
   await expect(anna.locator('[data-pauze]')).toBeVisible();
   await expect(anna.getByLabel('Je antwoord')).not.toBeFocused();
+  await klokVooruit(page, 2 * 60 * 60_000);
+  await page.waitForTimeout(1500);
+  await expect(page.locator('[data-pauze-bord]')).toBeVisible();
   await tel.getByRole('button', { name: '▶ Verder' }).click();
   await expect(anna.locator('[data-pauze]')).toHaveCount(0);
+  await expect.poll(async () => voor - (await seconden(klok))).toBeLessThan(15);
+  await expect(anna.getByLabel('Je antwoord')).toBeVisible();
+  controleer();
+});
+
+test('pauze: in touwtrekken staat de klok van de ronde stil', async ({ page }) => {
+  const controleer = geenFouten(page);
+  await page.goto('#/klassen');
+  await page.getByRole('button', { name: '+ Nieuwe klas' }).click();
+  await page.getByLabel('Naam van de klas').fill('5D');
+  await page.getByPlaceholder(/Peeters Anna/).fill('Peeters Anna\nClaes Bert\nWouters Cas\nJanssens Chloé');
+  await page.getByRole('radio', { name: 'Achternaam Voornaam' }).check();
+  await page.getByRole('button', { name: '✓ 4 leerlingen toevoegen' }).click();
+  await expect(page.getByRole('heading', { name: 'Leerlingen (4)' })).toBeVisible();
+  await openVragenset(page, 'teambord-set.json');
+  await kiesSpel(page, 'Teams op de laptops (test)', 'Touwtrekken');
+  await page.getByLabel('Groepjes van').selectOption('2');
+  const code = await startLive(page);
+  const laptops = [await leerling(page, code, 'Anna'), await leerling(page, code, 'Bert'), await leerling(page, code, 'Cas'), await leerling(page, code, 'Chloé')];
+  await page.getByRole('button', { name: /Start Touwtrekken/ }).click();
+  const klok = page.locator('[data-klok]');
+  await expect(klok).toBeVisible();
+  const voor = await seconden(klok);
+
+  await page.getByRole('button', { name: '⏸ Pauze' }).click();
+  for (const p of laptops) await expect(p.locator('[data-pauze]')).toBeVisible();
+  await klokVooruit(page, 60 * 60_000);
+  await page.waitForTimeout(1500);
+  await page.locator('[data-pauze-bord]').getByRole('button', { name: '▶ Verder' }).click();
+  for (const p of laptops) await expect(p.locator('[data-pauze]')).toHaveCount(0);
+  // De ronde loopt nog, met (bijna) dezelfde tijd als voor de pauze.
+  await expect.poll(async () => voor - (await seconden(klok))).toBeLessThan(15);
+  await expect(page.getByText('Ronde 1 / 1')).toBeVisible();
   controleer();
 });

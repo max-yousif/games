@@ -7,6 +7,7 @@ import type { LiveAntwoord, LiveBackend, LiveSessie, LiveSpeler } from './types'
 import { kleurVlak, VeldBeeld, VeldTekenen } from './Veld';
 import { VraagTekst } from '../components/VraagFiguur';
 import { metGetallen, zaadVan } from '../lib/variabelen';
+import { isGepauzeerd } from './Pauze';
 
 const procent = (vakjes: number, totaal: number) => `${Math.round((vakjes / totaal) * 1000) / 10} %`;
 
@@ -39,7 +40,7 @@ export function TerritoriumSpeler({
   const samen = procent(gekleurd(veld), totaal);
 
   useEffect(() => {
-    const id = window.setInterval(() => setNu(Date.now()), 500);
+    const id = window.setInterval(() => !isGepauzeerd() && setNu(Date.now()), 500);
     return () => window.clearInterval(id);
   }, []);
   for (const a of antwoorden) if (a.juist === false && !foutGezien.current.has(a.id)) foutGezien.current.set(a.id, Date.now());

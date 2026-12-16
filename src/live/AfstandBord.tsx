@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { heeftKnop, PAUZE, VERDER, voegSamen, type AfstandDeel, type AfstandToestand } from './afstand';
+import { heeftKnop, later, PAUZE, VERDER, voegSamen, type AfstandDeel, type AfstandToestand } from './afstand';
 import type { LiveBackend, LiveSessie } from './types';
 
 /*
@@ -12,6 +12,10 @@ interface Bijdrage {
   acties: Record<string, () => unknown>;
   /** Enkel het spel zelf: de pauze zoals de server ze kent (null = pauzeren kan nu niet). */
   pauze?: boolean | null;
+  /** Enkel het spel zelf: sinds wanneer de klok loopt (schuift op na een pauze). */
+  vraagStart?: string | null;
+  /** Na een pauze van zoveel ms: wat het spel zelf nog moet opschuiven. */
+  opVerder?: (ms: number) => void;
 }
 
 interface Register {
@@ -25,6 +29,9 @@ const PauzeContext = createContext<boolean | null>(null);
 
 /** Wanneer wijzigingen naar de gsm gaan (samengenomen). */
 const ZEND_MS = 400;
+
+/** Sinds wanneer het bord gepauzeerd is (blijft bewaard als het bord herladen wordt). */
+const pauzeSleutel = (sessieId: string) => `games.v1.pauzeSinds.${sessieId}`;
 
 export function AfstandBord({ be, sessieId, spel, titel, code, children }: { be: LiveBackend; sessieId: string; spel: string; titel: string; code: string; children: ReactNode }) {
   const bijdragen = useRef(new Map<string, Bijdrage>());
@@ -59,7 +66,22 @@ export function AfstandBord({ be, sessieId, spel, titel, code, children }: { be:
         toestand.current = samen();
         timer.current ??= window.setTimeout(zend, ZEND_MS);
       },
-      zetPauze: (p) => void be.wijzigSessie(sessieId, { pauze: p }).catch(() => undefined),
+      zetPauze(p) {
+        // De klok staat stil: na de pauze schuift de start van het spel op met de duur ervan.
+        const sleutel = pauzeSleutel(sessieId);
+        const sinds = Number(sessionStorage.getItem(sleutel)) || null;
+        if (p) {
+          if (!sinds) sessionStorage.setItem(sleutel, String(Date.now()));
+          void be.wijzigSessie(sessieId, { pauze: true }).catch(() => undefined);
+          return;
+        }
+        sessionStorage.removeItem(sleutel);
+        const duur = sinds ? Math.max(0, Date.now() - sinds) : 0;
+        const spel = [...bijdragen.current.values()].find((b) => b.pauze !== undefined);
+        const vraagStart = duur && spel?.vraagStart ? { vraagStart: later(spel.vraagStart, duur) } : {};
+        void be.wijzigSessie(sessieId, { pauze: false, ...vraagStart }).catch(() => undefined);
+        if (duur) for (const b of bijdragen.current.values()) b.opVerder?.(duur);
+      },
     };
   }, [be, sessieId, spel, titel, code]);
 
@@ -109,15 +131,19 @@ export const pauzeVan = (server: LiveSessie | null | undefined): boolean | null 
 
 /**
  * Wat dit deel van het bord op de afstandsbediening zet. `acties` geeft per knop-id wat er moet
- * gebeuren; `server` (enkel vanuit het spel zelf) bepaalt of pauzeren kan.
+ * gebeuren; `server` (enkel vanuit het spel zelf) bepaalt of pauzeren kan. `opVerder` krijgt na
+ * een pauze de duur ervan, voor klokken die niet op de start van de server lopen.
  */
-export function useAfstand(deel: AfstandDeel, acties: Record<string, () => unknown>, server?: LiveSessie | null) {
+export function useAfstand(deel: AfstandDeel, acties: Record<string, () => unknown>, server?: LiveSessie | null, opVerder?: (ms: number) => void) {
   const r = useContext(AfstandContext);
   const id = useId();
   const json = JSON.stringify(deel);
   const pauze = server === undefined ? undefined : pauzeVan(server);
+  const vraagStart = server?.vraagStart;
   const actiesRef = useRef(acties);
   actiesRef.current = acties;
+  const verderRef = useRef(opVerder);
+  verderRef.current = opVerder;
   // De acties via een ref: altijd de nieuwste, zonder bij elke render opnieuw te zenden.
   const proxy = useMemo(
     () =>
@@ -127,8 +153,13 @@ export function useAfstand(deel: AfstandDeel, acties: Record<string, () => unkno
     [],
   );
   useLayoutEffect(() => {
-    r?.zet(id, { deel: JSON.parse(json) as AfstandDeel, acties: proxy, ...(pauze !== undefined ? { pauze } : {}) });
-  }, [r, id, json, pauze, proxy]);
+    r?.zet(id, {
+      deel: JSON.parse(json) as AfstandDeel,
+      acties: proxy,
+      opVerder: (ms) => verderRef.current?.(ms),
+      ...(pauze !== undefined ? { pauze, vraagStart } : {}),
+    });
+  }, [r, id, json, pauze, vraagStart, proxy]);
   useEffect(() => () => r?.zet(id, null), [r, id]);
 }
 

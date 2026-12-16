@@ -16,6 +16,9 @@ function zet(p: boolean) {
   for (const l of luisteraars) l();
 }
 
+/** Voor de klokken op de laptop: tijdens de pauze staan ze stil. */
+export const isGepauzeerd = () => pauze;
+
 /** Het spelscherm: is het spel nu gepauzeerd? */
 export function useMeldPauze(actief: boolean) {
   useEffect(() => {

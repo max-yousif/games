@@ -7,6 +7,8 @@ wens eerst; staat er niets, dan kiest hij zelf een verbetering of een nieuw spel
 
 ## Gedaan
 
+- Pauze: de klok staat stil in alle live spellen (ook de bom, touwtrekken en vier op een rij);
+  na de pauze gaat de tijd verder waar ze stond.
 - Afstandsbediening op de gsm (zelfde account): starten, volgende vraag, antwoorden goedkeuren,
   gouden minuut, straffen; pauze voor alle live spellen (schema 7).
 - Opnieuw spelen vanaf de startpagina (spel, klas en sets al gekozen), laatst gespeelde spellen

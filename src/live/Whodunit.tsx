@@ -9,6 +9,7 @@ import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 import { hintsUitBeloning, rasterNaarTekst, rasterUitTekst, whodunitStrafTot, type Hint, type PubliekRaadsel } from './whodunit';
 import { VraagTekst } from '../components/VraagFiguur';
 import { metGetallen, zaadVan } from '../lib/variabelen';
+import { isGepauzeerd } from './Pauze';
 
 /** De oplossing van het raadsel als tabel (voor de leerkracht). */
 export function OplossingTabel({ raadsel }: { raadsel: Raadsel }) {
@@ -88,7 +89,7 @@ export function WhodunitSpeler({
   const [nu, setNu] = useState(() => Date.now());
 
   useEffect(() => {
-    const id = window.setInterval(() => setNu(Date.now()), 500);
+    const id = window.setInterval(() => !isGepauzeerd() && setNu(Date.now()), 500);
     return () => window.clearInterval(id);
   }, []);
 

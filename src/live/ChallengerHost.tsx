@@ -172,7 +172,7 @@ function ChallengerActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   useEffect(() => {
     if (server?.status !== 'vraag' || cv?.fase !== 'klas' || naarChallengerGestart.current === q) return;
     const iedereen = moetenAntwoorden.length > 0 && moetenAntwoorden.every((id) => klasAntwoorden.some((a) => a.spelerId === id));
-    if ((resterend !== null && resterend <= -1) || iedereen) {
+    if ((resterend !== null && resterend <= -1 && !server.pauze) || iedereen) {
       naarChallengerGestart.current = q;
       void naarChallenger();
     }

@@ -16,7 +16,7 @@ import { isGedaan, overblijvers, overblijverStand } from './overblijver';
 import { LevensBord, LevensLijst, LevensUitslag } from './OverblijverBord';
 import { VraagTekst } from '../components/VraagFiguur';
 import { useAfstand } from './AfstandBord';
-import { kort, platteTekst, type AfstandDeel } from './afstand';
+import { kort, platteTekst, verschil, type AfstandDeel } from './afstand';
 import { isKeuzeVraag } from '../lib/vraagtypes';
 
 /** Live quiz: elke leerling beantwoordt dezelfde vraag op de eigen laptop. */
@@ -161,8 +161,10 @@ function LiveHostActief({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie: S
       setResterend(null);
       return;
     }
-    // Een nieuwe vraag, of dezelfde vraag opnieuw gestart na een pauze: de tijd begint opnieuw.
-    if (startRef.current?.nr !== nr || startRef.current.vanaf !== server.vraagStart) startRef.current = { nr, t: Date.now(), vanaf: server.vraagStart };
+    // Een nieuwe vraag: de tijd begint opnieuw. Na een pauze schuift de start op met de pauze.
+    const vorig = startRef.current;
+    if (vorig?.nr !== nr) startRef.current = { nr, t: Date.now(), vanaf: server.vraagStart };
+    else if (vorig.vanaf !== server.vraagStart) startRef.current = { nr, t: vorig.t + verschil(vorig.vanaf, server.vraagStart), vanaf: server.vraagStart };
     if (!sessie.timer) return;
     const tik = () => setResterend(Math.max(0, sessie.timer! - Math.floor((Date.now() - startRef.current!.t) / 1000)));
     tik();
@@ -170,14 +172,6 @@ function LiveHostActief({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie: S
     return () => window.clearInterval(id);
   }, [server?.status, server?.vraagStart, nr, sessie.timer]);
 
-  // Na een pauze tijdens een vraag met een timer: de tijd voor die vraag begint opnieuw.
-  const wasPauze = useRef(false);
-  useEffect(() => {
-    const p = !!server?.pauze;
-    if (wasPauze.current && !p && server?.status === 'vraag' && sessie.timer && vraag) void actie(() => be.startVraag(live.sessieId, nr, publiekeVraagIn(vraag, sessie.vragen)));
-    wasPauze.current = p;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [server?.pauze]);
   useEffect(() => {
     if (resterend !== null && resterend > 0 && resterend <= 5) speel('tik');
   }, [resterend]);

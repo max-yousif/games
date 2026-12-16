@@ -6,6 +6,7 @@ import { puzzelToestand, type PuzzelPubliek } from './puzzel';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 import { VraagTekst } from '../components/VraagFiguur';
 import { metGetallen, zaadVan } from '../lib/variabelen';
+import { isGepauzeerd } from './Pauze';
 
 /** Het stukje `stuk` van de foto als achtergrond. */
 export function stukStijl(stuk: number, p: PuzzelPubliek, foto: string): CSSProperties {
@@ -91,7 +92,7 @@ export function PuzzelSpeler({
   const [verder, setVerder] = useState<Set<string>>(new Set());
   const foutGezien = useRef(new Map<string, number>());
   useEffect(() => {
-    const id = window.setInterval(() => setNu(Date.now()), 500);
+    const id = window.setInterval(() => !isGepauzeerd() && setNu(Date.now()), 500);
     return () => window.clearInterval(id);
   }, []);
   for (const a of antwoorden) if (a.juist === false && !foutGezien.current.has(a.id)) foutGezien.current.set(a.id, Date.now());

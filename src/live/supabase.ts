@@ -185,7 +185,7 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
   const TOUW_MS = 1500;
   /** Per sessie: de lijsten met antwoorden die een beoordeling van dit bord meteen moeten tonen. */
   const nagekeken = new Map<string, Set<(items: Beoordeling[]) => void>>();
-  const standWacht = new Map<string, { patch: Partial<Pick<LiveSessie, 'status' | 'oplossing' | 'stand' | 'pauze'>>; timer: number }>();
+  const standWacht = new Map<string, { patch: Partial<Pick<LiveSessie, 'status' | 'oplossing' | 'stand' | 'pauze' | 'vraagStart'>>; timer: number }>();
   const standLaatst = new Map<string, number>();
 
   function volg<T>(
@@ -596,7 +596,9 @@ export function supabaseBackend(url: string, key: string): LiveBackend {
           patch = { ...w.patch, ...patch };
         }
         standLaatst.set(sessieId, Date.now());
-        const { error } = await (await sb()).from('live_sessies').update(patch).eq('id', sessieId);
+        const { vraagStart, ...rest } = patch;
+        const rij = vraagStart === undefined ? rest : { ...rest, vraag_start: vraagStart };
+        const { error } = await (await sb()).from('live_sessies').update(rij).eq('id', sessieId);
         if (error) vertaal(error);
         return;
       }

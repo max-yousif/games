@@ -180,7 +180,7 @@ function Actief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   // Automatisch stoppen als de tijd om is.
   const gestopt = useRef(false);
   useEffect(() => {
-    if (server?.status === 'bezig' && resterend !== null && resterend < -3000 && !gestopt.current) {
+    if (server?.status === 'bezig' && resterend !== null && resterend < -3000 && !server.pauze && !gestopt.current) {
       gestopt.current = true;
       void actie(einde);
     }

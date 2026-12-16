@@ -323,7 +323,7 @@ export function lokaalBackend(uid: string = tabbladId(), opslag: Opslag = browse
     async wijzigSessie(sessieId, patch) {
       await wijzig((r) => {
         const s = sessie(r, sessieId);
-        if (s && s.host === uid) Object.assign(s, patch);
+        if (s && s.host === uid) Object.assign(s, patch, patch.vraagStart ? { vraagStartMs: Date.parse(patch.vraagStart) } : {});
       });
     },
 

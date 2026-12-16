@@ -5,6 +5,7 @@ import { OVERSLAAN } from './teambord';
 import { bordNiveaus, trekVak } from '../lib/questions';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 import { VraagTekst } from '../components/VraagFiguur';
+import { isGepauzeerd } from './Pauze';
 
 /** Quizbord, vier op een rij en bom op de laptop van de leerling: kiezen, antwoorden en de uitslag van het team. */
 export function TeambordSpeler({
@@ -32,7 +33,7 @@ export function TeambordSpeler({
   const [categorie, setCategorie] = useState<string | null>(null);
   useEffect(() => setCategorie(null), [sessie.vraagNr]);
   useEffect(() => {
-    const id = window.setInterval(() => setNu(Date.now()), 250);
+    const id = window.setInterval(() => !isGepauzeerd() && setNu(Date.now()), 250);
     return () => window.clearInterval(id);
   }, []);
   const stuur = (antwoord: string) => be.antwoord(sessie.id, sessie.vraagNr, antwoord);

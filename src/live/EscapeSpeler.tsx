@@ -8,6 +8,7 @@ import { vastGeschud } from '../lib/vraagtypes';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 import { VraagTekst } from '../components/VraagFiguur';
 import { metGetallen, zaadVan } from '../lib/variabelen';
+import { isGepauzeerd } from './Pauze';
 
 export interface Status {
   soort: 'open' | 'nakijken' | 'wachten' | 'klaar';
@@ -47,7 +48,7 @@ export function EscapeSpeler({
   const [fout, setFout] = useState<string | null>(null);
 
   useEffect(() => {
-    const id = window.setInterval(() => setNu(Date.now()), 500);
+    const id = window.setInterval(() => !isGepauzeerd() && setNu(Date.now()), 500);
     return () => window.clearInterval(id);
   }, []);
 

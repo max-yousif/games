@@ -7,6 +7,7 @@ import { Grafiek, padVan } from './Grafiek';
 import { EditorSchakelaar, foutTekst, invoerKlasse, useWiskundeEditor } from './Invoer';
 import type { LiveAntwoord, LiveBackend, LiveSessie } from './types';
 import { WiskundeInvoer, type Knop } from './WiskundeInvoer';
+import { isGepauzeerd } from './Pauze';
 
 const EXTRA: Knop[] = [
   { label: '|x|', titel: 'Absolute waarde', latex: '\\left|#?\\right|' },
@@ -31,7 +32,7 @@ export function GrafiekjachtSpeler({
   const [nu, setNu] = useState(() => Date.now());
   const [fout, setFout] = useState<string | null>(null);
   useEffect(() => {
-    const id = window.setInterval(() => setNu(Date.now()), 500);
+    const id = window.setInterval(() => !isGepauzeerd() && setNu(Date.now()), 500);
     return () => window.clearInterval(id);
   }, []);
 

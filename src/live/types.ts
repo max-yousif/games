@@ -298,7 +298,7 @@ export interface LiveBackend {
   }): Promise<LiveSessie>;
   startVraag(sessieId: string, nr: number, vraag: PubliekeVraag): Promise<void>;
   startEscape(sessieId: string): Promise<void>;
-  wijzigSessie(sessieId: string, patch: Partial<Pick<LiveSessie, 'status' | 'oplossing' | 'stand' | 'pauze'>>): Promise<void>;
+  wijzigSessie(sessieId: string, patch: Partial<Pick<LiveSessie, 'status' | 'oplossing' | 'stand' | 'pauze' | 'vraagStart'>>): Promise<void>;
   beoordeel(sessieId: string, items: Beoordeling[]): Promise<void>;
   ontkoppel(spelerId: string): Promise<void>;
   wisBijnaam(spelerId: string): Promise<void>;
