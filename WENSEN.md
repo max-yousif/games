@@ -7,6 +7,8 @@ wens eerst; staat er niets, dan kiest hij zelf een verbetering of een nieuw spel
 
 ## Gedaan
 
+- Herhalingsset: bij Resultaten → Statistieken met één klik een nieuwe vragenset van de moeilijkste
+  vragen (minder dan 70 % juist, hoogstens 20, enkel uit de eigen sets).
 - Pauze: de klok staat stil in alle live spellen (ook de bom, touwtrekken en vier op een rij);
   na de pauze gaat de tijd verder waar ze stond.
 - Afstandsbediening op de gsm (zelfde account): starten, volgende vraag, antwoorden goedkeuren,
