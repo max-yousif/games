@@ -33,6 +33,8 @@ async function bonus(p: Page, juist: boolean) {
   await expect(kaart).toContainText('Bonus verstuurd');
 }
 
+/** De formule in de vraag, op het bord of op een laptop. */
+const formule = (p: Page) => p.locator('.katex').first();
 const uitslag = (page: Page) => page.locator('[data-uitslag]');
 const challengerAanZet = (page: Page, naam: string) => expect(page.getByText(new RegExp(`${naam}, (je tweede kans: )?antwoord op je laptop`))).toBeVisible({ timeout: 20_000 });
 
@@ -130,8 +132,14 @@ test('challenger uitgebreid: tijd om, copycat, inzet, herladen, comeback, hele k
 
   // Overslaan telt niet mee.
   await page.getByRole('button', { name: 'Volgende vraag ▶' }).click();
-  await page.getByRole('button', { name: '⏭ Overslaan' }).click();
   await expect(page.getByText('Beurt 1 · Vraag 4 van 5')).toBeVisible();
+  const overgeslagen = (await formule(page).textContent())!;
+  await page.getByRole('button', { name: '⏭ Overslaan' }).click();
+  await expect(formule(page)).not.toHaveText(overgeslagen);
+  await expect(page.getByText('Beurt 1 · Vraag 4 van 5')).toBeVisible();
+  // Ook de overgeslagen vraag was vraag 4 en nog te beantwoorden: wachten tot elke laptop de nieuwe toont.
+  const nieuw = (await formule(page).textContent())!;
+  for (const p of [anna, bert, cas, chloe, dirk]) await expect(formule(p)).toHaveText(nieuw);
 
   // Vraag 4: Anna en Chloé fout, Bert juist: de hele klas eruit, +5.
   await antwoord(anna, false);
