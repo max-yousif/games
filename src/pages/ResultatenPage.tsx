@@ -5,7 +5,8 @@ import { Button, inputClass, Notice, PageHeader } from '../components/ui';
 import { statistieken } from '../lib/statistiek';
 import { beeindigSpel } from '../lib/beeindigen';
 import { datumTekst, exporteerAlles, exporteerSessie, SPEL_NAMEN } from '../lib/exportResults';
-import { href } from '../lib/route';
+import { herhalingsset, teHerhalen } from '../lib/herhaling';
+import { ga, href } from '../lib/route';
 import { aantalSpelers, isBewaard, leerlingNaam, overzichtPerLeerling, procentJuist, resultatenPerLeerling, teamScores, type LeerlingOverzicht } from '../lib/session';
 import type { Store } from '../lib/store';
 import type { Sessie } from '../lib/types';
@@ -182,7 +183,7 @@ export function ResultatenPage({ store }: { store: Store }) {
           {sessies.length === 0 && <Notice>Geen resultaten met deze filter.</Notice>}
 
           {weergave === 'leerling' && sessies.length > 0 && <PerLeerling sessies={sessies} />}
-          {weergave === 'statistiek' && sessies.length > 0 && <StatistiekenWeergave sessies={sessies} />}
+          {weergave === 'statistiek' && sessies.length > 0 && <StatistiekenWeergave sessies={sessies} store={store} />}
 
           {weergave === 'spel' && (
             <div className="space-y-6">
@@ -433,11 +434,20 @@ function Kaart({ titel, children, leeg, leegTekst = 'Nog te weinig gegevens.' }:
   );
 }
 
-function StatistiekenWeergave({ sessies }: { sessies: Sessie[] }) {
+function StatistiekenWeergave({ sessies, store }: { sessies: Sessie[]; store: Store }) {
   const st = useMemo(() => statistieken(sessies), [sessies]);
-  const meerdereKlassen = new Set(sessies.map((s) => s.klasNaam)).size > 1;
+  const herhalen = useMemo(() => teHerhalen(sessies, store.sets), [sessies, store.sets]);
+  const klasNamen = [...new Set(sessies.map((s) => s.klasNaam))];
+  const meerdereKlassen = klasNamen.length > 1;
   const wie = (naam: string, klas: string) => (meerdereKlassen ? `${naam} (${klas})` : naam);
   const kort = (iso: string) => new Date(iso).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' });
+
+  function maakHerhalingsset() {
+    const titel = ['Herhaling', ...(meerdereKlassen ? [] : klasNamen), kort(new Date().toISOString())].join(' ');
+    const set = herhalingsset(titel, herhalen, store.sets);
+    store.setSets((all) => [...all, set]);
+    ga({ pagina: 'set', id: set.id });
+  }
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -477,6 +487,11 @@ function StatistiekenWeergave({ sessies }: { sessies: Sessie[] }) {
             </li>
           ))}
         </ol>
+        {herhalen.length > 0 && (
+          <Button className="mt-4" onClick={maakHerhalingsset}>
+            Herhalingsset maken ({herhalen.length} {herhalen.length === 1 ? 'vraag' : 'vragen'})
+          </Button>
+        )}
       </Kaart>
 
       <Kaart titel="⭐ Sterkste leerlingen" leeg={st.sterkst.length === 0}>

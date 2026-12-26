@@ -67,6 +67,8 @@ const pct = (juist: number, totaal: number) => Math.round((juist / totaal) * 100
 
 /** Minimum aantal beurten om een leerling of vraag mee te tellen (anders zegt het percentage weinig). */
 export const MIN_BEURTEN = 4;
+/** Minimum aantal antwoorden op een vraag om ze moeilijk te noemen. */
+export const MIN_ANTWOORDEN = 3;
 
 export function statistieken(sessies: readonly Sessie[]): Statistieken {
   const chronologisch = [...sessies].sort((a, b) => a.gestart.localeCompare(b.gestart));
@@ -98,7 +100,7 @@ export function statistieken(sessies: readonly Sessie[]): Statistieken {
     .map((o) => ({ onderwerp: o.naam, procent: pct(o.juist, o.totaal), beurten: o.totaal }))
     .sort((a, b) => a.procent - b.procent || b.beurten - a.beurten);
   const moeilijkst = [...vragen.values()]
-    .filter((q) => q.totaal >= 3)
+    .filter((q) => q.totaal >= MIN_ANTWOORDEN)
     .map((q) => ({ tekst: q.tekst, set: q.set, procent: pct(q.juist, q.totaal), beurten: q.totaal }))
     .sort((a, b) => a.procent - b.procent || b.beurten - a.beurten)
     .slice(0, 5);
