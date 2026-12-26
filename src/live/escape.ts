@@ -1,7 +1,7 @@
 import { randomInt as defaultRandomInt, type RandomInt } from '../lib/random';
 import type { Vraag } from '../lib/types';
 import { vastGeschud } from '../lib/vraagtypes';
-import { automatischJuist, normaliseer, schermNaam } from './logic';
+import { automatischJuist, keuzeJuist, normaliseer, schermNaam } from './logic';
 import type { Beoordeling, LiveAntwoord, LiveSpeler, StandRij } from './types';
 import { metGetallen, vraagMetGetallen, zaadVan } from '../lib/variabelen';
 
@@ -134,7 +134,7 @@ const isKeuze = (v: { type: string }) => v.type === 'meerkeuze' || v.type === 'w
 
 /** Is het antwoord op dit slot juist? (Enkel met de volledige vraag, dus bij de leerkracht.) */
 export function slotJuist(v: Vraag, a: SlotKeuze): boolean {
-  return isKeuze(v) ? a.keuze === v.juisteOptie : typeof a.antwoord === 'string' && automatischJuist(v, a.antwoord);
+  return isKeuze(v) ? a.keuze !== undefined && keuzeJuist(v, String(a.keuze)) : typeof a.antwoord === 'string' && automatischJuist(v, a.antwoord);
 }
 
 /**

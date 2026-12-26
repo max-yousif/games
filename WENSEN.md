@@ -7,6 +7,8 @@ wens eerst; staat er niets, dan kiest hij zelf een verbetering of een nieuw spel
 
 ## Gedaan
 
+- Grondige controle: pauze en klok, nakijken (korte breuken, eenheden, haakjes, lijsten), twee
+  tabbladen tegelijk, afmelden zonder verbinding, winnaar bij de resultaten, CSV uit Excel.
 - Herhalingsset: bij Resultaten → Statistieken met één klik een nieuwe vragenset van de moeilijkste
   vragen (minder dan 70 % juist, hoogstens 20, enkel uit de eigen sets).
 - Pauze: de klok staat stil in alle live spellen (ook de bom, touwtrekken en vier op een rij);

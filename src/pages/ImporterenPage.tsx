@@ -2,6 +2,7 @@ import { useMemo, useState, type DragEvent } from 'react';
 import { RichText } from '../components/RichText';
 import { Button, FileButton, inputClass, labelClass, Notice, PageHeader, Section } from '../components/ui';
 import { nu } from '../lib/ids';
+import { heeftFiguur } from '../lib/figuur';
 import { BackupError, leesBestand as leesJson, voegSamen } from '../lib/backup';
 import {
   herkenKolommen,
@@ -98,7 +99,7 @@ export function ImporterenPage({ store, setId }: { store: Store; setId?: string 
       ga({ pagina: 'set', id: s.id });
     } else {
       store.setSets((all) =>
-        all.map((s) => (s.id === doel ? { ...s, vragen: [...s.vragen.filter((v) => v.tekst.trim()), ...vragen], voorbeeld: undefined, gewijzigd: nu() } : s)),
+        all.map((s) => (s.id === doel ? { ...s, vragen: [...s.vragen.filter((v) => v.tekst.trim() || v.antwoord.trim() || v.opties.some((o) => o.trim()) || heeftFiguur(v.figuur)), ...vragen], voorbeeld: undefined, gewijzigd: nu() } : s)),
       );
       ga({ pagina: 'set', id: doel });
     }

@@ -59,8 +59,7 @@ Zonder Supabase werken ze enkel lokaal in één browser (voor ontwikkelen en tes
    - `SUPABASE_URL` = de Project URL
    - `SUPABASE_ANON_KEY` = de publishable/anon key
 7. **Opnieuw publiceren**: **Actions → Website publiceren → Run workflow** (of push iets naar
-   `main`). Daarna staat bij *Spelen → Live quiz / Escape room* de demo-optie niet meer
-   standaard aan.
+   `main`). Daarna kunnen leerlingen op hun eigen laptop meespelen.
 
 8. **Aanmeldlimiet verhogen**: Supabase laat standaard maar **30 nieuwe anonieme aanmeldingen
    per uur per IP-adres** toe, en op school delen alle laptops één adres. **Authentication →

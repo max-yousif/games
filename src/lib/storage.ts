@@ -1,6 +1,6 @@
 import type { Klas, Sessie, Vragenset } from './types';
 
-const KEYS = {
+export const KEYS = {
   sets: 'games.v1.sets',
   klassen: 'games.v1.klassen',
   sessies: 'games.v1.sessies',
@@ -18,12 +18,28 @@ function read<T>(key: string): T | null {
 }
 
 function write(key: string, value: unknown): void {
+  const json = JSON.stringify(value);
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    localStorage.setItem(key, json);
+    mislukt.delete(key);
   } catch {
-    // Opslag niet beschikbaar of vol: de app werkt verder, maar onthoudt niets.
+    // Opslag niet beschikbaar of vol: de app werkt verder. Wat hier niet bewaard raakte, mag de cloud
+    // bij het volgende openen niet als "gewist" zien: vergeten wat gesynchroniseerd was (dat maakt
+    // ook plaats) en nog eens proberen.
+    mislukt.add(key);
+    try {
+      for (const k of Object.keys(localStorage)) if (k.startsWith('games.v1.cloud.')) localStorage.removeItem(k);
+      localStorage.setItem(key, json);
+      mislukt.delete(key);
+    } catch {
+      // nog altijd vol
+    }
   }
 }
+
+const mislukt = new Set<string>();
+/** Raakte er iets niet bewaard in deze browser? Dan ook niet onthouden wat gesynchroniseerd is. */
+export const opslagVol = () => mislukt.size > 0;
 
 export const loadSets = () => read<Vragenset[]>(KEYS.sets) ?? [];
 export const saveSets = (s: Vragenset[]) => write(KEYS.sets, s);

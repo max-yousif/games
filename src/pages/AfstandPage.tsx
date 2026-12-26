@@ -35,7 +35,7 @@ function Bediening({ lokaal }: { lokaal: boolean }) {
   const [gekozen, setGekozen] = useState<string | null>(null);
   const [fout, setFout] = useState(false);
 
-  // De lopende spellen; zolang er geen is, af en toe opnieuw kijken.
+  // De lopende spellen; af en toe opnieuw kijken (het bord kan een nieuw spel starten).
   useEffect(() => {
     let actief = true;
     let timer = 0;
@@ -45,7 +45,7 @@ function Bediening({ lokaal }: { lokaal: boolean }) {
           if (!actief) return;
           setFout(false);
           setSpellen(l);
-          if (!l.length) timer = window.setTimeout(haal, 5000);
+          timer = window.setTimeout(haal, l.length ? 10_000 : 5000);
         },
         () => {
           if (!actief) return;

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react';
 import { GatSymbool, RichText } from '../components/RichText';
-import { gatKleur, LETTERS, vastGeschud } from '../lib/vraagtypes';
+import { gatKleur, LETTERS, willekeurigGeschud } from '../lib/vraagtypes';
 import { antwoordWeergave } from './logic';
 import { LiveFout, type PubliekeVraag } from './types';
 import { WiskundeInvoer } from './WiskundeInvoer';
@@ -13,9 +13,13 @@ export function AntwoordTekst({ vraag, antwoord }: { vraag: PubliekeVraag; antwo
   return <RichText text={antwoordWeergave(vraag, antwoord)} className="inline font-semibold" beperkt />;
 }
 
-const volgordeVan = (aantal: number, zaad: string | undefined) => {
+/**
+ * De volgorde op deze laptop. Ordenen en koppelen (`geschud`) komen al door elkaar toe: bij weinig
+ * items niet nog eens schudden, want dan staat het vaak vanzelf juist.
+ */
+const volgordeVan = (aantal: number, zaad: string | undefined, geschud = false) => {
   const nrs = Array.from({ length: aantal }, (_, i) => i);
-  return zaad ? vastGeschud(nrs, zaad) : nrs;
+  return zaad && !(geschud && aantal < 4) ? willekeurigGeschud(nrs, zaad) : nrs;
 };
 
 /**
@@ -64,9 +68,9 @@ export function Beantwoord({ vraag: v, zaad, onVerstuur }: { vraag: PubliekeVraa
       ) : v.type === 'invullen' ? (
         <Invullen aantal={v.gaten} bezig={bezig} onVerstuur={verstuur} />
       ) : v.type === 'ordenen' ? (
-        <Ordenen items={v.opties} start={volgordeVan(v.opties.length, zaad)} code={v.alsCode} bezig={bezig} onVerstuur={verstuur} />
+        <Ordenen items={v.opties} start={volgordeVan(v.opties.length, zaad, true)} code={v.alsCode} bezig={bezig} onVerstuur={verstuur} />
       ) : v.type === 'koppelen' ? (
-        <Koppelen links={v.links} rechts={v.rechts} start={volgordeVan(v.rechts.length, zaad)} bezig={bezig} onVerstuur={verstuur} />
+        <Koppelen links={v.links} rechts={v.rechts} start={volgordeVan(v.rechts.length, zaad, true)} bezig={bezig} onVerstuur={verstuur} />
       ) : (
         <TekstInvoer getal={v.type === 'getal'} bezig={bezig} onVerstuur={verstuur} />
       )}

@@ -2,7 +2,7 @@ import { uitdrukkingGelijk } from '../lib/wiskunde';
 import { figuurMetVerwijzing, heeftFiguur } from '../lib/figuur';
 import { juistAntwoord, juisteAntwoorden } from '../lib/questions';
 import type { Beurt, Leerling, Sessie, Vraag } from '../lib/types';
-import { gatenVan, gatLabel, getalJuist, isKeuzeVraag, keuzeOpties, koppelenRechts, leesGetal, LETTERS, ordenenGetoond, tekstMetGaten } from '../lib/vraagtypes';
+import { gatenVan, gatLabel, getalJuist, isKeuzeVraag, keuzeOpties, koppelenRechts, leesGetal, LETTERS, metAccolades, ordenenGetoond, tekstMetGaten, zelfdeSoortGetal } from '../lib/vraagtypes';
 import type { Beoordeling, LiveAntwoord, LiveSpeler, Oplossing, PubliekeVraag, StandRij } from './types';
 
 export function publiekeVraag(v: Vraag): PubliekeVraag {
@@ -89,6 +89,17 @@ export function antwoordWeergave(v: PubliekeVraag, antwoord: string): string {
   }
 }
 
+/** Veranderen de haakjes rond `inhoud` de betekenis? 1/(2x) is niet 1/2x, (2x)^2 niet 2x^2 en 3(5) niet 35. */
+function haakjesNodig(voor: string, inhoud: string, na: string): boolean {
+  const wortel = voor.endsWith('sqrt');
+  // Een functie: sin(x), print(x).
+  if (/[a-z]$/.test(voor) && !wortel) return true;
+  const enkel = /^-?(\d+(\.\d+)?|pi|[a-z])$/.test(inhoud);
+  if (na.startsWith('^') && (!enkel || inhoud.startsWith('-'))) return true;
+  if (/[\d)]$/.test(voor) && /^[-\d]/.test(inhoud)) return true;
+  return !enkel && (wortel || /[/^]$/.test(voor));
+}
+
 /**
  * Maakt een antwoord vergelijkbaar: zonder LaTeX-dollartekens en backticks, spaties en
  * hoofdletters, met een punt als decimaal teken, en met één schrijfwijze voor breuken, machten,
@@ -96,7 +107,7 @@ export function antwoordWeergave(v: PubliekeVraag, antwoord: string): string {
  * wiskunde-editor) en "1/2", "x^{2}" en "x²", "2\\cdot x" en "2x", "\\sqrt{9}" en "√9".
  */
 export function normaliseer(antwoord: string): string {
-  let t = antwoord
+  let t = metAccolades(antwoord)
     // Tekst uit het wiskundeveld: \text{New York}, \mathrm{x}, ~ als spatie.
     .replace(/\\(text|textrm|textit|textbf|mathrm|mathit|mathbf|mathsf)(?![a-z])/g, '')
     .replace(/~|\\quad|\\qquad/g, ' ')
@@ -105,7 +116,8 @@ export function normaliseer(antwoord: string): string {
     .replace(/\\left|\\right/g, '')
     .replace(/\\(dfrac|tfrac)/g, '\\frac')
     .replace(/\{,\}/g, ',')
-    .replace(/(\d),(\d)/g, '$1.$2')
+    // Ook met een spatie na de komma: [1, 2, 3] en [1,2,3] zijn gelijk.
+    .replace(/(\d),\s*(?=\d)/g, '$1.')
     .replace(/\\(times|cdot)|[×·⋅]/g, '*')
     .replace(/\\pi(?![a-z])|π/gi, 'pi')
     .replace(/\\(sin|cos|tan|cot|ln|log)(?![a-z])/g, '$1')
@@ -118,7 +130,8 @@ export function normaliseer(antwoord: string): string {
     .replace(/⁻([⁰¹²³⁴-⁹]+)/g, (_m, c: string) => `^-${[...c].map((x) => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(x)).join('')}`)
     .replace(/²/g, '^2')
     .replace(/³/g, '^3')
-    .replace(/√\s*([a-z0-9.]+)/gi, 'sqrt($1)');
+    .replace(/√\s*(pi|\d+(?:\.\d+)?|[a-z])/gi, 'sqrt($1)')
+    .replace(/√\s*(?=\()/g, 'sqrt');
   // Binnenste breuken, wortels en exponenten eerst (geneste accolades).
   for (let i = 0; i < 5; i++) {
     const vorige = t;
@@ -132,7 +145,7 @@ export function normaliseer(antwoord: string): string {
   // Haakjes rond één getal of letter zijn overbodig: (1)/(2) = 1/2, x^(2) = x^2.
   for (let i = 0; i < 5; i++) {
     const vorige = t;
-    t = t.replace(/\((-?[a-z0-9.]+)\)/g, (m, inhoud: string, pos: number) => (pos > 0 && /[a-z]/.test(t[pos - 1]) && !t.slice(0, pos).endsWith('sqrt') ? m : inhoud));
+    t = t.replace(/\((-?[a-z0-9.]+)\)/g, (m, inhoud: string, pos: number) => (haakjesNodig(t.slice(0, pos), inhoud, t.slice(pos + m.length)) ? m : inhoud));
     if (t === vorige) break;
   }
   // Maalteken naast een letter of haakje weglaten: 2*x = 2x.
@@ -147,7 +160,14 @@ function tekstJuist(antwoord: string, verwacht: string): boolean {
   // "x=7" en "7" tellen allebei als juist.
   const zonderVar = (t: string) => t.replace(/^[a-z]=/, '');
   if (a === doel || zonderVar(a) === zonderVar(doel)) return true;
-  return leesGetal(verwacht) !== null && getalJuist(antwoord, verwacht);
+  return leesGetal(verwacht) !== null && zelfdeSoortGetal(antwoord, verwacht) && getalJuist(antwoord, verwacht);
+}
+
+/** De juiste optie, of een optie met precies dezelfde tekst (kan bij variabele vragen: 2+2 en 2·2). */
+export function keuzeJuist(v: Vraag, keuze: string): boolean {
+  if (keuze === String(v.juisteOptie)) return true;
+  const gekozen = /^\d+$/.test(keuze) ? keuzeOpties(v)[Number(keuze)]?.trim() : undefined;
+  return !!gekozen && gekozen === keuzeOpties(v)[v.juisteOptie]?.trim();
 }
 
 /** Codelijnen vergelijken: inspringing telt, spaties achteraan niet. */
@@ -157,7 +177,7 @@ export function automatischJuist(v: Vraag, antwoord: string): boolean {
   switch (v.type) {
     case 'meerkeuze':
     case 'waaronwaar':
-      return antwoord === String(v.juisteOptie);
+      return keuzeJuist(v, antwoord);
     case 'getal':
       return getalJuist(antwoord, v.antwoord, v.tolerantie ?? 0);
     case 'invullen': {

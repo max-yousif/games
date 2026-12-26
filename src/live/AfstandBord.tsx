@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { heeftKnop, later, PAUZE, VERDER, voegSamen, type AfstandDeel, type AfstandToestand } from './afstand';
+import { heeftKnop, later, PAUZE, VERDER, verschil, voegSamen, type AfstandDeel, type AfstandToestand } from './afstand';
 import type { LiveBackend, LiveSessie } from './types';
 
 /*
@@ -30,8 +30,24 @@ const PauzeContext = createContext<boolean | null>(null);
 /** Wanneer wijzigingen naar de gsm gaan (samengenomen). */
 const ZEND_MS = 400;
 
-/** Sinds wanneer het bord gepauzeerd is (blijft bewaard als het bord herladen wordt). */
+/** De lopende pauze (blijft bewaard als het bord herladen wordt). */
+interface PauzeStand {
+  sinds: number;
+  /** De start van de klok bij het begin van de pauze: begint er tijdens de pauze een nieuwe vraag, dan telt enkel de rest. */
+  start: string | null;
+  /** Pauzetijd die nog niet bij de start geteld is, omdat Verder mislukte (geen verbinding). */
+  tegoed: number;
+}
 const pauzeSleutel = (sessieId: string) => `games.v1.pauzeSinds.${sessieId}`;
+function leesPauze(sessieId: string): PauzeStand | null {
+  try {
+    const p = JSON.parse(sessionStorage.getItem(pauzeSleutel(sessieId)) ?? 'null') as PauzeStand | null;
+    return typeof p?.sinds === 'number' ? p : null;
+  } catch {
+    return null;
+  }
+}
+const bewaarPauze = (sessieId: string, p: PauzeStand) => sessionStorage.setItem(pauzeSleutel(sessieId), JSON.stringify(p));
 
 export function AfstandBord({ be, sessieId, spel, titel, code, children }: { be: LiveBackend; sessieId: string; spel: string; titel: string; code: string; children: ReactNode }) {
   const bijdragen = useRef(new Map<string, Bijdrage>());
@@ -41,6 +57,8 @@ export function AfstandBord({ be, sessieId, spel, titel, code, children }: { be:
   const toestand = useRef<AfstandToestand | null>(null);
 
   const register = useMemo<Register>(() => {
+    let verderBezig = false;
+    const hetSpel = () => [...bijdragen.current.values()].find((b) => b.pauze !== undefined);
     const samen = (): AfstandToestand => {
       const lijst = [...bijdragen.current.values()];
       const p = lijst.find((b) => b.pauze !== undefined)?.pauze ?? null;
@@ -63,24 +81,38 @@ export function AfstandBord({ be, sessieId, spel, titel, code, children }: { be:
       zet(id, b) {
         if (b) bijdragen.current.set(id, b);
         else bijdragen.current.delete(id);
+        // Een nieuwe vraag tijdens de pauze: haar klok staat pas stil vanaf nu.
+        const p = b?.pauze && b.vraagStart ? leesPauze(sessieId) : null;
+        if (p && !verderBezig && verschil(p.start, b!.vraagStart) !== 0) bewaarPauze(sessieId, { sinds: Date.now(), start: b!.vraagStart!, tegoed: 0 });
         toestand.current = samen();
         timer.current ??= window.setTimeout(zend, ZEND_MS);
       },
       zetPauze(p) {
         // De klok staat stil: na de pauze schuift de start van het spel op met de duur ervan.
-        const sleutel = pauzeSleutel(sessieId);
-        const sinds = Number(sessionStorage.getItem(sleutel)) || null;
+        const start = hetSpel()?.vraagStart ?? null;
         if (p) {
-          if (!sinds) sessionStorage.setItem(sleutel, String(Date.now()));
-          void be.wijzigSessie(sessieId, { pauze: true }).catch(() => undefined);
+          if (hetSpel()?.pauze) return;
+          bewaarPauze(sessieId, { sinds: Date.now(), start, tegoed: 0 });
+          void be.wijzigSessie(sessieId, { pauze: true }).catch(() => sessionStorage.removeItem(pauzeSleutel(sessieId)));
           return;
         }
-        sessionStorage.removeItem(sleutel);
-        const duur = sinds ? Math.max(0, Date.now() - sinds) : 0;
-        const spel = [...bijdragen.current.values()].find((b) => b.pauze !== undefined);
-        const vraagStart = duur && spel?.vraagStart ? { vraagStart: later(spel.vraagStart, duur) } : {};
-        void be.wijzigSessie(sessieId, { pauze: false, ...vraagStart }).catch(() => undefined);
+        if (verderBezig) return;
+        verderBezig = true;
+        const stand = leesPauze(sessieId);
+        const nu = Date.now();
+        const duur = stand ? Math.max(0, nu - stand.sinds) : 0;
+        const totaal = duur + (stand?.tegoed ?? 0);
+        // De klokken van het bord zelf eerst: zodra de server verder gaat, moeten ze juist staan.
         if (duur) for (const b of bijdragen.current.values()) b.opVerder?.(duur);
+        void be
+          .wijzigSessie(sessieId, { pauze: false, ...(totaal && start ? { vraagStart: later(start, totaal) } : {}) })
+          .then(
+            // (Werd er intussen opnieuw gepauzeerd, dan blijft die pauze staan.)
+            () => leesPauze(sessieId)?.sinds === stand?.sinds && sessionStorage.removeItem(pauzeSleutel(sessieId)),
+            // Nog altijd pauze: bij een nieuwe poging telt ook deze tijd mee.
+            () => bewaarPauze(sessieId, { sinds: nu, start, tegoed: totaal }),
+          )
+          .finally(() => (verderBezig = false));
       },
     };
   }, [be, sessieId, spel, titel, code]);

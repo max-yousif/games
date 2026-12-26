@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { VOORBEELDSETS } from '../content/voorbeelden';
-import { loadEigenaar, loadKlassen, loadSessies, loadSets, loadVoorbeelden, saveEigenaar, saveKlassen, saveSessies, saveSets, saveVoorbeelden, vergeetKeuzes } from './storage';
+import { KEYS, loadEigenaar, loadKlassen, loadSessies, loadSets, loadVoorbeelden, opslagVol, saveEigenaar, saveKlassen, saveSessies, saveSets, saveVoorbeelden, vergeetKeuzes } from './storage';
 import { isBewaard, ruimOp, telGespeeld as telSpel } from './session';
 import type { Klas, Sessie, Vragenset } from './types';
-import { useAccount, type Account } from './account';
+import { leesLeerkracht, LEERKRACHT_SLEUTEL, useAccount, type Account } from './account';
 import { useCloud, vergeetCloud, type Cloud } from './useCloud';
 import { useGedeeld, zonderEigen, type GedeeldeSet } from './gedeeld';
 
@@ -12,6 +12,29 @@ function metVoorbeelden(sets: Vragenset[]): Vragenset[] {
   const gezien = new Set(loadVoorbeelden() ?? []);
   const nieuw = VOORBEELDSETS.filter((v) => !gezien.has(v.voorbeeld!) && !sets.some((s) => s.id === v.id));
   return nieuw.length ? [...sets, ...nieuw] : sets;
+}
+
+const zelfdeItems = <T>(a: readonly T[], b: readonly T[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+/**
+ * De spellen die een ander tabblad bewaarde, met wat hier intussen veranderde maar nog niet
+ * weggeschreven was (`vorige` is wat hier het laatst in de opslag stond).
+ */
+export function neemOver(mijn: readonly Sessie[], vorige: readonly Sessie[], nieuw: readonly Sessie[]): { lijst: Sessie[]; inOpslag: Sessie[] } {
+  const hier = new Map(mijn.map((s) => [s.id, s]));
+  const toen = new Map(vorige.map((s) => [s.id, s]));
+  // Wat gelijk bleef, houdt hetzelfde object (anders denkt de cloud dat er iets veranderde).
+  const inOpslag = nieuw.map((s) => {
+    const m = hier.get(s.id);
+    return m && JSON.stringify(m) === JSON.stringify(s) ? m : s;
+  });
+  const lijst = inOpslag.flatMap((s) => {
+    const m = hier.get(s.id);
+    if (!m) return toen.has(s.id) ? [] : [s];
+    return m !== toen.get(s.id) ? [m] : [s];
+  });
+  for (const m of mijn) if (m !== toen.get(m.id) && !lijst.some((s) => s.id === m.id)) lijst.push(m);
+  return { lijst, inOpslag };
 }
 
 export interface Store {
@@ -40,7 +63,12 @@ export function useStore({ gedeeld: gedeeldNodig = true }: { gedeeld?: boolean }
   const [sets, setSetsState] = useState(() => metVoorbeelden(loadSets()));
   const [klassen, setKlassenState] = useState(loadKlassen);
   // Niet-bewaarde spellen die afgelopen zijn of stilliggen, meteen opruimen.
-  const [sessies, setSessiesState] = useState(() => ruimOp(loadSessies()));
+  const [sessies, setSessiesState] = useState(() => {
+    const alle = loadSessies();
+    const over = ruimOp(alle);
+    if (over.length !== alle.length) saveSessies(over);
+    return over;
+  });
 
   useEffect(() => saveVoorbeelden([...new Set([...(loadVoorbeelden() ?? []), ...VOORBEELDSETS.map((v) => v.voorbeeld!)])]), []);
   useEffect(() => saveSets(sets), [sets]);
@@ -49,14 +77,44 @@ export function useStore({ gedeeld: gedeeldNodig = true }: { gedeeld?: boolean }
   // meteen bewaren, wel bij het sluiten van de pagina.
   const sessiesRef = useRef(sessies);
   sessiesRef.current = sessies;
+  // Wat er (voor zover dit tabblad weet) in de opslag staat. Enkel schrijven wat hier veranderde: een
+  // ander tabblad kan intussen iets bewaard hebben.
+  const inOpslag = useRef(sessies);
+  const uidRef = useRef<string | null>(null);
+  const herlaadt = useRef(false);
+  const schrijfSessies = useCallback(() => {
+    if (herlaadt.current || zelfdeItems(sessiesRef.current, inOpslag.current)) return;
+    saveSessies(sessiesRef.current);
+    // Volle opslag: later opnieuw proberen.
+    if (!opslagVol()) inOpslag.current = sessiesRef.current;
+  }, []);
   useEffect(() => {
-    const t = window.setTimeout(() => saveSessies(sessies), 1000);
+    const t = window.setTimeout(schrijfSessies, 1000);
     return () => window.clearTimeout(t);
-  }, [sessies]);
+  }, [sessies, schrijfSessies]);
   useEffect(() => {
-    const bewaar = () => saveSessies(sessiesRef.current);
-    window.addEventListener('pagehide', bewaar);
-    return () => window.removeEventListener('pagehide', bewaar);
+    window.addEventListener('pagehide', schrijfSessies);
+    return () => window.removeEventListener('pagehide', schrijfSessies);
+  }, [schrijfSessies]);
+
+  // Een ander tabblad van deze browser wijzigde iets: overnemen. Meldde het af of met een ander
+  // account aan, dan opnieuw laden zonder nog iets weg te schrijven.
+  useEffect(() => {
+    const over = (e: StorageEvent) => {
+      if (e.key === KEYS.sets) setSetsState((oud) => (JSON.stringify(oud) === e.newValue ? oud : loadSets()));
+      else if (e.key === KEYS.klassen) setKlassenState((oud) => (JSON.stringify(oud) === e.newValue ? oud : loadKlassen()));
+      else if (e.key === KEYS.sessies) {
+        const r = neemOver(sessiesRef.current, inOpslag.current, loadSessies());
+        inOpslag.current = r.inOpslag;
+        sessiesRef.current = r.lijst;
+        setSessiesState(r.lijst);
+      } else if (e.key === LEERKRACHT_SLEUTEL && uidRef.current && leesLeerkracht()?.uid !== uidRef.current) {
+        herlaadt.current = true;
+        window.location.reload();
+      }
+    };
+    window.addEventListener('storage', over);
+    return () => window.removeEventListener('storage', over);
   }, []);
 
   // "Resultaten bewaren" op het eindscherm: het spel komt bij de resultaten en telt mee in de
@@ -75,6 +133,7 @@ export function useStore({ gedeeld: gedeeldNodig = true }: { gedeeld?: boolean }
 
   const account = useAccount();
   const uid = account.leerkracht?.uid ?? null;
+  uidRef.current = uid;
   // Enkel bewaarde spellen gaan naar de cloud; een lopend (nog niet bewaard) spel blijft lokaal staan.
   const zetLokaal = useCallback((l: { sets: Vragenset[]; klassen: Klas[]; sessies: Sessie[] }) => {
     setSetsState(l.sets);

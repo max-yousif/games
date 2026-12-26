@@ -7,6 +7,8 @@
  * constanten e, π en de integratieconstante C. Lukt het niet om te lezen, dan geeft het null.
  */
 
+import { metAccolades } from './vraagtypes';
+
 type Knoop =
   | { t: 'getal'; w: number }
   | { t: 'x' }
@@ -66,7 +68,7 @@ function accolades(t: string, i: number): [string, number] | null {
 
 /** LaTeX naar gewone tekst: \frac{a}{b} → ((a)/(b)), \sqrt[3]{a} → root(3;a), \sin → sin ... */
 export function latexNaarTekst(invoer: string): string {
-  let t = invoer
+  let t = metAccolades(invoer)
     .replace(/\$/g, '')
     .replace(/\\left|\\right|\\displaystyle|\\limits/g, '')
     .replace(/\\[,;:! ]|~|\\quad|\\qquad/g, ' ')
@@ -379,6 +381,8 @@ export function uitdrukkingGelijk(antwoord: string, verwacht: string): boolean |
   const metC = bevat(v, 'C');
   const waarden = PUNTEN.map((p) => [reken(a, p), reken(v, p)] as const);
   const geldigV = waarden.filter(([, y]) => Number.isFinite(y)).length;
+  // Het verwachte antwoord bestaat nergens (bv. ln(x-7)): zo valt er niets te vergelijken.
+  if (!geldigV) return null;
   const samen = waarden.filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y));
   // Genoeg punten waar beide bestaan (ln x tegenover ln|x| mag: dan de helft).
   if (samen.length < Math.min(4, geldigV) || samen.length < geldigV * 0.4) return false;

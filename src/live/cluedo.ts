@@ -207,11 +207,11 @@ export function kaartenUitVragen(titel: string, vragen: readonly Vraag[]): Clued
 }
 
 /**
- * Het thema voor de server: zonder opgaven (die verraden welke kaarten niet de oplossing zijn), wel
+ * Het thema voor de server: zonder de oplossing en de opgaven (die verraden welke kaarten niet de oplossing zijn), wel
  * de uitkomsten (niet bij meerkeuzevragen: dan zou het blad het juiste antwoord verraden).
  */
 export function publiekThema(t: CluedoThema): CluedoThema {
-  const { opgaven: _, ...rest } = t;
+  const { opgaven: _, oplossing: _o, ...rest } = t;
   if (!metOpgaven(t)) return rest;
   if (metSetVragen(t)) return { ...rest, metOpgaven: true };
   return { ...rest, metOpgaven: true, uitkomsten: Object.fromEntries(KAART_SOORTEN.map((s) => [s, t[s].map((_, i) => opgaveVan(t, s, i).uitkomst)])) as CluedoThema['uitkomsten'] };

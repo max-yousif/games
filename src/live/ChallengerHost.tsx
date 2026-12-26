@@ -182,6 +182,7 @@ function ChallengerActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   const challengerAntwoorden = antwoorden.filter((a) => a.spelerId === toestand.challengerId && (a.vraagNr === nummer(q, 'challenger') || a.vraagNr === nummer(q, 'tweede')));
   const huidigAntwoord = server && cv && cv.fase !== 'klas' ? challengerAntwoorden.find((a) => a.vraagNr === server.vraagNr) : undefined;
   const verwerkt = useRef(new Set<string>());
+  const onthulRef = useRef<() => Promise<void>>(async () => undefined);
   useEffect(() => {
     if (!huidigAntwoord || !vraag || !cv || server?.status !== 'vraag' || verwerkt.current.has(huidigAntwoord.id)) return;
     verwerkt.current.add(huidigAntwoord.id);
@@ -189,7 +190,7 @@ function ChallengerActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
     const t = window.setTimeout(() => {
       const juist = automatischJuist(vraag, huidigAntwoord.antwoord);
       if (!juist && cv.tweedeKans && cv.fase === 'challenger') void actie(() => startVraag(nummer(q, 'tweede'), vraag, { ...cv, fase: 'tweede' }));
-      else void onthul();
+      else void onthulRef.current();
     }, SPANNING_MS);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -225,6 +226,9 @@ function ChallengerActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
       }
       bewaar(nieuw, [...log, { q, vraagId: vraag.id, uitslag }]);
     });
+
+  // Na het tromgeroffel met de nieuwste antwoorden (een bonusantwoord kan er dan nog bijkomen).
+  onthulRef.current = onthul;
 
   // Geluid bij de onthulling.
   const uitslag: Uitslag | undefined = server?.status === 'antwoord' ? server.oplossing?.challenger : undefined;

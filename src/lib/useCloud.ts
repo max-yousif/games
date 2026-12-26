@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { cloud } from '../live/config';
 import { LiveFout } from '../live/types';
 import { beschermLokaal, naUpload, teUploaden, verdachtWissen, verwerkDownload, type Gesync, type Lokaal, type ServerItem } from './cloudSync';
+import { opslagVol } from './storage';
 import { VOORSTEL } from './voorstel';
 
 const sleutel = (uid: string) => `games.v1.cloud.${uid}`;
@@ -27,6 +28,7 @@ function lees(uid: string): Toestand {
 }
 
 function bewaar(uid: string, t: Toestand) {
+  if (opslagVol()) return vergeetCloud(uid);
   try {
     localStorage.setItem(sleutel(uid), JSON.stringify(t));
   } catch {
@@ -50,8 +52,8 @@ export interface Cloud {
   melding: string | null;
   /** Tijdstip van de laatste geslaagde synchronisatie. */
   laatsteSync: Date | null;
-  /** Meteen synchroniseren. */
-  nu(): void;
+  /** Meteen synchroniseren; true als daarna alles in de cloud staat. */
+  nu(): Promise<boolean>;
 }
 
 const PAGINA = 500;
@@ -74,18 +76,18 @@ export function useCloud(uid: string | null, lokaal: Lokaal, zet: (l: Lokaal) =>
   lokaalRef.current = lokaal;
   const zetRef = useRef(zet);
   zetRef.current = zet;
-  const syncRef = useRef<() => void>(() => undefined);
+  const syncRef = useRef<() => Promise<boolean>>(async () => false);
 
   useEffect(() => {
     const c = cloud();
     if (!uid || !c) {
       setStatus('uit');
-      syncRef.current = () => undefined;
+      syncRef.current = async () => false;
       return;
     }
     let actief = true;
     let toestand = lees(uid);
-    let bezig = false;
+    let lopend: Promise<boolean> | null = null;
     let opnieuw = false;
 
     const fout = (error: { code?: string; message: string }) =>
@@ -167,12 +169,13 @@ export function useCloud(uid: string | null, lokaal: Lokaal, zet: (l: Lokaal) =>
       bewaar(uid!, toestand);
     }
 
-    async function sync() {
-      if (bezig) {
-        opnieuw = true;
-        return;
-      }
-      bezig = true;
+    function sync(): Promise<boolean> {
+      if (lopend) opnieuw = true;
+      else lopend = ronde().finally(() => (lopend = null));
+      return lopend;
+    }
+
+    async function ronde(): Promise<boolean> {
       setStatus('bezig');
       try {
         do {
@@ -185,17 +188,17 @@ export function useCloud(uid: string | null, lokaal: Lokaal, zet: (l: Lokaal) =>
           setMelding(null);
           setLaatsteSync(new Date());
         }
+        return actief;
       } catch (e) {
         if (actief) {
           setStatus('fout');
           setMelding(foutTekst(e));
         }
-      } finally {
-        bezig = false;
+        return false;
       }
     }
 
-    syncRef.current = () => void sync();
+    syncRef.current = sync;
     void sync();
     const wakker = () => {
       if (document.visibilityState === 'visible') void sync();
@@ -206,7 +209,7 @@ export function useCloud(uid: string | null, lokaal: Lokaal, zet: (l: Lokaal) =>
     const interval = window.setInterval(() => void sync(), 60_000);
     return () => {
       actief = false;
-      syncRef.current = () => undefined;
+      syncRef.current = async () => false;
       window.clearInterval(interval);
       window.removeEventListener('online', wakker);
       window.removeEventListener('focus', wakker);
@@ -221,7 +224,7 @@ export function useCloud(uid: string | null, lokaal: Lokaal, zet: (l: Lokaal) =>
       eerste.current = false;
       return;
     }
-    const t = window.setTimeout(() => syncRef.current(), 2000);
+    const t = window.setTimeout(() => void syncRef.current(), 2000);
     return () => window.clearTimeout(t);
   }, [lokaal.sets, lokaal.klassen, lokaal.sessies]);
 

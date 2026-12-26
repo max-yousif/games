@@ -3,7 +3,7 @@ import { Button, FileButton, Notice, Section } from '../components/ui';
 import { BackupError, backupLater, backupNodig, downloadJson, laatsteBackup, leesBestand, maakBackup, onthoudBackup, voegSamen } from '../lib/backup';
 import { beeindigSpel } from '../lib/beeindigen';
 import { datumTekst, SPEL_NAMEN } from '../lib/exportResults';
-import { href } from '../lib/route';
+import { ga, href } from '../lib/route';
 import { isBewaard } from '../lib/session';
 import type { Store } from '../lib/store';
 import { bevestig } from '../lib/bevestig';
@@ -76,7 +76,11 @@ export function StartPage({ store }: { store: Store }) {
                 </a>
                 <Button
                   onClick={async () => {
-                    if (await bevestig(`"${s.setTitel}" (${s.klasNaam}) beëindigen? De resultaten blijven bewaard onder Resultaten.`, { ja: 'Beëindigen' })) store.bewaarSessie(await beeindigSpel(s));
+                    if (await bevestig(`"${s.setTitel}" (${s.klasNaam}) beëindigen? Daarna kan je de resultaten bewaren.`, { ja: 'Beëindigen' })) {
+                      store.bewaarSessie(await beeindigSpel(s));
+                      // Naar het eindscherm: daar kies je of je de resultaten bewaart.
+                      ga({ pagina: 'sessie', id: s.id });
+                    }
                   }}
                 >
                   Beëindigen

@@ -49,7 +49,7 @@ export function AccountKnop({ store }: { store: Store }) {
           </p>
           {cloud.melding && <p className="text-red-700">{cloud.melding}</p>}
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => cloud.nu()}>Nu synchroniseren</Button>
+            <Button onClick={() => void cloud.nu()}>Nu synchroniseren</Button>
             <Button
               onClick={() => {
                 setOpen(false);
@@ -65,7 +65,9 @@ export function AccountKnop({ store }: { store: Store }) {
             onClick={async () => {
               if (await bevestig('Afmelden en alles van deze computer wissen? Je vragensets, klassen en resultaten blijven in de cloud staan.', { ja: 'Afmelden', gevaarlijk: true })) {
                 setOpen(false);
-                void store.afmelden(true);
+                // Eerst alles naar de cloud (hoogstens 15 s wachten).
+                const klaar = await Promise.race([cloud.nu(), new Promise<boolean>((r) => window.setTimeout(() => r(false), 15_000))]);
+                if (klaar || (await bevestig('Niet alles staat in de cloud (geen verbinding). Toch wissen? Je laatste wijzigingen gaan dan verloren.', { ja: 'Toch wissen', gevaarlijk: true }))) void store.afmelden(true);
               }
             }}
           >

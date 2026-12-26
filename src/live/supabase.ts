@@ -21,6 +21,8 @@ const CODES: FoutCode[] = [
 ];
 
 /** Zet een databasefout om naar een LiveFout met een Nederlandstalige uitleg. */
+const isNetwerkfout = (e: { name?: string }) => e.name === 'AuthRetryableFetchError';
+
 export function vertaal(error: { message?: string; code?: string; status?: number } | null): never {
   const msg = error?.message ?? '';
   // Supabase laat standaard 30 nieuwe (anonieme) aanmeldingen per uur toe per IP-adres, en op
@@ -132,7 +134,12 @@ export function supabaseClient(url: string, key: string): SupabaseVerbinding {
     if (!a) {
       a = (async () => {
         const c = await sb();
-        const { data } = await c.auth.getSession();
+        const { data, error: fout } = await c.auth.getSession();
+        // Geen verbinding om de sessie te verlengen: niet als nieuwe (anonieme) gebruiker verdergaan.
+        if (fout && isNetwerkfout(fout)) {
+          aanmeldingen.delete(sleutel);
+          vertaal(fout);
+        }
         if (data.session) return data.session.user.id;
         const { data: d, error } = await c.auth.signInAnonymously();
         if (error || !d.user) {
@@ -161,7 +168,9 @@ export function supabaseClient(url: string, key: string): SupabaseVerbinding {
     aanmeldingen.delete(sleutel);
   };
   const gebruiker = async () => {
-    const { data } = await (await sb()).auth.getSession();
+    const { data, error } = await (await sb()).auth.getSession();
+    // Geen verbinding is niet hetzelfde als afgemeld.
+    if (error && isNetwerkfout(error)) vertaal(error);
     const u = data.session?.user;
     return u ? { id: u.id, anoniem: u.is_anonymous ?? false } : null;
   };

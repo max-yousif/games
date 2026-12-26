@@ -17,6 +17,7 @@ import { LevensBord, LevensLijst, LevensUitslag } from './OverblijverBord';
 import { VraagTekst } from '../components/VraagFiguur';
 import { useAfstand } from './AfstandBord';
 import { kort, platteTekst, verschil, type AfstandDeel } from './afstand';
+import { metBeoordelingen, useNakijken } from './useNakijken';
 import { isKeuzeVraag } from '../lib/vraagtypes';
 
 /** Live quiz: elke leerling beantwoordt dezelfde vraag op de eigen laptop. */
@@ -109,12 +110,35 @@ function LiveHostActief({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie: S
       }
     });
 
+  // Een antwoord dat net bij het tonen nog binnenkwam: ook nakijken (één keer; daarna beslist de leerkracht).
+  const laat = useRef(new Set<string>());
+  useNakijken(
+    () => {
+      if (!vraag || server?.status !== 'antwoord' || bezig) return [];
+      return automatischeBeoordelingen(vraag, antwoorden, nr, sessie.timer, live.snelheidsbonus).filter((i) => !laat.current.has(i.id));
+    },
+    [antwoorden, server?.status, nr, bezig],
+    {
+      be,
+      sessieId: live.sessieId,
+      setFout,
+      daarna: async (items) => {
+        for (const i of items) laat.current.add(i.id);
+        const bijgewerkt = metBeoordelingen(antwoorden, items);
+        setAntwoorden((huidig) => metBeoordelingen(huidig, items));
+        await be.wijzigSessie(live.sessieId, { stand: standVan(bijgewerkt, nr + 1) });
+      },
+    },
+  );
+
   const zetGroep = (groep: AntwoordGroep, juist: boolean) =>
     actie(() => beoordeel(groep.antwoorden.map((a) => ({ id: a.id, juist, punten: vraag ? puntenVoor(vraag, juist, a.tijdMs, sessie.timer, live.snelheidsbonus) : 0 }))));
 
   async function einde() {
     await be.wijzigSessie(live.sessieId, { status: 'einde', stand: standVan(antwoorden, afgewerkt) });
-    onUpdate(beeindig(synchroniseer(sessie, spelers, antwoorden, sessie.vraagVolgorde)));
+    const s = beeindig(synchroniseer(sessie, spelers, antwoorden, sessie.vraagVolgorde));
+    // Last man standing: de rangschikking hangt af van de levens, niet van de punten.
+    onUpdate(levens ? { ...s, live: { ...s.live!, eindstand: standVan(antwoorden, afgewerkt).map(({ id, naam, punten, juist }) => ({ id, naam, punten, juist })) } } : s);
   }
 
   // Gegevens op de server wissen; de resultaten blijven in de lokale sessie.
@@ -164,7 +188,7 @@ function LiveHostActief({ sessie, onUpdate, onBewaar, onVerwijder }: { sessie: S
     // Een nieuwe vraag: de tijd begint opnieuw. Na een pauze schuift de start op met de pauze.
     const vorig = startRef.current;
     if (vorig?.nr !== nr) startRef.current = { nr, t: Date.now(), vanaf: server.vraagStart };
-    else if (vorig.vanaf !== server.vraagStart) startRef.current = { nr, t: vorig.t + verschil(vorig.vanaf, server.vraagStart), vanaf: server.vraagStart };
+    else if (vorig.vanaf !== server.vraagStart) startRef.current = { nr, t: Math.min(Date.now(), vorig.t + verschil(vorig.vanaf, server.vraagStart)), vanaf: server.vraagStart };
     if (!sessie.timer) return;
     const tik = () => setResterend(Math.max(0, sessie.timer! - Math.floor((Date.now() - startRef.current!.t) / 1000)));
     tik();

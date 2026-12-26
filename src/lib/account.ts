@@ -3,7 +3,8 @@ import { cloud } from '../live/config';
 import { LiveFout } from '../live/types';
 import { vergeetCloud } from './useCloud';
 
-const SLEUTEL = 'games.v1.leerkracht';
+export const LEERKRACHT_SLEUTEL = 'games.v1.leerkracht';
+const SLEUTEL = LEERKRACHT_SLEUTEL;
 
 export interface Leerkracht {
   uid: string;
@@ -15,6 +16,9 @@ export function naarEmail(invoer: string): string {
   const v = invoer.trim().toLowerCase();
   return v.includes('@') ? v : `${v}@klasspelen.local`;
 }
+
+/** Wie er in deze browser aangemeld is. */
+export const leesLeerkracht = () => lees();
 
 function lees(): Leerkracht | null {
   try {

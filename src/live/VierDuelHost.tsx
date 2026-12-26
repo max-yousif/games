@@ -51,10 +51,10 @@ function VierDuelActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
     sessieRef.current = ns;
     onUpdate(ns);
   };
-  // Afstandsbediening: pauzeren kan altijd tijdens het spel; na een pauze schuift het einde van de ronde op.
+  // Afstandsbediening: pauzeren kan altijd tijdens het spel; na een pauze schuiven het einde van de ronde en de stap van elk bord op.
   useAfstand({}, {}, server, (ms) => {
     const nu = huidigeToestand();
-    if (nu.fase === 'spel' && nu.eindeOm) bewaar({ eindeOm: nu.eindeOm + ms });
+    if (nu.fase === 'spel') bewaar({ ...(nu.eindeOm ? { eindeOm: nu.eindeOm + ms } : {}), borden: nu.borden.map((b) => ({ ...b, sinds: b.sinds + ms })) });
   });
 
   async function actie(f: () => Promise<void>) {
@@ -105,7 +105,8 @@ function VierDuelActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
   // Wat een ronde nakijken met de borden doet, bewaard tot na het nakijken.
   const naNakijken = useRef<(() => void) | null>(null);
   useNakijken(() => {
-    if (server?.status !== 'bezig') return [];
+    // Tijdens de pauze loopt de tijd van een stap niet; wat nog binnenkomt, wordt daarna nagekeken.
+    if (server?.status !== 'bezig' || server.pauze) return [];
     const tt = huidigeToestand();
     const keuzes = bekend.filter((a) => a.vraagNr === KEUZE_NR && a.juist === null).sort((a, b) => a.tijdMs - b.tijdMs);
     let keuzeItems: Beoordeling[] = [];
@@ -126,7 +127,7 @@ function VierDuelActief({ sessie, onUpdate, onBewaar, onVerwijder }: Props) {
     }
     naNakijken.current = veranderd ? () => bewaar({ borden: stap.borden, nr: stap.nr }) : null;
     return items;
-  }, [bekend, server?.status, t.fase, t.ronde, nu], { be, sessieId: live.sessieId, setFout, beslist, daarna: () => naNakijken.current?.() });
+  }, [bekend, server?.status, server?.pauze, t.fase, t.ronde, nu], { be, sessieId: live.sessieId, setFout, beslist, daarna: () => naNakijken.current?.() });
 
   // Geluid: een schijf valt, een bord is gewonnen.
   const aantalZetten = t.borden.reduce((n, b) => n + b.zetten.length, 0);

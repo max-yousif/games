@@ -10,14 +10,25 @@ export class UnsupportedFileError extends Error {
 
 function cellToString(value: unknown): string {
   if (value === null || value === undefined) return '';
+  // Excel maakt van "waar" en "onwaar" een logische waarde.
+  if (typeof value === 'boolean') return value ? 'waar' : 'onwaar';
   if (value instanceof Date) return value.toLocaleDateString('nl-BE');
   return String(value).trim();
+}
+
+/** Een gewone CSV uit Excel is Windows-1252 (anders wordt "Zoë" onleesbaar); "CSV UTF-8" en andere programma's geven UTF-8. */
+export function csvTekst(data: ArrayBuffer): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(data);
+  } catch {
+    return new TextDecoder('windows-1252').decode(data);
+  }
 }
 
 /** Leest het eerste werkblad van een Excel- (.xlsx) of CSV-bestand als tekst. */
 export async function readSpreadsheet(file: File): Promise<string[][]> {
   const ext = file.name.toLowerCase().split('.').pop();
-  if (ext === 'csv' || ext === 'txt') return parseCsv(await file.text());
+  if (ext === 'csv' || ext === 'txt') return parseCsv(csvTekst(await file.arrayBuffer()));
   if (ext === 'xlsx') {
     const { default: readXlsxFile } = await import('read-excel-file/browser');
     const sheets = await readXlsxFile(file);

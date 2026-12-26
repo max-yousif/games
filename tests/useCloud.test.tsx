@@ -12,11 +12,13 @@ let server: Rij[] = [];
 let klok = 0;
 const tijd = () => new Date(Date.UTC(2026, 0, 1, 0, 0, 0) + ++klok * 1000).toISOString();
 const verzoeken: string[] = [];
+let offline = false;
 const kies = (r: Rij, kolommen: string) => Object.fromEntries(kolommen.split(',').map((k) => k.trim()).map((k) => [k, r[k as keyof Rij]]));
 
 function bouw() {
   const f = { kolommen: '', filters: [] as ((r: Rij) => boolean)[], van: 0, tot: 1e9, upsert: null as Rij[] | null };
   const uitvoeren = () => {
+    if (offline) return { data: null, error: { message: 'Failed to fetch' } };
     if (f.upsert) {
       const terug: Rij[] = [];
       for (const r of f.upsert) {
@@ -95,5 +97,19 @@ describe('synchroniseren met de cloud', () => {
     expect(eerste).toContain('opsturen');
     expect(server.map((r) => r.id).sort()).toEqual(['a', 'b']);
     expect(await sync(result)).toEqual(['lijst']);
+  });
+
+  it('nu() wacht tot alles opgestuurd is, en zegt het als dat niet lukte', async () => {
+    const { result } = renderHook(() => useTest());
+    await waitFor(() => expect(result.current.lokaal.sets).toHaveLength(1));
+    act(() => result.current.setLokaal((l) => ({ ...l, sets: [...l.sets, set('b', 'Breuken')] as never })));
+    let klaar = false;
+    await act(async () => void (klaar = await result.current.cloud.nu()));
+    expect(klaar).toBe(true);
+    expect(server.map((r) => r.id).sort()).toEqual(['a', 'b']);
+    offline = true;
+    await act(async () => void (klaar = await result.current.cloud.nu()));
+    offline = false;
+    expect(klaar).toBe(false);
   });
 });

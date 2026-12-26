@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { isGepauzeerd } from './Pauze';
 import { inPatroon, isDonker, patroonVan, TEGEL } from '../lib/toegankelijk';
 import { BREEDTE, codeerLijnen, HOOGTE, KLEUREN, leesLijnen, MAX_TEKENS, maxLengte, schilder, SNELHEID } from './territorium';
 
@@ -181,7 +182,19 @@ export function VeldTekenen({
   useEffect(() => {
     if (fase !== 'bezig') return;
     let id = 0;
+    let vorige = Date.now();
     const lus = () => {
+      // Tijdens de pauze staat de tekentijd stil.
+      const nu = Date.now();
+      if (isGepauzeerd()) {
+        start.current += nu - vorige;
+        vorigeTijd.current = performance.now();
+      }
+      vorige = nu;
+      if (isGepauzeerd()) {
+        id = requestAnimationFrame(lus);
+        return;
+      }
       const r = duur - (Date.now() - start.current);
       setRest(Math.max(0, r));
       if (r <= 0) return stop();

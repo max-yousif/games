@@ -7,12 +7,13 @@ import { beeindigSpel } from '../lib/beeindigen';
 import { datumTekst, exporteerAlles, exporteerSessie, SPEL_NAMEN } from '../lib/exportResults';
 import { herhalingsset, teHerhalen } from '../lib/herhaling';
 import { ga, href } from '../lib/route';
-import { aantalSpelers, isBewaard, leerlingNaam, overzichtPerLeerling, procentJuist, resultatenPerLeerling, teamScores, type LeerlingOverzicht } from '../lib/session';
+import { aantalSpelers, isBewaard, leerlingNaam, overzichtPerLeerling, procentJuist, resultatenPerLeerling, type LeerlingOverzicht } from '../lib/session';
 import type { Store } from '../lib/store';
 import type { Sessie } from '../lib/types';
 import { jaarVanKlas, klasJaar } from './KlassenPage';
 import { bevestig } from '../lib/bevestig';
 import { leesbareTekst } from '../lib/variabelen';
+import { winnaarVan } from '../lib/winnaar';
 import { SPEL_INFO } from '../lib/spellen';
 
 const SPEL_ICONEN = Object.fromEntries(Object.entries(SPEL_INFO).map(([t, i]) => [t, i.icoon])) as Record<Sessie['spelType'], string>;
@@ -21,14 +22,7 @@ const SPEL_ICONEN = Object.fromEntries(Object.entries(SPEL_INFO).map(([t, i]) =>
 function samenvatting(s: Sessie) {
   const juist = s.beurten.filter((b) => b.juist).length;
   const procent = s.beurten.length ? Math.round((juist / s.beurten.length) * 100) : null;
-  const scores = teamScores(s);
-  const perLeerling = resultatenPerLeerling(s).filter((r) => r.naam !== '(hele team)' && r.beurten > 0);
-  // Live spellen: de beste leerling; spellen in teams: het winnende team.
-  const winnaar =
-    s.teams.length > 1
-      ? s.teams[scores.indexOf(Math.max(...scores))]?.naam
-      : [...perLeerling].sort((a, b) => b.punten - a.punten || b.juist - a.juist)[0]?.naam;
-  return { procent, spelers: aantalSpelers(s), winnaar };
+  return { procent, spelers: aantalSpelers(s), winnaar: winnaarVan(s) };
 }
 
 const maand = (iso: string) => new Date(iso).toLocaleDateString('nl-BE', { month: 'long', year: 'numeric' });

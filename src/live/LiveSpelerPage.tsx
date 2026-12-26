@@ -539,8 +539,10 @@ function Bijnaam({ be, sessieId, ik }: { be: LiveBackend; sessieId: string; ik: 
 
 /** Telt af vanaf het moment dat de vraag hier verscheen; na een pauze schuift de start op. */
 function Aftellen({ seconden, vanaf }: { seconden: number; vanaf: string | null }) {
-  const [begin] = useState(() => ({ t: Date.now(), vanaf }));
-  const start = begin.t + verschil(begin.vanaf, vanaf);
+  const [begin, setBegin] = useState(() => ({ t: Date.now(), vanaf }));
+  // Nooit in de toekomst: wie tijdens de pauze herlaadt, begon later te tellen.
+  if (begin.vanaf !== vanaf) setBegin({ t: Math.min(Date.now(), begin.t + verschil(begin.vanaf, vanaf)), vanaf });
+  const start = begin.t;
   const [nu, setNu] = useState(() => Date.now());
   useEffect(() => {
     const id = window.setInterval(() => !isGepauzeerd() && setNu(Date.now()), 250);
