@@ -431,10 +431,21 @@ language sql security definer set search_path = public as $$
 $$;
 
 -- Een lichte aanroep om het gratis Supabase-project wakker te houden (zie .github/workflows).
-create or replace function public.live_ping()
+-- Supabase pauzeert een gratis project na 7 dagen zonder gebruik; enkel lezen (select now())
+-- telt daar niet als gebruik. De ping schrijft daarom één rij (supabase-wakker.yml, elke dag).
+create table if not exists public.wakker (
+  id int primary key default 1 check (id = 1),
+  laatst timestamptz not null default now()
+);
+alter table public.wakker enable row level security;
+
+drop function if exists public.live_ping();
+create function public.live_ping()
 returns timestamptz
-language sql stable set search_path = public as $$
-  select now();
+language sql volatile security definer set search_path = public as $$
+  insert into wakker (id, laatst) values (1, now())
+  on conflict (id) do update set laatst = excluded.laatst
+  returning laatst;
 $$;
 
 -- Een antwoord geven. Quiz: één keer op de huidige vraag. Escape room: op eender welk slot
@@ -498,7 +509,7 @@ $$;
 -- Versie van dit schema (de controle-workflow kijkt of de database bij is).
 create or replace function public.live_schema_versie()
 returns int
-language sql stable set search_path = public as $$ select 7 $$;
+language sql stable set search_path = public as $$ select 8 $$;
 grant execute on function public.live_schema_versie() to anon, authenticated;
 
 -- ---------- Functies voor de leerkracht ----------
