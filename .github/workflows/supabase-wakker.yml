@@ -1,14 +1,14 @@
 name: Supabase wakker houden
 
 # Een gratis Supabase-project wordt gepauzeerd na 7 dagen zonder gebruik (bv. tijdens een
-# vakantie). Deze taak schrijft elke dag één rij in de database (enkel lezen telt niet als
+# vakantie). Deze taak schrijft elke 3 dagen één rij in de database (enkel lezen telt niet als
 # gebruik: zo werd het project in december 2026 toch gepauzeerd), zodat live spelen altijd werkt.
 # Let op: GitHub zet geplande taken uit als er 60 dagen niets aan de repository verandert; je
 # krijgt daarover een e-mail en kan ze met één klik terug aanzetten (Actions → deze taak → Enable).
 
 on:
   schedule:
-    - cron: '23 6 * * *'
+    - cron: '23 6 */3 * *'
   workflow_dispatch:
 
 permissions: {}

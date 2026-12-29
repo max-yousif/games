@@ -432,7 +432,7 @@ $$;
 
 -- Een lichte aanroep om het gratis Supabase-project wakker te houden (zie .github/workflows).
 -- Supabase pauzeert een gratis project na 7 dagen zonder gebruik; enkel lezen (select now())
--- telt daar niet als gebruik. De ping schrijft daarom één rij (supabase-wakker.yml, elke dag).
+-- telt daar niet als gebruik. De ping schrijft daarom één rij (supabase-wakker.yml, elke 3 dagen).
 create table if not exists public.wakker (
   id int primary key default 1 check (id = 1),
   laatst timestamptz not null default now()
